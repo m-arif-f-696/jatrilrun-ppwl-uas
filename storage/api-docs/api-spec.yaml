@@ -1,0 +1,135 @@
+openapi: 3.0.0
+info:
+  title: Jatrilrun REST API Specification
+  description: |
+    Dokumentasi dan Kontrak REST API resmi untuk platform manajemen event **Jatrilrun**.
+    Menggunakan Cookie Stateful Authentication berbasis Laravel Sanctum.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000/api
+    description: Server Lokal Development
+  - url: https://jatrilrun.com/api
+    description: Server Production
+
+paths:
+  /auth/signup:
+    $ref: "/api-docs/paths/auth.yaml#/signup"
+  /auth/signin:
+    $ref: "/api-docs/paths/auth.yaml#/signin"
+  /auth/signout:
+    $ref: "/api-docs/paths/auth.yaml#/signout"
+  /auth/me:
+    $ref: "/api-docs/paths/auth.yaml#/me"
+  /auth/verify-email/{id}/{hash}:
+    $ref: "/api-docs/paths/auth.yaml#/verify_email"
+  /auth/forgot-password:
+    $ref: "/api-docs/paths/auth.yaml#/forgot_password"
+  /auth/reset-password:
+    $ref: "/api-docs/paths/auth.yaml#/reset_password"
+
+  /events:
+    $ref: "/api-docs/paths/events.yaml#/events"
+  /events/my-event:
+    $ref: "/api-docs/paths/events.yaml#/my_event"
+  /events/{id}:
+    $ref: "/api-docs/paths/events.yaml#/event"
+  /events/{id}/publish:
+    $ref: "/api-docs/paths/events.yaml#/event_publish"
+  /events/{id}/schedule:
+    $ref: "/api-docs/paths/events.yaml#/event_schedule"
+  /events/{id}/result:
+    $ref: "/api-docs/paths/events.yaml#/event_result"
+  /events/{id}/admins:
+    $ref: "/api-docs/paths/events.yaml#/event_admins"
+  /events/{id}/admins/{adminId}:
+    $ref: "/api-docs/paths/events.yaml#/event_admin"
+
+  /registrations:
+    $ref: "/api-docs/paths/registrations.yaml#/registrations"
+  /registrations/{id}:
+    $ref: "/api-docs/paths/registrations.yaml#/registration"
+  /registrations/{id}/change-requests:
+    $ref: "/api-docs/paths/registrations.yaml#/registration_change_request"
+  /registrations/{id}/check-in:
+    $ref: "/api-docs/paths/registrations.yaml#/registration_check_in"
+  /registrations/{id}/ticket:
+    $ref: "/api-docs/paths/registrations.yaml#/registration_ticket"
+  /change-requests:
+    $ref: "/api-docs/paths/registrations.yaml#/change_requests"
+  /change-requests/{id}:
+    $ref: "/api-docs/paths/registrations.yaml#/change_request"
+
+  # Profiles
+  /profiles:
+    $ref: "/api-docs/paths/profiles.yaml#/profiles"
+  /profiles/{id}:
+    $ref: "/api-docs/paths/profiles.yaml#/profile"
+
+  # Organizers
+  /organizers:
+    $ref: "/api-docs/paths/organizers.yaml#/organizers"
+  /organizers/{id}:
+    $ref: "/api-docs/paths/organizers.yaml#/organizer"
+  /organizers/{id}/admins:
+    $ref: "/api-docs/paths/organizers.yaml#/organizer_admins"
+  /organizers/{id}/admins/{adminId}:
+    $ref: "/api-docs/paths/organizers.yaml#/organizer_admin"
+
+  # Categories
+  /event/{id}/categories:
+    $ref: "/api-docs/paths/categories.yaml#/event_categories"
+  /categories/{id}:
+    $ref: "/api-docs/paths/categories.yaml#/category"
+  /categories/{id}/route:
+    $ref: "/api-docs/paths/categories.yaml#/category_route"
+  /categories/{id}/statistic:
+    $ref: "/api-docs/paths/categories.yaml#/category_statistic"
+  /categories-types:
+    $ref: "/api-docs/paths/categories.yaml#/category_types"
+  /categories-types/{id}:
+    $ref: "/api-docs/paths/categories.yaml#/category_type"
+
+  # Transactions
+  /transactions:
+    $ref: "/api-docs/paths/transactions.yaml#/transactions"
+  /transactions/{id}:
+    $ref: "/api-docs/paths/transactions.yaml#/transaction"
+  /transactions/{id}/verify:
+    $ref: "/api-docs/paths/transactions.yaml#/transaction_verify"
+
+  # Refunds
+  /refund-requests:
+    $ref: "/api-docs/paths/refund_requests.yaml#/refund_requests"
+  /refund-requests/{id}:
+    $ref: "/api-docs/paths/refund_requests.yaml#/refund_request"
+
+  # Notifications
+  /notifications:
+    $ref: "/api-docs/paths/notifications.yaml#/notifications"
+  /notifications/{id}/read:
+    $ref: "/api-docs/paths/notifications.yaml#/notification_read"
+
+components:
+  securitySchemes:
+    cookieAuth:
+      $ref: "/api-docs/components/securitySchemes.yaml#/cookieAuth"
+  schemas:
+    User:
+      $ref: "/api-docs/components/schemas/User.yaml"
+    Event:
+      $ref: "/api-docs/components/schemas/Events.yaml#/Event"
+    Category:
+      $ref: "/api-docs/components/schemas/Category.yaml#/Category"
+    Registration:
+      $ref: "/api-docs/components/schemas/Registrations.yaml#/Registration"
+    Profile:
+      $ref: "/api-docs/components/schemas/Profiles.yaml#/Profile"
+    Organizer:
+      $ref: "/api-docs/components/schemas/Organizers.yaml#/Organizer"
+    Transaction:
+      $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
+    RefundRequest:
+      $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequest"
+    Notification:
+      $ref: "/api-docs/components/schemas/Notifications.yaml#/Notification"

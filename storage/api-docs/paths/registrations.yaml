@@ -1,0 +1,385 @@
+list_registrations:
+  get:
+    tags:
+      - Registrations
+    summary: List registrasi (admin lihat semua di event, runner lihat miliknya sendiri)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: event_id
+        in: query
+        schema:
+          type: string
+        description: "Filter by event (khusus admin)"
+      - name: category_id
+        in: query
+        schema:
+          type: string
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [verified, unverified]
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+    responses:
+      "200":
+        description: Daftar registrasi
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Registrations.yaml#/Registration"
+      "401":
+        description: Unauthenticated
+
+create_registration:
+  post:
+    tags:
+      - Registrations
+    summary: Daftar ke sebuah kategori event
+    security:
+      - cookieAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Registrations.yaml#/RegistrationCreateRequest"
+    responses:
+      "201":
+        description: Registrasi berhasil dibuat
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Registrations.yaml#/Registration"
+      "401":
+        description: Unauthenticated
+      "409":
+        description: Kuota kategori penuh, atau runner sudah terdaftar di kategori ini
+      "422":
+        description: Validasi gagal
+
+get_registration_detail:
+  get:
+    tags:
+      - Registrations
+    summary: Detail registrasi, termasuk histori log dan pending change request
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Detail registrasi
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Registrations.yaml#/RegistrationDetail"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik registrasi / bukan admin event terkait
+      "404":
+        description: Registrasi tidak ditemukan
+
+update_registration:
+  patch:
+    tags:
+      - Registrations
+    summary: Update registrasi (admin verifikasi status, edit bib_number, dll)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Registrations.yaml#/RegistrationUpdateRequest"
+    responses:
+      "200":
+        description: Registrasi berhasil diupdate
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Registrations.yaml#/Registration"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin (hanya admin)
+      "404":
+        description: Registrasi tidak ditemukan
+
+cancel_registration:
+  delete:
+    tags:
+      - Registrations
+    summary: Batalkan registrasi (oleh runner sendiri, atau admin)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              reason:
+                type: string
+                nullable: true
+    responses:
+      "200":
+        description: Registrasi berhasil dibatalkan (mencatat Registration_Logs action=CANCELLED)
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik registrasi
+      "409":
+        description: Tidak bisa dibatalkan (misal event sudah berlangsung / sudah check-in)
+      "404":
+        description: Registrasi tidak ditemukan
+
+request_category_change:
+  post:
+    tags:
+      - Registrations
+    summary: Runner ajukan upgrade/downgrade kategori
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: "registration id"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [to_category_id]
+            properties:
+              to_category_id:
+                type: string
+              reason:
+                type: string
+                nullable: true
+    responses:
+      "201":
+        description: Request perubahan kategori berhasil diajukan (status PENDING)
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Registrations.yaml#/CategoryChangeRequest"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik registrasi
+      "409":
+        description: Sudah ada request yang masih pending untuk registrasi ini, atau kuota kategori tujuan penuh
+      "404":
+        description: Registrasi atau kategori tujuan tidak ditemukan
+
+list_category_change_requests:
+  get:
+    tags:
+      - Registrations
+    summary: Admin lihat semua request perubahan kategori (filter by status)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED]
+      - name: event_id
+        in: query
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Daftar request perubahan kategori
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Registrations.yaml#/CategoryChangeRequest"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan admin
+
+review_category_change_request:
+  patch:
+    tags:
+      - Registrations
+    summary: Admin approve/reject request perubahan kategori
+    description: |
+      Kalau di-approve dan ada selisih harga, endpoint ini otomatis memicu pembuatan
+      Registration_Logs (action=CATEGORY_CHANGE_APPROVED, related_request_id -> request ini)
+      dan Transaction baru terkait selisih pembayaran (related_log_id -> log tsb).
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: "category change request id"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status:
+                type: string
+                enum: [APPROVED, REJECTED]
+              rejection_reason:
+                type: string
+                nullable: true
+    responses:
+      "200":
+        description: Request berhasil direview
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Registrations.yaml#/CategoryChangeRequest"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan admin
+      "409":
+        description: Request sudah direview sebelumnya (bukan status PENDING)
+      "404":
+        description: Request tidak ditemukan
+
+check_in_registration:
+  post:
+    tags:
+      - Registrations
+    summary: Check-in peserta lewat scan QR code
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [qr_code]
+            properties:
+              qr_code:
+                type: string
+    responses:
+      "200":
+        description: Check-in berhasil (mencatat Registration_Logs action=CHECKED_IN)
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan admin/panitia event terkait
+      "409":
+        description: QR code tidak valid, sudah check-in sebelumnya, atau registrasi belum verified
+      "404":
+        description: Registrasi tidak ditemukan
+
+get_registration_ticket:
+  get:
+    tags:
+      - Registrations
+    summary: Lihat/generate ticket (bib_number + QR code) untuk registrasi
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Data ticket
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Registrations.yaml#/Ticket"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik registrasi
+      "409":
+        description: Registrasi belum verified, ticket belum bisa digenerate
+      "404":
+        description: Registrasi tidak ditemukan
+
+registrations:
+  get:
+    $ref: "#/list_registrations/get"
+  post:
+    $ref: "#/create_registration/post"
+
+registration:
+  get:
+    $ref: "#/get_registration_detail/get"
+  patch:
+    $ref: "#/update_registration/patch"
+  delete:
+    $ref: "#/cancel_registration/delete"
+
+registration_change_request:
+  post:
+    $ref: "#/request_category_change/post"
+
+registration_check_in:
+  post:
+    $ref: "#/check_in_registration/post"
+
+registration_ticket:
+  get:
+    $ref: "#/get_registration_ticket/get"
+
+change_requests:
+  get:
+    $ref: "#/list_category_change_requests/get"
+
+change_request:
+  patch:
+    $ref: "#/review_category_change_request/patch"

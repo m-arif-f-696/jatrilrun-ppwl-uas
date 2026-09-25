@@ -1,0 +1,157 @@
+Registration:
+  type: object
+  properties:
+    id:
+      type: string
+    registration_code:
+      type: string
+      example: "REG-JTR26-00042"
+    runner_id:
+      type: string
+    event_id:
+      type: string
+    category_id:
+      type: string
+    bib_number:
+      type: string
+      nullable: true
+    qr_code_path:
+      type: string
+      nullable: true
+    status:
+      type: string
+      enum: [verified, unverified]
+      description: "Status verifikasi kelengkapan data registrasi, BUKAN status pembayaran (lihat Transactions)"
+    description:
+      type: string
+      nullable: true
+      description: "Catatan/pesan dari runner"
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+RegistrationDetail:
+  allOf:
+    - $ref: "#/Registration"
+    - type: object
+      properties:
+        logs:
+          type: array
+          items:
+            $ref: "#/RegistrationLog"
+        pending_change_request:
+          allOf:
+            - $ref: "#/CategoryChangeRequest"
+          nullable: true
+
+RegistrationCreateRequest:
+  type: object
+  required:
+    - category_id
+  properties:
+    category_id:
+      type: string
+    description:
+      type: string
+      nullable: true
+
+RegistrationUpdateRequest:
+  type: object
+  properties:
+    status:
+      type: string
+      enum: [verified, unverified]
+    bib_number:
+      type: string
+      nullable: true
+
+RegistrationLog:
+  type: object
+  properties:
+    id:
+      type: string
+    registration_id:
+      type: string
+    action:
+      type: string
+      enum:
+        - REGISTERED
+        - PAYMENT_VERIFIED
+        - CATEGORY_CHANGE_REQUESTED
+        - CATEGORY_CHANGE_APPROVED
+        - CATEGORY_CHANGE_REJECTED
+        - CANCELLED
+        - CHECKED_IN
+        - EDITED
+    from_category_id:
+      type: string
+      nullable: true
+    to_category_id:
+      type: string
+      nullable: true
+    actor_by:
+      type: string
+      nullable: true
+      description: "User yang melakukan aksi (null kalau sistem otomatis)"
+    related_request_id:
+      type: string
+      nullable: true
+      description: "FK -> CategoryChangeRequest.id, diisi bila log ini hasil dari sebuah request"
+    reason:
+      type: string
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+
+CategoryChangeRequest:
+  type: object
+  properties:
+    id:
+      type: string
+    registration_id:
+      type: string
+    from_category_id:
+      type: string
+    to_category_id:
+      type: string
+    status:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED]
+    reason:
+      type: string
+      nullable: true
+    rejection_reason:
+      type: string
+      nullable: true
+    reviewed_by:
+      type: string
+      nullable: true
+    reviewed_at:
+      type: string
+      format: date-time
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+
+Ticket:
+  type: object
+  properties:
+    registration_id:
+      type: string
+    registration_code:
+      type: string
+    bib_number:
+      type: string
+    qr_code_path:
+      type: string
+    runner_name:
+      type: string
+    category_name:
+      type: string
+    event_name:
+      type: string

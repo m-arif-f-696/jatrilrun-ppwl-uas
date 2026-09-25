@@ -1,0 +1,72 @@
+Transaction:
+  type: object
+  properties:
+    id:
+      type: string
+    registration_id:
+      type: string
+    related_log_id:
+      type: string
+      nullable: true
+    refund_request_id:
+      type: string
+      nullable: true
+    transaction_type:
+      type: string
+      enum:
+        [
+          initial_payment,
+          upgrade_payment,
+          downgrade_refund,
+          cancellation_refund,
+          manual_adjustment,
+        ]
+    direction:
+      type: string
+      enum: [in, out]
+    amount:
+      type: number
+    payment_method:
+      type: string
+      nullable: true
+    payment_status:
+      type: string
+      enum: [pending, paid, rejected, expired]
+    is_late:
+      type: boolean
+      nullable: true
+    proof_path:
+      type: string
+      nullable: true
+    verified_by:
+      type: string
+      nullable: true
+    verified_at:
+      type: string
+      format: date-time
+      nullable: true
+    notes:
+      type: string
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+TransactionCreateRequest:
+  type: object
+  required: [registration_id, amount, proof_path]
+  properties:
+    registration_id:
+      type: string
+    amount:
+      type: number
+    payment_method:
+      type: string
+    proof_path:
+      type: string
+    notes:
+      type: string
+      nullable: true

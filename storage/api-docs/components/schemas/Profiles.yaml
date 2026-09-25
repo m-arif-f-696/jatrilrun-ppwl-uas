@@ -1,0 +1,58 @@
+Profile:
+  type: object
+  properties:
+    id:
+      type: string
+    user_id:
+      type: string
+    phone_number:
+      type: string
+      nullable: true
+    date_of_birth:
+      type: string
+      format: date
+      nullable: true
+    gender:
+      type: string
+      enum: [male, female]
+      nullable: true
+    address:
+      type: string
+      nullable: true
+    emergency_contact_name:
+      type: string
+      nullable: true
+    emergency_contact_phone:
+      type: string
+      nullable: true
+    is_complete:
+      type: boolean
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+ProfileCreateRequest:
+  type: object
+  properties:
+    phone_number:
+      type: string
+    date_of_birth:
+      type: string
+      format: date
+    gender:
+      type: string
+      enum: [male, female]
+    address:
+      type: string
+    emergency_contact_name:
+      type: string
+    emergency_contact_phone:
+      type: string
+
+ProfileUpdateRequest:
+  allOf:
+    - $ref: "#/ProfileCreateRequest"

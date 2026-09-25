@@ -1,0 +1,346 @@
+list_event_categories:
+  get:
+    tags: [Categories]
+    summary: List kategori per event
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: "event id"
+    responses:
+      "200":
+        description: Daftar kategori
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Category.yaml#/Category"
+      "404":
+        description: Event tidak ditemukan
+
+create_category:
+  post:
+    tags: [Categories]
+    summary: Tambah kategori baru ke event yang sudah ada
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: "event id"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Events.yaml#/CategoryCreateInput"
+    responses:
+      "201":
+        description: Kategori berhasil dibuat
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Category.yaml#/Category"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin edit event ini
+      "404":
+        description: Event tidak ditemukan
+
+get_category_detail:
+  get:
+    tags: [Categories]
+    summary: Detail kategori
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Detail kategori
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Category.yaml#/Category"
+      "404":
+        description: Kategori tidak ditemukan
+
+update_category:
+  patch:
+    tags: [Categories]
+    summary: Update kategori (harga, kuota, level_order)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Category.yaml#/CategoryUpdateRequest"
+    responses:
+      "200":
+        description: Kategori berhasil diupdate
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Category.yaml#/Category"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+      "409":
+        description: "quota tidak boleh lebih kecil dari jumlah registrant saat ini"
+      "404":
+        description: Kategori tidak ditemukan
+
+delete_category:
+  delete:
+    tags: [Categories]
+    summary: Hapus kategori
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "204":
+        description: Kategori berhasil dihapus
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+      "409":
+        description: Kategori sudah punya registrant, tidak bisa dihapus
+      "404":
+        description: Kategori tidak ditemukan
+
+get_category_route:
+  get:
+    tags: [Categories]
+    summary: Detail rute kategori (route profile, checkpoints, cut-off times)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Detail rute
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Category.yaml#/RouteProfile"
+      "404":
+        description: Kategori atau rute tidak ditemukan
+
+upsert_category_route:
+  put:
+    tags: [Categories]
+    summary: Input/update rute kategori (GPX, checkpoint, cut-off time)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Events.yaml#/RouteProfileCreateInput"
+    responses:
+      "200":
+        description: Rute berhasil disimpan
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Category.yaml#/RouteProfile"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+      "404":
+        description: Kategori tidak ditemukan
+
+get_category_statistic:
+  get:
+    tags: [Categories]
+    summary: Statistik pendaftar kategori (jumlah verified/unverified, sisa kuota, dsb)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Statistik kategori
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+      "404":
+        description: Kategori tidak ditemukan
+
+list_category_types:
+  get:
+    tags: [Categories]
+    summary: List master data tipe kategori (5K, 10K, dst)
+    responses:
+      "200":
+        description: Daftar tipe kategori
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Category.yaml#/CategoryType"
+
+create_category_type:
+  post:
+    tags: [Categories]
+    summary: Tambah master data tipe kategori baru
+    security:
+      - cookieAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name:
+                type: string
+              color:
+                type: string
+    responses:
+      "201":
+        description: Tipe kategori berhasil dibuat
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan superadmin
+
+update_category_type:
+  patch:
+    tags: [Categories]
+    summary: Update master data tipe kategori
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+              color:
+                type: string
+    responses:
+      "200":
+        description: Tipe kategori berhasil diupdate
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan superadmin
+      "404":
+        description: Tipe kategori tidak ditemukan
+
+delete_category_type:
+  delete:
+    tags: [Categories]
+    summary: Hapus master data tipe kategori
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "204":
+        description: Tipe kategori berhasil dihapus
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan superadmin
+      "409":
+        description: Masih dipakai oleh kategori aktif
+      "404":
+        description: Tipe kategori tidak ditemukan
+
+event_categories:
+  get:
+    $ref: "#/list_event_categories/get"
+  post:
+    $ref: "#/create_category/post"
+
+category:
+  get:
+    $ref: "#/get_category_detail/get"
+  patch:
+    $ref: "#/update_category/patch"
+  delete:
+    $ref: "#/delete_category/delete"
+
+category_route:
+  get:
+    $ref: "#/get_category_route/get"
+  put:
+    $ref: "#/upsert_category_route/put"
+
+category_statistic:
+  get:
+    $ref: "#/get_category_statistic/get"
+
+category_types:
+  get:
+    $ref: "#/list_category_types/get"
+  post:
+    $ref: "#/create_category_type/post"
+
+category_type:
+  patch:
+    $ref: "#/update_category_type/patch"
+  delete:
+    $ref: "#/delete_category_type/delete"

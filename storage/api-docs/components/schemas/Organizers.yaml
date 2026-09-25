@@ -1,0 +1,57 @@
+Organizer:
+  type: object
+  properties:
+    id:
+      type: string
+    organizer_name:
+      type: string
+    logo_path:
+      type: string
+      nullable: true
+    description:
+      type: string
+      nullable: true
+    contact_email:
+      type: string
+      nullable: true
+    contact_phone:
+      type: string
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+
+OrganizerCreateRequest:
+  type: object
+  required: [organizer_name]
+  properties:
+    organizer_name:
+      type: string
+    logo_path:
+      type: string
+      nullable: true
+    description:
+      type: string
+      nullable: true
+    contact_email:
+      type: string
+      nullable: true
+    contact_phone:
+      type: string
+      nullable: true
+
+OrganizerAdmin:
+  type: object
+  properties:
+    id:
+      type: string
+    organizer_id:
+      type: string
+    user_id:
+      type: string
+    position:
+      type: string
+      enum: [owner, staff]
+    joined_at:
+      type: string
+      format: date-time

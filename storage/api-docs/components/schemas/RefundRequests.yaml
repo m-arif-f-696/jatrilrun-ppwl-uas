@@ -1,0 +1,67 @@
+RefundRequest:
+  type: object
+  properties:
+    id:
+      type: string
+    registration_id:
+      type: string
+    reason:
+      type: string
+      nullable: true
+    refund_terms:
+      type: string
+      nullable: true
+      description: "Di-copy dari Events.refund_terms saat request dibuat"
+    refund_percentage:
+      type: number
+      nullable: true
+    refund_amount:
+      type: number
+      nullable: true
+    status:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED, REFUNDED]
+    rejection_reason:
+      type: string
+      nullable: true
+    proof_path:
+      type: string
+      nullable: true
+      description: "Bukti transfer refund dari admin, diisi saat status=REFUNDED"
+    reviewed_by:
+      type: string
+      nullable: true
+    reviewed_at:
+      type: string
+      format: date-time
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+
+RefundRequestCreateRequest:
+  type: object
+  required: [registration_id]
+  properties:
+    registration_id:
+      type: string
+    reason:
+      type: string
+      nullable: true
+
+RefundRequestReviewRequest:
+  type: object
+  required: [status]
+  properties:
+    status:
+      type: string
+      enum: [APPROVED, REJECTED, REFUNDED]
+    rejection_reason:
+      type: string
+      nullable: true
+    refund_amount:
+      type: number
+      nullable: true
+    proof_path:
+      type: string
+      nullable: true

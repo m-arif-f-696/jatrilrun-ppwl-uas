@@ -1,0 +1,153 @@
+list_profiles:
+  get:
+    tags:
+      - Profiles
+    summary: List semua profile runner (admin)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+    responses:
+      "200":
+        description: Daftar profile
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Profiles.yaml#/Profile"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan admin
+
+create_profile:
+  post:
+    tags:
+      - Profiles
+    summary: Buat profile runner (pelengkap data setelah signup)
+    security:
+      - cookieAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Profiles.yaml#/ProfileCreateRequest"
+    responses:
+      "201":
+        description: Profile berhasil dibuat
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Profiles.yaml#/Profile"
+      "401":
+        description: Unauthenticated
+      "409":
+        description: Profile untuk user ini sudah ada
+      "422":
+        description: Validasi gagal
+
+get_profile_detail:
+  get:
+    tags:
+      - Profiles
+    summary: Detail profile runner
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Detail profile
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Profiles.yaml#/Profile"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik profile / bukan admin
+      "404":
+        description: Profile tidak ditemukan
+
+update_profile:
+  patch:
+    tags:
+      - Profiles
+    summary: Update profile runner
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Profiles.yaml#/ProfileUpdateRequest"
+    responses:
+      "200":
+        description: Profile berhasil diupdate
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Profiles.yaml#/Profile"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik profile
+      "404":
+        description: Profile tidak ditemukan
+
+delete_profile:
+  delete:
+    tags:
+      - Profiles
+    summary: Hapus profile runner
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "204":
+        description: Profile berhasil dihapus
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik profile / bukan admin
+      "404":
+        description: Profile tidak ditemukan
+
+profiles:
+  get:
+    $ref: "#/list_profiles/get"
+  post:
+    $ref: "#/create_profile/post"
+
+profile:
+  get:
+    $ref: "#/get_profile_detail/get"
+  patch:
+    $ref: "#/update_profile/patch"
+  delete:
+    $ref: "#/delete_profile/delete"

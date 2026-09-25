@@ -1,0 +1,278 @@
+list_organizers:
+  get:
+    tags: [Organizers]
+    summary: List semua organizer
+    parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+    responses:
+      "200":
+        description: Daftar organizer
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Organizers.yaml#/Organizer"
+
+create_organizer:
+  post:
+    tags: [Organizers]
+    summary: Buat organizer baru
+    security:
+      - cookieAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Organizers.yaml#/OrganizerCreateRequest"
+    responses:
+      "201":
+        description: Organizer berhasil dibuat (pembuat otomatis jadi admin pertama dengan position=owner)
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Organizers.yaml#/Organizer"
+      "401":
+        description: Unauthenticated
+      "422":
+        description: Validasi gagal
+
+get_organizer_detail:
+  get:
+    tags: [Organizers]
+    summary: Detail organizer
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Detail organizer
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Organizers.yaml#/Organizer"
+      "404":
+        description: Organizer tidak ditemukan
+
+update_organizer:
+  patch:
+    tags: [Organizers]
+    summary: Update organizer
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Organizers.yaml#/OrganizerCreateRequest"
+    responses:
+      "200":
+        description: Organizer berhasil diupdate
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Organizers.yaml#/Organizer"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan admin organizer ini
+      "404":
+        description: Organizer tidak ditemukan
+
+delete_organizer:
+  delete:
+    tags: [Organizers]
+    summary: Hapus organizer
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "204":
+        description: Organizer berhasil dihapus
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan owner organizer ini
+      "409":
+        description: Organizer masih punya event aktif
+      "404":
+        description: Organizer tidak ditemukan
+
+list_organizer_admins:
+  get:
+    tags: [Organizers]
+    summary: List admin di organizer (Organizer_Admins)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Daftar admin organizer
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Organizers.yaml#/OrganizerAdmin"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan admin organizer ini
+
+add_organizer_admin:
+  post:
+    tags: [Organizers]
+    summary: Tambahkan admin baru ke organizer
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [user_id]
+            properties:
+              user_id:
+                type: string
+              position:
+                type: string
+                enum: [owner, staff]
+                default: staff
+    responses:
+      "201":
+        description: Admin berhasil ditambahkan
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan owner organizer ini
+      "409":
+        description: User sudah jadi admin di organizer ini
+      "404":
+        description: Organizer atau user tidak ditemukan
+
+update_organizer_admin:
+  patch:
+    tags: [Organizers]
+    summary: Ubah position admin di organizer
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: adminId
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [position]
+            properties:
+              position:
+                type: string
+                enum: [owner, staff]
+    responses:
+      "200":
+        description: Position berhasil diubah
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan owner organizer ini
+
+remove_organizer_admin:
+  delete:
+    tags: [Organizers]
+    summary: Hapus admin dari organizer
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: adminId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "204":
+        description: Admin berhasil dihapus dari organizer
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan owner organizer ini
+      "409":
+        description: Tidak bisa menghapus owner terakhir
+
+organizers:
+  get:
+    $ref: "#/list_organizers/get"
+  post:
+    $ref: "#/create_organizer/post"
+
+organizer:
+  get:
+    $ref: "#/get_organizer_detail/get"
+  patch:
+    $ref: "#/update_organizer/patch"
+  delete:
+    $ref: "#/delete_organizer/delete"
+
+organizer_admins:
+  get:
+    $ref: "#/list_organizer_admins/get"
+  post:
+    $ref: "#/add_organizer_admin/post"
+
+organizer_admin:
+  patch:
+    $ref: "#/update_organizer_admin/patch"
+  delete:
+    $ref: "#/remove_organizer_admin/delete"

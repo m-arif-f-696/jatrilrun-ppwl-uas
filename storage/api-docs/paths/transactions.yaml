@@ -1,0 +1,159 @@
+list_transactions:
+  get:
+    tags: [Transactions]
+    summary: List transaksi (runner lihat miliknya, admin lihat semua di event)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: registration_id
+        in: query
+        schema:
+          type: string
+      - name: transaction_type
+        in: query
+        schema:
+          type: string
+          enum:
+            [
+              initial_payment,
+              upgrade_payment,
+              downgrade_refund,
+              cancellation_refund,
+              manual_adjustment,
+            ]
+      - name: payment_status
+        in: query
+        schema:
+          type: string
+          enum: [pending, paid, rejected, expired]
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+    responses:
+      "200":
+        description: Daftar transaksi
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
+      "401":
+        description: Unauthenticated
+
+create_transaction:
+  post:
+    tags: [Transactions]
+    summary: Runner upload bukti pembayaran
+    security:
+      - cookieAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Transactions.yaml#/TransactionCreateRequest"
+    responses:
+      "201":
+        description: Transaksi berhasil dibuat (status pending, menunggu verifikasi admin)
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik registrasi terkait
+      "422":
+        description: Validasi gagal
+      "404":
+        description: Registrasi tidak ditemukan
+
+get_transaction_detail:
+  get:
+    tags: [Transactions]
+    summary: Detail transaksi
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Detail transaksi
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik transaksi / bukan admin
+      "404":
+        description: Transaksi tidak ditemukan
+
+verify_transaction:
+  patch:
+    tags: [Transactions]
+    summary: Admin verifikasi pembayaran (approve/reject)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [payment_status]
+            properties:
+              payment_status:
+                type: string
+                enum: [paid, rejected]
+              is_late:
+                type: boolean
+              notes:
+                type: string
+                nullable: true
+    responses:
+      "200":
+        description: Transaksi berhasil diverifikasi
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan admin
+      "409":
+        description: Transaksi sudah diverifikasi sebelumnya
+      "404":
+        description: Transaksi tidak ditemukan
+
+transactions:
+  get:
+    $ref: "#/list_transactions/get"
+  post:
+    $ref: "#/create_transaction/post"
+
+transaction:
+  get:
+    $ref: "#/get_transaction_detail/get"
+
+transaction_verify:
+  patch:
+    $ref: "#/verify_transaction/patch"

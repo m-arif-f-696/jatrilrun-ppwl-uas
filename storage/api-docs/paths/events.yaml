@@ -1,0 +1,389 @@
+list_events:
+  get:
+    tags:
+      - Events
+    summary: List semua event (public)
+    parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [draft, published, ongoing, completed, cancelled]
+      - name: event_type
+        in: query
+        schema:
+          type: string
+          enum: [trail_run, run, virtual_challenge]
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+    responses:
+      "200":
+        description: Daftar event berhasil diambil
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Events.yaml#/Event"
+
+create_event:
+  post:
+    tags:
+      - Events
+    summary: Buat event baru (composite - sekaligus categories, route, dan article)
+    description: |
+      Endpoint ini membuat Event beserta Categories, Route_Profiles (dengan checkpoints),
+      dan Event_Article dalam satu request (atomic transaction).
+      Hanya dipakai untuk pembuatan awal (create). Untuk perubahan setelah event dibuat,
+      gunakan endpoint granular masing-masing resource (categories, route, article).
+    security:
+      - cookieAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Events.yaml#/EventCreateRequest"
+    responses:
+      "201":
+        description: Event berhasil dibuat
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Events.yaml#/Event"
+      "422":
+        description: Validasi gagal (error terstruktur per field, termasuk nested field seperti categories[0].route.checkpoints[1].km_location)
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan admin/tidak punya akses organizer terkait
+
+get_my_events:
+  get:
+    tags:
+      - Events
+    summary: List event milik organizer tempat admin login terdaftar
+    security:
+      - cookieAuth: []
+    responses:
+      "200":
+        description: Daftar event milik organizer admin
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Events.yaml#/Event"
+      "401":
+        description: Unauthenticated
+
+get_event_detail:
+  get:
+    tags:
+      - Events
+    summary: Detail satu event (termasuk categories, article)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Detail event
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Events.yaml#/EventDetail"
+      "404":
+        description: Event tidak ditemukan
+
+update_event:
+  put:
+    tags:
+      - Events
+    summary: Update data dasar event (tidak termasuk categories/route/article)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Events.yaml#/EventUpdateRequest"
+    responses:
+      "200":
+        description: Event berhasil diupdate
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Events.yaml#/Event"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin edit event ini
+      "404":
+        description: Event tidak ditemukan
+
+delete_event:
+  delete:
+    tags:
+      - Events
+    summary: Hapus event
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "204":
+        description: Event berhasil dihapus
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin hapus event ini
+      "409":
+        description: Event tidak bisa dihapus karena sudah punya registrant
+      "404":
+        description: Event tidak ditemukan
+
+publish_event:
+  patch:
+    tags:
+      - Events
+    summary: Ubah status event dari draft menjadi published (setelah data lengkap dicek)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Event berhasil dipublish
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Events.yaml#/Event"
+      "422":
+        description: Event belum lengkap (misal belum ada categories) sehingga tidak bisa dipublish
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+
+get_event_schedule:
+  get:
+    tags:
+      - Events
+    summary: Jadwal pelaksanaan event (per kategori, cut-off time, dsb)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Jadwal event
+      "404":
+        description: Event tidak ditemukan
+
+get_event_result:
+  get:
+    tags:
+      - Events
+    summary: Hasil race semua kategori dalam event
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Hasil race event
+      "404":
+        description: Event tidak ditemukan
+
+list_event_admins:
+  get:
+    tags:
+      - Events
+    summary: List admin yang punya akses ke event ini (Event_Admins)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Daftar admin event
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+
+assign_event_admin:
+  post:
+    tags:
+      - Events
+    summary: Tambahkan admin ke event dengan permission tertentu
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [admin_id, permission]
+            properties:
+              admin_id:
+                type: string
+              permission:
+                type: string
+                enum: [VIEW, EDIT]
+    responses:
+      "201":
+        description: Admin berhasil ditambahkan ke event
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+      "409":
+        description: Admin sudah terdaftar di event ini
+
+update_event_admin_permission:
+  patch:
+    tags:
+      - Events
+    summary: Ubah permission admin pada event
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: adminId
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [permission]
+            properties:
+              permission:
+                type: string
+                enum: [VIEW, EDIT]
+    responses:
+      "200":
+        description: Permission berhasil diubah
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+
+revoke_event_admin:
+  delete:
+    tags:
+      - Events
+    summary: Cabut akses admin dari event
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: adminId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "204":
+        description: Akses admin berhasil dicabut
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+
+events:
+  get:
+    $ref: "#/list_events/get"
+  post:
+    $ref: "#/create_event/post"
+
+my_event:
+  get:
+    $ref: "#/get_my_events/get"
+
+event:
+  get:
+    $ref: "#/get_event_detail/get"
+  put:
+    $ref: "#/update_event/put"
+  delete:
+    $ref: "#/delete_event/delete"
+
+event_publish:
+  patch:
+    $ref: "#/publish_event/patch"
+
+event_schedule:
+  get:
+    $ref: "#/get_event_schedule/get"
+
+event_result:
+  get:
+    $ref: "#/get_event_result/get"
+
+event_admins:
+  get:
+    $ref: "#/list_event_admins/get"
+  post:
+    $ref: "#/assign_event_admin/post"
+
+event_admin:
+  patch:
+    $ref: "#/update_event_admin_permission/patch"
+  delete:
+    $ref: "#/revoke_event_admin/delete"

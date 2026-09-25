@@ -1,0 +1,25 @@
+Notification:
+  type: object
+  properties:
+    id:
+      type: string
+    user_id:
+      type: string
+    from_user_id:
+      type: string
+      nullable: true
+    title:
+      type: string
+    message:
+      type: string
+    channel:
+      type: string
+      enum: [email, in_app, both]
+    delivery_status:
+      type: string
+      enum: [pending, sent, failed]
+    is_read:
+      type: boolean
+    created_at:
+      type: string
+      format: date-time

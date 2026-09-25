@@ -1,0 +1,64 @@
+list_notifications:
+  get:
+    tags: [Notifications]
+    summary: List notifikasi milik user login
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: is_read
+        in: query
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+    responses:
+      "200":
+        description: Daftar notifikasi
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Notifications.yaml#/Notification"
+      "401":
+        description: Unauthenticated
+
+mark_notification_read:
+  patch:
+    tags: [Notifications]
+    summary: Tandai notifikasi sudah dibaca
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Notifikasi berhasil ditandai dibaca
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Notifications.yaml#/Notification"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik notifikasi
+      "404":
+        description: Notifikasi tidak ditemukan
+
+notifications:
+  get:
+    $ref: "#/list_notifications/get"
+
+notification_read:
+  patch:
+    $ref: "#/mark_notification_read/patch"

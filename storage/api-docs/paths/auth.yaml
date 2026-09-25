@@ -1,0 +1,285 @@
+# 1. SIGN UP
+signup:
+  post:
+    summary: Registrasi Akun Baru
+    description: Mendaftarkan runner baru ke dalam sistem dan menerbitkan session cookie HttpOnly.
+    tags:
+      - Auth
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - email
+              - password
+              - password_confirmation
+            properties:
+              name:
+                type: string
+                example: Budi Prasetyo
+              email:
+                type: string
+                format: email
+                example: budi@jatrilrun.com
+              password:
+                type: string
+                format: password
+                example: Password123!
+              password_confirmation:
+                type: string
+                format: password
+                example: Password123!
+              no_telp:
+                type: string
+                example: "081234567890"
+    responses:
+      "201":
+        description: Registrasi berhasil, session cookie diterbitkan.
+        headers:
+          Set-Cookie:
+            schema:
+              type: string
+              example: laravel_session=eyJpdiI6...; path=/; httponly
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                message:
+                  type: string
+                  example: Akun berhasil terdaftar. Silakan periksa email Anda untuk verifikasi.
+                data:
+                  $ref: "../components/schemas/User.yaml"
+      "422":
+        description: Validation Error (Email sudah terdaftar, format tidak sesuai, dll).
+
+# 2. SIGN IN
+signin:
+  post:
+    summary: Login Pengguna
+    description: Autentikasi email dan password untuk menerbitkan HttpOnly session cookie.
+    tags:
+      - Auth
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - email
+              - password
+            properties:
+              email:
+                type: string
+                format: email
+                example: budi@jatrilrun.com
+              password:
+                type: string
+                format: password
+                example: Password123!
+    responses:
+      "200":
+        description: Login berhasil.
+        headers:
+          Set-Cookie:
+            schema:
+              type: string
+              example: laravel_session=eyJpdiI6...; path=/; httponly
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                message:
+                  type: string
+                  example: Berhasil login.
+                data:
+                  $ref: "../components/schemas/User.yaml"
+      "401":
+        description: Kredensial email atau password tidak valid.
+
+# 3. SIGN OUT
+signout:
+  post:
+    summary: Logout Pengguna
+    description: Menghapus session aktif di server dan membersihkan cookie session di browser client.
+    tags:
+      - Auth
+    security:
+      - cookieAuth: []
+    responses:
+      "200":
+        description: Logout berhasil.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                message:
+                  type: string
+                  example: Sesi berhasil diakhiri.
+      "401":
+        description: Unauthenticated / Pengguna tidak dalam kondisi login.
+
+# 4. GET ACTIVE USER PROFILE / ME
+me:
+  get:
+    summary: Ambil Profil Pengguna Aktif
+    description: Mengembalikan data pengguna yang terautentikasi berdasarkan cookie session.
+    tags:
+      - Auth
+    security:
+      - cookieAuth: []
+    responses:
+      "200":
+        description: Session valid.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                data:
+                  $ref: "../components/schemas/User.yaml"
+      "401":
+        description: Unauthenticated / Session tidak valid.
+
+# 5. VERIFY EMAIL
+verify_email:
+  get:
+    summary: Verifikasi Email Pengguna
+    description: Memproses verifikasi alamat email via signed URL yang dikirimkan ke email pendaftar.
+    tags:
+      - Auth
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID Pengguna
+        schema:
+          type: string
+      - name: hash
+        in: path
+        required: true
+        description: Hash verifikasi unik
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Email berhasil diverifikasi.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                message:
+                  type: string
+                  example: Email Anda telah berhasil diverifikasi.
+      "400":
+        description: Link verifikasi tidak valid atau telah kadaluarsa.
+
+# 6. FORGOT PASSWORD
+forgot_password:
+  post:
+    summary: Permintaan Link Reset Password
+    description: Mengirimkan email tautan reset password ke alamat email terdaftar.
+    tags:
+      - Auth
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - email
+            properties:
+              email:
+                type: string
+                format: email
+                example: budi@jatrilrun.com
+    responses:
+      "200":
+        description: Email tautan reset password dikirim.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                message:
+                  type: string
+                  example: Tautan reset password telah dikirimkan ke email Anda.
+      "404":
+        description: Alamat email tidak terdaftar.
+
+# 7. RESET PASSWORD
+reset_password:
+  post:
+    summary: Reset Password Baru
+    description: Mengubah password akun pengguna menggunakan token reset password.
+    tags:
+      - Auth
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - token
+              - email
+              - password
+              - password_confirmation
+            properties:
+              token:
+                type: string
+                example: 60a7e8b91c2d3e4f...
+              email:
+                type: string
+                format: email
+                example: budi@jatrilrun.com
+              password:
+                type: string
+                format: password
+                example: NewPassword123!
+              password_confirmation:
+                type: string
+                format: password
+                example: NewPassword123!
+    responses:
+      "200":
+        description: Password berhasil diperbarui.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                message:
+                  type: string
+                  example: Password berhasil diperbarui. Silakan login kembali.
+      "400":
+        description: Token reset password tidak valid atau kedaluwarsa.

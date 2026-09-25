@@ -1,0 +1,274 @@
+Event:
+  type: object
+  properties:
+    id:
+      type: string
+      example: "clx1a2b3c4d5"
+    organizer_id:
+      type: string
+    name_event:
+      type: string
+      example: "Jogja Trail Run 2026"
+    slug:
+      type: string
+      example: "jogja-trail-run-2026"
+    event_type:
+      type: string
+      enum: [trail_run, run, virtual_challenge]
+    start_date:
+      type: string
+      format: date-time
+    end_date:
+      type: string
+      format: date-time
+    start_location:
+      type: string
+    latitude:
+      type: number
+      format: float
+    longitude:
+      type: number
+      format: float
+    description:
+      type: string
+    banner_image_path:
+      type: string
+      nullable: true
+    refund_terms:
+      type: string
+      nullable: true
+    refund_percentage:
+      type: number
+      nullable: true
+    status:
+      type: string
+      enum: [draft, published, ongoing, completed, cancelled]
+    created_by:
+      type: string
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+EventDetail:
+  allOf:
+    - $ref: "#/Event"
+    - type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "/api-docs/components/schemas/Category.yaml#/Category"
+        article:
+          $ref: "#/EventArticle"
+
+EventArticle:
+  type: object
+  properties:
+    id:
+      type: string
+    event_id:
+      type: string
+    title:
+      type: string
+    rules_regulation:
+      type: string
+    schedule_description:
+      type: string
+    accommodation_info:
+      type: string
+      nullable: true
+
+# ==========================================================
+# Composite create request: Event + Categories + Route + Article
+# sekaligus dalam satu payload (dipakai khusus untuk POST /events)
+# ==========================================================
+EventCreateRequest:
+  type: object
+  required:
+    - name_event
+    - event_type
+    - start_date
+    - end_date
+    - categories
+  properties:
+    name_event:
+      type: string
+    event_type:
+      type: string
+      enum: [trail_run, run, virtual_challenge]
+    start_date:
+      type: string
+      format: date-time
+    end_date:
+      type: string
+      format: date-time
+    start_location:
+      type: string
+    latitude:
+      type: number
+      format: float
+    longitude:
+      type: number
+      format: float
+    description:
+      type: string
+    banner_image_path:
+      type: string
+      nullable: true
+    refund_terms:
+      type: string
+      nullable: true
+    refund_percentage:
+      type: number
+      nullable: true
+    categories:
+      type: array
+      minItems: 1
+      items:
+        $ref: "#/CategoryCreateInput"
+    article:
+      $ref: "#/EventArticleCreateInput"
+
+CategoryCreateInput:
+  type: object
+  required:
+    - category_type_id
+    - price
+    - quota
+  properties:
+    category_type_id:
+      type: string
+    price:
+      type: number
+    quota:
+      type: integer
+    level_order:
+      type: integer
+      nullable: true
+    route:
+      $ref: "#/RouteProfileCreateInput"
+    mandatory_gears:
+      type: array
+      items:
+        type: object
+        required: [gear_name, is_required]
+        properties:
+          gear_name:
+            type: string
+          is_required:
+            type: boolean
+
+RouteProfileCreateInput:
+  type: object
+  properties:
+    distance_km:
+      type: number
+    elevation_gain_m:
+      type: number
+      nullable: true
+    elevation_loss_m:
+      type: number
+      nullable: true
+    highest_point_m:
+      type: number
+      nullable: true
+    gpx_file_path:
+      type: string
+      nullable: true
+    checkpoints:
+      type: array
+      items:
+        type: object
+        required: [name_checkpoint, km_location, type]
+        properties:
+          name_checkpoint:
+            type: string
+          km_location:
+            type: number
+          type:
+            type: string
+            enum: [Checkpoint, Aid_Station]
+          notes:
+            type: string
+            nullable: true
+          elevation_m:
+            type: number
+            nullable: true
+          lat:
+            type: number
+            nullable: true
+          long:
+            type: number
+            nullable: true
+    cut_off_times:
+      type: array
+      items:
+        type: object
+        required: [label, duration_limit, km_location]
+        properties:
+          checkpoint_id:
+            type: string
+            nullable: true
+            description: "Opsional, diisi bila cut-off terikat ke checkpoint tertentu"
+          label:
+            type: string
+          duration_limit:
+            type: string
+            description: "Format durasi, misal 02:30:00"
+          km_location:
+            type: number
+
+EventArticleCreateInput:
+  type: object
+  properties:
+    title:
+      type: string
+    rules_regulation:
+      type: string
+    schedule_description:
+      type: string
+    accommodation_info:
+      type: string
+      nullable: true
+
+# ==========================================================
+# Update request: hanya field dasar Event, TIDAK termasuk
+# categories/route/article (dipakai via endpoint granular)
+# ==========================================================
+EventUpdateRequest:
+  type: object
+  properties:
+    name_event:
+      type: string
+    event_type:
+      type: string
+      enum: [trail_run, run, virtual_challenge]
+    start_date:
+      type: string
+      format: date-time
+    end_date:
+      type: string
+      format: date-time
+    start_location:
+      type: string
+    latitude:
+      type: number
+      format: float
+    longitude:
+      type: number
+      format: float
+    description:
+      type: string
+    banner_image_path:
+      type: string
+      nullable: true
+    refund_terms:
+      type: string
+      nullable: true
+    refund_percentage:
+      type: number
+      nullable: true

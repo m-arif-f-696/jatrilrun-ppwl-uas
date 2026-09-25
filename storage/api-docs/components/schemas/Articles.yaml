@@ -1,0 +1,23 @@
+MandatoryGear:
+  type: object
+  properties:
+    id:
+      type: string
+    category_id:
+      type: string
+    gear_name:
+      type: string
+    is_required:
+      type: boolean
+    created_at:
+      type: string
+      format: date-time
+
+MandatoryGearCreateRequest:
+  type: object
+  required: [gear_name, is_required]
+  properties:
+    gear_name:
+      type: string
+    is_required:
+      type: boolean

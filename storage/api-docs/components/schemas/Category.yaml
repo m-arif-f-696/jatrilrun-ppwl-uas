@@ -1,0 +1,123 @@
+Category:
+  type: object
+  properties:
+    id:
+      type: string
+    event_id:
+      type: string
+    category_type_id:
+      type: string
+    category_type:
+      $ref: "#/CategoryType"
+    price:
+      type: number
+    quota:
+      type: integer
+    level_order:
+      type: integer
+      nullable: true
+    route:
+      $ref: "#/RouteProfile"
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+
+CategoryType:
+  type: object
+  properties:
+    id:
+      type: string
+    name:
+      type: string
+      example: "10K"
+    color:
+      type: string
+      example: "#FF5733"
+
+RouteProfile:
+  type: object
+  properties:
+    id:
+      type: string
+    category_id:
+      type: string
+    distance_km:
+      type: number
+    elevation_gain_m:
+      type: number
+      nullable: true
+    elevation_loss_m:
+      type: number
+      nullable: true
+    highest_point_m:
+      type: number
+      nullable: true
+    gpx_file_path:
+      type: string
+      nullable: true
+    checkpoints:
+      type: array
+      items:
+        $ref: "#/Checkpoint"
+    cut_off_times:
+      type: array
+      items:
+        $ref: "#/CutOffTime"
+
+Checkpoint:
+  type: object
+  properties:
+    id:
+      type: string
+    route_profile_id:
+      type: string
+    name_checkpoint:
+      type: string
+    km_location:
+      type: number
+    type:
+      type: string
+      enum: [Checkpoint, Aid_Station]
+    notes:
+      type: string
+      nullable: true
+    elevation_m:
+      type: number
+      nullable: true
+    lat:
+      type: number
+      nullable: true
+    long:
+      type: number
+      nullable: true
+
+CutOffTime:
+  type: object
+  properties:
+    id:
+      type: string
+    route_profile_id:
+      type: string
+    checkpoint_id:
+      type: string
+      nullable: true
+    label:
+      type: string
+    duration_limit:
+      type: string
+    km_location:
+      type: number
+
+CategoryUpdateRequest:
+  type: object
+  properties:
+    price:
+      type: number
+    quota:
+      type: integer
+    level_order:
+      type: integer
+      nullable: true

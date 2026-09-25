@@ -1,0 +1,135 @@
+list_refund_requests:
+  get:
+    tags: [Refund Requests]
+    summary: List refund request (runner lihat miliknya, admin lihat semua)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED, REFUNDED]
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+    responses:
+      "200":
+        description: Daftar refund request
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequest"
+      "401":
+        description: Unauthenticated
+
+create_refund_request:
+  post:
+    tags: [Refund Requests]
+    summary: Runner ajukan refund
+    security:
+      - cookieAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequestCreateRequest"
+    responses:
+      "201":
+        description: Refund request berhasil diajukan (status PENDING)
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequest"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik registrasi
+      "409":
+        description: Sudah ada refund request pending untuk registrasi ini
+      "404":
+        description: Registrasi tidak ditemukan
+
+get_refund_request_detail:
+  get:
+    tags: [Refund Requests]
+    summary: Detail refund request
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Detail refund request
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequest"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan pemilik / bukan admin
+      "404":
+        description: Refund request tidak ditemukan
+
+review_refund_request:
+  patch:
+    tags: [Refund Requests]
+    summary: Admin approve/reject refund, dan tandai sudah ditransfer
+    description: |
+      Saat status diubah ke APPROVED lalu REFUNDED (uang sudah ditransfer & proof diupload),
+      endpoint ini otomatis membuat baris baru di Transactions (direction=out,
+      refund_request_id -> request ini) sesuai refund_amount & refund_percentage.
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequestReviewRequest"
+    responses:
+      "200":
+        description: Refund request berhasil diupdate
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequest"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Bukan admin
+      "409":
+        description: Transisi status tidak valid (misal REFUNDED tanpa APPROVED dulu)
+      "404":
+        description: Refund request tidak ditemukan
+
+refund_requests:
+  get:
+    $ref: "#/list_refund_requests/get"
+  post:
+    $ref: "#/create_refund_request/post"
+
+refund_request:
+  get:
+    $ref: "#/get_refund_request_detail/get"
+  patch:
+    $ref: "#/review_refund_request/patch"

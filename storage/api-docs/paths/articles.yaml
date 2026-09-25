@@ -1,0 +1,186 @@
+get_event_article:
+  get:
+    tags: [Articles]
+    summary: Lihat artikel event (aturan, jadwal, akomodasi)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: "event id"
+    responses:
+      "200":
+        description: Detail artikel event
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Events.yaml#/EventArticle"
+      "404":
+        description: Event atau artikel tidak ditemukan
+
+upsert_event_article:
+  put:
+    tags: [Articles]
+    summary: Buat/update artikel event
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: "event id"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Events.yaml#/EventArticleCreateInput"
+    responses:
+      "200":
+        description: Artikel berhasil disimpan
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Events.yaml#/EventArticle"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin edit event ini
+      "404":
+        description: Event tidak ditemukan
+
+list_mandatory_gears:
+  get:
+    tags: [Articles]
+    summary: List wajib gear per kategori
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: "category id"
+    responses:
+      "200":
+        description: Daftar mandatory gear
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/Articles.yaml#/MandatoryGear"
+      "404":
+        description: Kategori tidak ditemukan
+
+create_mandatory_gear:
+  post:
+    tags: [Articles]
+    summary: Tambah wajib gear ke kategori
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: "category id"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Articles.yaml#/MandatoryGearCreateRequest"
+    responses:
+      "201":
+        description: Gear berhasil ditambahkan
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Articles.yaml#/MandatoryGear"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+      "404":
+        description: Kategori tidak ditemukan
+
+update_mandatory_gear:
+  patch:
+    tags: [Articles]
+    summary: Update wajib gear
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: "mandatory gear id"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "/api-docs/components/schemas/Articles.yaml#/MandatoryGearCreateRequest"
+    responses:
+      "200":
+        description: Gear berhasil diupdate
+        content:
+          application/json:
+            schema:
+              $ref: "/api-docs/components/schemas/Articles.yaml#/MandatoryGear"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+      "404":
+        description: Gear tidak ditemukan
+
+delete_mandatory_gear:
+  delete:
+    tags: [Articles]
+    summary: Hapus wajib gear
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: "mandatory gear id"
+    responses:
+      "204":
+        description: Gear berhasil dihapus
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+      "404":
+        description: Gear tidak ditemukan
+
+event_article:
+  get:
+    $ref: "#/get_event_article/get"
+  put:
+    $ref: "#/upsert_event_article/put"
+
+category_mandatory_gears:
+  get:
+    $ref: "#/list_mandatory_gears/get"
+  post:
+    $ref: "#/create_mandatory_gear/post"
+
+mandatory_gear:
+  patch:
+    $ref: "#/update_mandatory_gear/patch"
+  delete:
+    $ref: "#/delete_mandatory_gear/delete"

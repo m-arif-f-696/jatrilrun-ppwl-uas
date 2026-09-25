@@ -1,0 +1,35 @@
+type: object
+properties:
+  id:
+    type: string
+    example: clx123abc456
+    description: Unique Identifier (cuid / uuid)
+  name:
+    type: string
+    example: Budi Prasetyo
+  email:
+    type: string
+    format: email
+    example: budi@jatrilrun.com
+  email_verified:
+    type: boolean
+    example: true
+  role:
+    type: string
+    enum: [superadmin, admin, runner]
+    example: runner
+  profile_status:
+    type: boolean
+    example: true
+  no_telp:
+    type: string
+    nullable: true
+    example: "081234567890"
+  created_at:
+    type: string
+    format: date-time
+    example: "2026-09-24T10:00:00Z"
+  updated_at:
+    type: string
+    format: date-time
+    example: "2026-09-24T10:00:00Z"

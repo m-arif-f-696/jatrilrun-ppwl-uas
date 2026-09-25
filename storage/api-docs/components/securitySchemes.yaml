@@ -1,0 +1,5 @@
+cookieAuth:
+  type: apiKey
+  in: cookie
+  name: laravel_session
+  description: Autentikasi Stateful Session berbasis HTTP-Only Cookie via Laravel Sanctum.
