@@ -12,17 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
-            $table->id(); // Atau $table->uuid('id')->primary() jika ingin ID string/UUID/CUID
-            $table->string('name');
-            $table->string('email')->unique();
+            $table->uuid('id')->primary(); // Atau $table->uuid('id')->primary() jika ingin ID string/UUID/CUID
+            $table->string('name', 100);
+            $table->string('email', 100)->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password')->nullable(); // Nullable jika login murni via Google OAuth
-            
-            // Kolom Tambahan Sesuai Request Anda
             $table->enum('role', ['superadmin', 'admin', 'runner'])->default('runner');
-            $table->boolean('profile_status')->default(true)->nullable();
-            $table->string('no_telp')->nullable();
-            
+            $table->boolean('profile_status')->default(false)->nullable();
+            $table->string('no_telp', 15)->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

@@ -1,0 +1,220 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Mockery;
+use Tests\TestCase;
+
+class AuthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_user_can_register(): void
+    {
+        
+        $response = $this->postJson('/api/auth/signup', [
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'password' => 'password123',
+            'role' => 'runner',
+        ]);
+
+        $response->assertStatus(201);
+        $this->assertDatabaseHas('users', [
+            'email' => 'john@example.com',
+            'name' => 'John Doe',
+        ]);
+    }
+
+    public function test_user_can_login_without_session(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'john@example.com',
+            'password' => bcrypt('password123'),
+        ]);
+
+        $response = $this->postJson('/api/auth/signin', [
+            'email' => 'john@example.com',
+            'password' => 'password123',
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_user_can_access_session_with_stateful_auth(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user, 'web')
+            ->withHeaders(['Referer' => 'http://localhost:8000'])
+            ->getJson('/api/auth/session');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'message' => 'Get Session Success',
+            ]);
+    }
+
+    public function test_user_can_signout(): void
+{
+    $user = User::factory()->create();
+
+    // 1. Lakukan request logout sebagai user
+    $response = $this->actingAs($user, 'web')
+        ->withHeaders(['Referer' => 'http://localhost:8000'])
+        ->postJson('/api/auth/signout');
+
+    // 2. Assert respon JSON
+    $response->assertStatus(200)
+        ->assertJson([
+            'message' => 'Logout berhasil',
+        ]);
+    // 3. Assert user sudah menjadi guest (logout berhasil)
+    $this->assertGuest('web');
+}
+
+    public function test_redirect_to_google(): void
+    {
+        Socialite::fake('google');
+
+        $response = $this->get('/api/auth/google');
+        $response->assertRedirect();
+    }
+
+    public function test_google_callback_creates_new_user_and_account(): void
+    {
+        $googleUser = Mockery::mock(SocialiteUser::class);
+        $googleUser->shouldReceive('getId')->andReturn('google-123456');
+        $googleUser->shouldReceive('getName')->andReturn('Google User');
+        $googleUser->shouldReceive('getEmail')->andReturn('google@example.com');
+
+        Socialite::shouldReceive('driver->user')->andReturn($googleUser);
+
+        $response = $this->getJson('/api/auth/google/callback');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'message' => 'Google login successful',
+            ]);
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'google@example.com',
+            'name' => 'Google User',
+        ]);
+
+        $this->assertDatabaseHas('accounts', [
+            'provider' => 'google',
+            'provider_account_id' => 'google-123456',
+        ]);
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_google_callback_links_to_existing_user(): void
+    {
+        $existingUser = User::factory()->create([
+            'email' => 'existing@example.com',
+        ]);
+
+        $googleUser = Mockery::mock(SocialiteUser::class);
+        $googleUser->shouldReceive('getId')->andReturn('google-7890');
+        $googleUser->shouldReceive('getEmail')->andReturn('existing@example.com');
+
+        Socialite::shouldReceive('driver->user')->andReturn($googleUser);
+
+        $response = $this->getJson('/api/auth/google/callback');
+
+        $response->assertStatus(200);
+
+        $this->assertDatabaseHas('accounts', [
+            'user_id' => $existingUser->id,
+            'provider' => 'google',
+            'provider_account_id' => 'google-7890',
+        ]);
+
+        $this->assertAuthenticatedAs($existingUser);
+    }
+
+    public function test_forgot_password_fails_for_google_oauth_user(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'googleuser@example.com',
+            'password' => null,
+        ]);
+
+        $response = $this->postJson('/api/auth/forgot-password', [
+            'email' => $user->email,
+        ]);
+
+        $response->assertStatus(422)
+                 ->assertJson([
+                    'message' => 'Akun ini terdaftar menggunakan Google Login. Silakan masuk menggunakan Google.',
+                 ]);
+    }
+
+    public function test_user_can_reset_password_via_api(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'regularuser@example.com',
+            'password' => Hash::make('old-password'),
+        ]);
+
+        $token = Password::createToken($user);
+
+        $response = $this->postJson('/api/auth/reset-password', [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'new-secure-password',
+            'password_confirmation' => 'new-secure-password',
+        ]);
+
+        $response->assertStatus(200)
+                 ->assertJson([
+                     'message' => 'Password berhasil diubah',
+                 ]);
+
+        $this->assertTrue(Hash::check('new-secure-password', $user->fresh()->password));
+    }
+
+    public function test_forgot_password_sends_reset_password_notification_email(): void
+    {
+        // 1. Fake Notification agar email dilarikan ke memory test
+        Notification::fake();
+
+        // 2. Buat user biasa (memiliki password)
+        $user = User::factory()->create([
+            'email' => 'testuser@example.com',
+            'password' => Hash::make('password123'),
+        ]);
+
+        // 3. Panggil endpoint forgot-password
+        $response = $this->postJson('/api/auth/forgot-password', [
+            'email' => $user->email,
+        ]);
+
+        // 4. Assert response JSON berhasil
+        $response->assertStatus(200)
+                 ->assertJson([
+                     'message' => 'Link reset password berhasil dikirim',
+                 ]);
+
+        // 5. Assert bahwa Notifikasi ResetPassword BENAR-BENAR terkirim ke user tersebut
+        Notification::assertSentTo(
+            [$user],
+            ResetPassword::class,
+            function ($notification, $channels) use ($user) {
+                // Kamu juga bisa memeriksa konten token di dalam notifikasi
+                return !empty($notification->token);
+            }
+        );
+    }
+}

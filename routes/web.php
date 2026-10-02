@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\API\AuthController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
@@ -24,3 +25,4 @@ Route::get('/api-docs/{file}', function (string $file) {
             : 'application/yaml',
     ]);
 })->where('file', '.*');
+
