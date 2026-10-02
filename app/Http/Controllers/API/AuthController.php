@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Http\Requests\Auth\SendResetRequest;
+use App\Http\Resources\AuthResource;
+use App\Services\AuthService;
+use Exception;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Laravel\Socialite\Socialite;
+
+class AuthController extends Controller
+{
+    //
+    protected AuthService $authService;
+
+    public function __construct(AuthService $authService)
+    {
+        $this->authService = $authService;
+    }
+
+    public function register(RegisterRequest $request): JsonResponse
+    {
+        $response = $this->authService->register($request->validated());
+
+        return (new AuthResource($response))->response()->setStatusCode(201);
+    }
+
+    public function verifyEmail($id, $hash): JsonResponse
+    {
+        $response = $this->authService->verifyEmail($id, $hash);
+
+        return response()->json($response, 200);
+    }
+
+    // public function resendEmailVerification(Request $request) : JsonResponse {
+
+    // }
+
+    public function login(LoginRequest $request): JsonResponse
+    {
+
+        $response = $this->authService->login($request->validated());
+
+        return (new AuthResource($response))->additional([
+            'message' => 'Login berhasil',
+        ])->response()->setStatusCode(200);
+    }
+
+    public function session(Request $request): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Get Session Success',
+            'data' => $request->user(),
+        ], 200);
+    }
+
+    public function signout(): JsonResponse
+    {
+        $this->authService->logout();
+
+        return response()->json([
+            'message' => 'Logout berhasil',
+        ], 200);
+    }
+
+    public function redirectToGoogle()
+    {
+        return Socialite::driver('google')->redirect();
+    }
+
+    public function handleGoogleCallback() : JsonResponse
+    {
+        try {
+            $user = $this->authService->handleGoogleCallback();
+
+            return (new AuthResource($user))->additional([
+                'message' => 'Google login successful',
+            ])->response()->setStatusCode(200);
+        } catch (Exception $e) {
+            return response()->json([
+                'message' => 'Google login failed',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function sendResetLinkEmail(SendResetRequest $request) : JsonResponse
+    {
+        $response = $this->authService->sendResetLinkEmail($request->validated()['email']);
+
+        return response()->json([
+            'message' => 'Link reset password berhasil dikirim',
+            'data' => $response,
+        ], 200);
+    }
+
+    public function resetPassword(ResetPasswordRequest $request) : JsonResponse
+    {
+        $response = $this->authService->resetPassword($request->validated());
+
+        return response()->json([
+            'message' => 'Password berhasil diubah',
+            'data' => $response,
+        ], 200);
+    }   
+}

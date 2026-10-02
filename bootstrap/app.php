@@ -15,6 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // stateful middleware untuk request API dari domain frontend
         $middleware->statefulApi();
+
+        // Exclude route API dari verifikasi CSRF (memudahkan testing Postman) 
+        // Harus dihapus saat production
+        $middleware->validateCsrfTokens(except: [
+            'api/*',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
