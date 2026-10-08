@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -37,6 +38,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'profile_status',
         'avatar',
         'email_verified_at',
+        'phone_number',
     ];
 
     protected $hidden = [
@@ -47,12 +49,17 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'profile_status' => 'boolean',
         ];
     }
 
     public function accounts(): HasMany
     {
         return $this->hasMany(Account::class);
+    }
+
+    public function runner(): HasOne
+    {
+        return $this->hasOne(Runner::class, 'id', 'id');
     }
 }

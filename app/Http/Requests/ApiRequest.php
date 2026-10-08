@@ -24,8 +24,8 @@ abstract class ApiRequest extends FormRequest
     protected function failedValidation(Validator $validator)
     {
         throw new HttpResponseException(response()->json([
-            'message' => 'Validation Failed',
+            'message' => 'Validasi gagal',
             'errors'  => $validator->getMessageBag(),
-        ], 400));
+        ], 422));
     }
 }

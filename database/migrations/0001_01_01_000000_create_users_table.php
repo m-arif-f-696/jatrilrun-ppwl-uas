@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -17,9 +18,9 @@ return new class extends Migration
             $table->string('email', 100)->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password')->nullable(); // Nullable jika login murni via Google OAuth
-            $table->enum('role', ['superadmin', 'admin', 'runner'])->default('runner');
+            $table->enum('role', [UserRole::SuperAdmin->value, UserRole::Admin->value, UserRole::Runner->value])->default(UserRole::Runner->value);
             $table->boolean('profile_status')->default(false)->nullable();
-            $table->string('no_telp', 15)->nullable();
+            $table->string('phone_number', 15)->unique()->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

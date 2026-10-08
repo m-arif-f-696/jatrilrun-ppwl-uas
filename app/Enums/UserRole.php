@@ -6,8 +6,7 @@ enum UserRole: string
 {
     // Digunakan untuk Role User
 
-    case SuperAdmin = 'super_admin';
+    case SuperAdmin = 'superadmin';
     case Admin = 'admin';
     case Runner = 'runner';
-
 }
