@@ -61,7 +61,7 @@ paths:
     $ref: "/api-docs/paths/registrations.yaml#/change_request"
 
   # Profiles
-  /profiles:
+  /profiles/me:
     $ref: "/api-docs/paths/profiles.yaml#/profiles"
   /profiles/{id}:
     $ref: "/api-docs/paths/profiles.yaml#/profile"

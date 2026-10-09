@@ -19,7 +19,7 @@ class AuthTest extends TestCase
 
     public function test_user_can_register(): void
     {
-        
+
         $response = $this->postJson('/api/auth/signup', [
             'name' => 'John Doe',
             'email' => 'john@example.com',
@@ -65,22 +65,22 @@ class AuthTest extends TestCase
     }
 
     public function test_user_can_signout(): void
-{
-    $user = User::factory()->create();
+    {
+        $user = User::factory()->create();
 
-    // 1. Lakukan request logout sebagai user
-    $response = $this->actingAs($user, 'web')
-        ->withHeaders(['Referer' => 'http://localhost:8000'])
-        ->postJson('/api/auth/signout');
+        // 1. Lakukan request logout sebagai user
+        $response = $this->actingAs($user, 'web')
+            ->withHeaders(['Referer' => 'http://localhost:8000'])
+            ->postJson('/api/auth/signout');
 
-    // 2. Assert respon JSON
-    $response->assertStatus(200)
-        ->assertJson([
-            'message' => 'Logout berhasil',
-        ]);
-    // 3. Assert user sudah menjadi guest (logout berhasil)
-    $this->assertGuest('web');
-}
+        // 2. Assert respon JSON
+        $response->assertStatus(200)
+            ->assertJson([
+                'message' => 'Logout berhasil',
+            ]);
+        // 3. Assert user sudah menjadi guest (logout berhasil)
+        $this->assertGuest('web');
+    }
 
     public function test_redirect_to_google(): void
     {
@@ -96,6 +96,7 @@ class AuthTest extends TestCase
         $googleUser->shouldReceive('getId')->andReturn('google-123456');
         $googleUser->shouldReceive('getName')->andReturn('Google User');
         $googleUser->shouldReceive('getEmail')->andReturn('google@example.com');
+        $googleUser->shouldReceive('getAvatar')->andReturn('https://example.com/avatar.jpg');
 
         Socialite::shouldReceive('driver->user')->andReturn($googleUser);
 
@@ -128,6 +129,8 @@ class AuthTest extends TestCase
         $googleUser = Mockery::mock(SocialiteUser::class);
         $googleUser->shouldReceive('getId')->andReturn('google-7890');
         $googleUser->shouldReceive('getEmail')->andReturn('existing@example.com');
+        $googleUser->shouldReceive('getName')->andReturn('Existing User');
+        $googleUser->shouldReceive('getAvatar')->andReturn('https://example.com/avatar.jpg');
 
         Socialite::shouldReceive('driver->user')->andReturn($googleUser);
 
@@ -156,9 +159,9 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-                 ->assertJson([
-                    'message' => 'Akun ini terdaftar menggunakan Google Login. Silakan masuk menggunakan Google.',
-                 ]);
+            ->assertJson([
+                'message' => 'Akun ini terdaftar menggunakan Google Login. Silakan masuk menggunakan Google.',
+            ]);
     }
 
     public function test_user_can_reset_password_via_api(): void
@@ -178,9 +181,9 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertStatus(200)
-                 ->assertJson([
-                     'message' => 'Password berhasil diubah',
-                 ]);
+            ->assertJson([
+                'message' => 'Password berhasil diubah',
+            ]);
 
         $this->assertTrue(Hash::check('new-secure-password', $user->fresh()->password));
     }
@@ -203,17 +206,17 @@ class AuthTest extends TestCase
 
         // 4. Assert response JSON berhasil
         $response->assertStatus(200)
-                 ->assertJson([
-                     'message' => 'Link reset password berhasil dikirim',
-                 ]);
+            ->assertJson([
+                'message' => 'Link reset password berhasil dikirim',
+            ]);
 
         // 5. Assert bahwa Notifikasi ResetPassword BENAR-BENAR terkirim ke user tersebut
         Notification::assertSentTo(
             [$user],
             ResetPassword::class,
-            function ($notification, $channels) use ($user) {
+            function ($notification, $channels) {
                 // Kamu juga bisa memeriksa konten token di dalam notifikasi
-                return !empty($notification->token);
+                return ! empty($notification->token);
             }
         );
     }
