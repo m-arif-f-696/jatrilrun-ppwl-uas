@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreign('id')->references('id')->on('users')->onDelete('cascade');
             $table->enum('gender', ['male', 'female']);
             $table->date('date_of_birth');
-            $table->string('id_card', 16);
+            $table->string('id_card', 255);
             $table->enum('type_id_card', ['ktp', 'sim']);
             $table->enum('blood_type', ['A', 'B', 'AB', 'O']);
             $table->timestamps();

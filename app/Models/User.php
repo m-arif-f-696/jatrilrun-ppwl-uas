@@ -62,4 +62,17 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasOne(Runner::class, 'id', 'id');
     }
+
+    /**
+     * Relasi ke OrganizerAdmin (1 User bisa jadi admin di banyak Organizer)
+     */
+    public function organizerAdmins(): HasMany
+    {
+        return $this->hasMany(OrganizerAdmin::class, 'admin_id', 'id');
+    }
+
+    public function hasRole(string $role): bool
+    {
+        return $this->role === $role;
+    }
 }

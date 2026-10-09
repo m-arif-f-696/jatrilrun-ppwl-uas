@@ -3,12 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserRole;
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Override;
 
-class SuperAdminRequest extends FormRequest
+class SuperAdminRequest extends ApiRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -16,18 +14,6 @@ class SuperAdminRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()->role == UserRole::SuperAdmin->value;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
-    public function rules(): array
-    {
-        return [
-            //
-        ];
     }
 
     #[Override]
