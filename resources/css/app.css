@@ -4,6 +4,109 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-button: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+
+    /* Brand */
+    --color-brand: #D83D00;
+    --color-brand-hover: #C33500;
+    --color-brand-pressed: #A82C00;
+    --color-brand-soft: #F3CEB7;
+
+    /* Surface */
+    --color-surface: #F2F2F2;
+    --color-surface-subtle: #E8E5E2;
+    --color-inverse: #171717;
+
+    /* Text */
+    --color-ink: #171717;
+    --color-ink-soft: #5B5551;
+    --color-inverse-ink: #F2F2F2;
+    --color-accent: #A62F00;
+    --color-on-solid: #FFFFFF;
+
+    --color-notice-info: #F8EDE6;
+
+    /* Border */
+    --color-line: #D6D2CF;
+    --color-line-strong: #918B86;
+
+    /* Status */
+    --color-success-bg: #3E7652;
+    --color-warning-bg: #ECD99F;
+    --color-error-bg: #F8D5D1;
+    --color-error-text: #B52424;
+
+    --color-category-trail: #323232;
+    --color-category-run: #484848;
+    --color-on-dark-secondary: #C7C2BE;
+    --radius-editorial: 16px;
+
+    --text-hero: 112px;
+    --text-hero--line-height: 110px;
+    --text-hero--letter-spacing: -5.6px;
+    --text-headline-lg: 60px;
+    --text-headline-lg--line-height: 64px;
+    --text-headline-lg--letter-spacing: -1.8px;
+    --text-headline-md: 56px;
+    --text-headline-md--line-height: 64px;
+    --text-headline-md--letter-spacing: -1.68px;
+    --text-headline-sm: 44px;
+    --text-headline-sm--line-height: 52px;
+    --text-headline-sm--letter-spacing: -1.32px;
+
+    /* Type scale (pakai bareng font-bold / font-medium) */
+    --text-display: 48px;
+    --text-display--line-height: 56px;
+    --text-heading: 34px;
+    --text-heading--line-height: 44px;
+    --text-section: 24px;
+    --text-section--line-height: 32px;
+    --text-title: 20px;
+    --text-title--line-height: 28px;
+    --text-body: 16px;
+    --text-body--line-height: 26px;
+    --text-body-sm: 14px;
+    --text-body-sm--line-height: 22px;
+    --text-label: 14px;
+    --text-label--line-height: 20px;
+    --text-caption: 12px;
+    --text-caption--line-height: 18px;
+
+    /* Radius */
+    --radius-checkbox: 4px;
+    --radius-sm: 8px;
+    --radius-control: 12px;
+    --radius-card: 20px;
+    --radius-panel: 24px;
+
+    /* Button shadow */
+    --shadow-btn-rest: 0 2px 8px rgba(168, 44, 0, 0.10);
+    --shadow-btn-hover: inset 0 -2px 0 rgba(145, 38, 0, 0.35), 0 2px 8px rgba(216, 61, 0, 0.12);
+    --shadow-btn-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.18);
+
+    /* Sizes */
+    --size-navbar: 72px;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+        color: var(--color-ink);
+        background-color: var(--color-surface);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+        background-color: var(--color-brand-soft);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-brand);
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
 }
