@@ -16,8 +16,10 @@ Category:
     level_order:
       type: integer
       nullable: true
-    route:
-      $ref: "#/RouteProfile"
+    route_profiles:
+      type: array
+      items:
+        $ref: "#/RouteProfile"
     created_at:
       type: string
       format: date-time
@@ -55,9 +57,14 @@ RouteProfile:
     highest_point_m:
       type: number
       nullable: true
-    gpx_file_path:
+    gpx_file:
       type: string
       nullable: true
+    geojson_url:
+      type: string
+      format: uri
+      nullable: true
+      readOnly: true
     checkpoints:
       type: array
       items:
@@ -74,13 +81,19 @@ Checkpoint:
       type: string
     route_profile_id:
       type: string
-    name_checkpoint:
+    name:
       type: string
+      nullable: true
     km_location:
       type: number
     type:
       type: string
+      nullable: true
       enum: [Checkpoint, Aid_Station]
+    cut_off_time:
+      type: string
+      format: time
+      nullable: true
     notes:
       type: string
       nullable: true

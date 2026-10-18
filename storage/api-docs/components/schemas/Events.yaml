@@ -42,7 +42,28 @@ Event:
       nullable: true
     status:
       type: string
-      enum: [draft, published, ongoing, completed, cancelled]
+      enum: [draft, published, cancelled]
+      description: |
+        Status yang diputuskan manual oleh admin. Fase pelaksanaan (upcoming/ongoing/completed)
+        TIDAK disimpan di sini, melainkan dihitung dari start_date/end_date (lihat field phase).
+    phase:
+      type: string
+      readOnly: true
+      enum: [draft, upcoming, ongoing, completed, cancelled]
+      description: "Dihitung otomatis dari status + start_date/end_date. cancelled dan draft mengalahkan fase tanggal."
+    registration_open_at:
+      type: string
+      format: date-time
+      nullable: true
+    registration_close_at:
+      type: string
+      format: date-time
+      nullable: true
+    registration_phase:
+      type: string
+      readOnly: true
+      enum: [not_open, open, closed]
+      description: "Dihitung otomatis dari registration_open_at/registration_close_at terhadap waktu sekarang"
     created_by:
       type: string
       nullable: true
@@ -124,6 +145,14 @@ EventCreateRequest:
       nullable: true
     refund_percentage:
       type: number
+      nullable: true
+    registration_open_at:
+      type: string
+      format: date-time
+      nullable: true
+    registration_close_at:
+      type: string
+      format: date-time
       nullable: true
     categories:
       type: array
@@ -271,4 +300,12 @@ EventUpdateRequest:
       nullable: true
     refund_percentage:
       type: number
+      nullable: true
+    registration_open_at:
+      type: string
+      format: date-time
+      nullable: true
+    registration_close_at:
+      type: string
+      format: date-time
       nullable: true

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
@@ -54,9 +55,14 @@ class AuthController extends Controller
 
     public function session(Request $request): JsonResponse
     {
+        $data = $request->user();
+        if ($data->role == UserRole::Admin->value) {
+            $data->is_organizer_admin = $request->session()->get('is_organizer_admin');
+        }
+
         return response()->json([
             'message' => 'Get Session Success',
-            'data' => $request->user(),
+            'data' => $data,
         ], 200);
     }
 
@@ -74,7 +80,7 @@ class AuthController extends Controller
         return Socialite::driver('google')->redirect();
     }
 
-    public function handleGoogleCallback() : JsonResponse
+    public function handleGoogleCallback(): JsonResponse
     {
         try {
             $user = $this->authService->handleGoogleCallback();
@@ -90,7 +96,7 @@ class AuthController extends Controller
         }
     }
 
-    public function sendResetLinkEmail(SendResetRequest $request) : JsonResponse
+    public function sendResetLinkEmail(SendResetRequest $request): JsonResponse
     {
         $response = $this->authService->sendResetLinkEmail($request->validated()['email']);
 
@@ -100,7 +106,7 @@ class AuthController extends Controller
         ], 200);
     }
 
-    public function resetPassword(ResetPasswordRequest $request) : JsonResponse
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
         $response = $this->authService->resetPassword($request->validated());
 
@@ -108,5 +114,5 @@ class AuthController extends Controller
             'message' => 'Password berhasil diubah',
             'data' => $response,
         ], 200);
-    }   
+    }
 }

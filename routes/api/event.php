@@ -1,0 +1,35 @@
+<?php
+
+use App\Enums\EventRole;
+use App\Http\Controllers\API\Event\EventController;
+use App\Http\Middleware\EnsureEventAdminPermission;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', [EventController::class, 'index']); // get all events #
+Route::get('/schedule', [EventController::class, 'schedule']); // get event schedule #
+Route::get('/{slug}', [EventController::class, 'show']); // get event by slug #
+// Route::get('/{i}/result', [EventController::class, ]);
+
+Route::middleware('auth:sanctum')->group(function () {
+
+    $editPermission = implode(',', [EventRole::Edit->value, EventRole::Leader->value]);
+    $leaderPermission = EventRole::Leader->value;
+
+    Route::middleware([EnsureEventAdminPermission::has(EventRole::Edit, EventRole::Leader)])->group(function () {
+        Route::put('/{id}', [EventController::class, 'update']); // update event (admin only with permision Edit)
+    });
+
+    Route::middleware([EnsureEventAdminPermission::has(EventRole::Leader)])->group(function () {
+        Route::patch('/{id}/publish', [EventController::class, 'publish']); // publish event (admin only and in organize)
+        Route::delete('/{id}', [EventController::class, 'destroy']); // delete event (admin only and in organize)
+    });
+
+    Route::get('/my-event', [EventController::class, 'myEvents']); // get my events (admin only) #
+    Route::post('/', [EventController::class, 'store']); // create event (admin only and in organize) #
+
+    Route::get('/{id}/admins', [EventController::class, 'admins']); // get admins in event (super admin only)
+    Route::post('/{id}/admins', [EventController::class, 'addAdmin']); // add admins to event (super admin only)
+    Route::delete('/{id}/admins/{admin_id}', [EventController::class, 'removeAdmin']); // remove admins from event (super admin only)
+    Route::patch('/{id}/admins/{admin_id}', [EventController::class, 'updateAdmin']); // update admins in event (super admin only)
+    Route::post('/{id}/categories', [EventController::class, 'addCategory']); // add categories to event (event admin only)
+});

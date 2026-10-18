@@ -1,14 +1,32 @@
 list_events:
   get:
-    tags:
-      - Events
+    tags: [Events]
     summary: List semua event (public)
+    description: |
+      Visibilitas dibatasi di sisi server:
+      - Publik/runner: hanya event berstatus `published` dan `cancelled`.
+      - Admin: ditambah event `draft` milik organizer-nya sendiri.
+      - Superadmin: semua status.
+
+      Filter `status=draft` dari pengguna yang tidak berhak tidak menghasilkan error, hasilnya kosong.
+      Filter `phase` hanya mengembalikan event `published` dan dihitung dari start_date/end_date.
     parameters:
+      - name: search
+        in: query
+        schema:
+          type: string
+        description: "Cari berdasarkan nama event"
       - name: status
         in: query
         schema:
           type: string
-          enum: [draft, published, ongoing, completed, cancelled]
+          enum: [draft, published, cancelled]
+      - name: phase
+        in: query
+        schema:
+          type: string
+          enum: [upcoming, ongoing, completed]
+        description: "Fase pelaksanaan, dihitung dari start_date dan end_date"
       - name: event_type
         in: query
         schema:
@@ -34,8 +52,7 @@ list_events:
 
 create_event:
   post:
-    tags:
-      - Events
+    tags: [Events]
     summary: Buat event baru (composite - sekaligus categories, route, dan article)
     description: |
       Endpoint ini membuat Event beserta Categories, Route_Profiles (dengan checkpoints),
@@ -66,9 +83,8 @@ create_event:
 
 get_my_events:
   get:
-    tags:
-      - Events
-    summary: List event milik organizer tempat admin login terdaftar
+    tags: [Events]
+    summary: List event milik organizer tempat admin login terdaftar (semua status, termasuk draft)
     security:
       - cookieAuth: []
     responses:
@@ -88,8 +104,7 @@ get_my_events:
 
 get_event_detail:
   get:
-    tags:
-      - Events
+    tags: [Events]
     summary: Detail satu event (termasuk categories, article)
     parameters:
       - name: id
@@ -105,12 +120,11 @@ get_event_detail:
             schema:
               $ref: "/api-docs/components/schemas/Events.yaml#/EventDetail"
       "404":
-        description: Event tidak ditemukan
+        description: Event tidak ditemukan (juga dikembalikan untuk event draft bila pengguna bukan admin organizer terkait/superadmin)
 
 update_event:
   put:
-    tags:
-      - Events
+    tags: [Events]
     summary: Update data dasar event (tidak termasuk categories/route/article)
     security:
       - cookieAuth: []
@@ -142,8 +156,7 @@ update_event:
 
 delete_event:
   delete:
-    tags:
-      - Events
+    tags: [Events]
     summary: Hapus event
     security:
       - cookieAuth: []
@@ -167,8 +180,7 @@ delete_event:
 
 publish_event:
   patch:
-    tags:
-      - Events
+    tags: [Events]
     summary: Ubah status event dari draft menjadi published (setelah data lengkap dicek)
     security:
       - cookieAuth: []
@@ -194,8 +206,7 @@ publish_event:
 
 get_event_schedule:
   get:
-    tags:
-      - Events
+    tags: [Events]
     summary: Jadwal pelaksanaan event (per kategori, cut-off time, dsb)
     parameters:
       - name: id
@@ -211,8 +222,7 @@ get_event_schedule:
 
 get_event_result:
   get:
-    tags:
-      - Events
+    tags: [Events]
     summary: Hasil race semua kategori dalam event
     parameters:
       - name: id
@@ -228,8 +238,7 @@ get_event_result:
 
 list_event_admins:
   get:
-    tags:
-      - Events
+    tags: [Events]
     summary: List admin yang punya akses ke event ini (Event_Admins)
     security:
       - cookieAuth: []
@@ -249,8 +258,7 @@ list_event_admins:
 
 assign_event_admin:
   post:
-    tags:
-      - Events
+    tags: [Events]
     summary: Tambahkan admin ke event dengan permission tertentu
     security:
       - cookieAuth: []
@@ -285,8 +293,7 @@ assign_event_admin:
 
 update_event_admin_permission:
   patch:
-    tags:
-      - Events
+    tags: [Events]
     summary: Ubah permission admin pada event
     security:
       - cookieAuth: []
@@ -322,8 +329,7 @@ update_event_admin_permission:
 
 revoke_event_admin:
   delete:
-    tags:
-      - Events
+    tags: [Events]
     summary: Cabut akses admin dari event
     security:
       - cookieAuth: []

@@ -75,4 +75,20 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->role === $role;
     }
+
+    /**
+     * Relasi ke Event (1 User bisa membuat banyak Event)
+     */
+    public function createdEvents(): HasMany
+    {
+        return $this->hasMany(Event::class, 'created_by', 'id');
+    }
+
+    /**
+     * Relasi ke EventAdmin (1 User bisa menjadi admin di banyak Event)
+     */
+    public function eventAdmins(): HasMany
+    {
+        return $this->hasMany(EventAdmin::class, 'admin_id', 'id');
+    }
 }
