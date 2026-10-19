@@ -123,4 +123,24 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Ticket::class, 'checked_by', 'id');
     }
+
+    public function verifiedTransactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class, 'verified_by', 'id');
+    }
+
+    public function reviewedRefunds(): HasMany
+    {
+        return $this->hasMany(RefundRequest::class, 'reviewed_by', 'id');
+    }
+
+    public function sentNotifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'from_user_id', 'id');
+    }
+
+    public function receivedNotifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'user_id', 'id');
+    }
 }

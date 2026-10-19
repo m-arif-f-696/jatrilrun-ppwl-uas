@@ -59,4 +59,19 @@ class Registration extends Model
     {
         return $this->hasOne(Ticket::class, 'registration_id', 'id');
     }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class, 'registration_id', 'id');
+    }
+
+    public function refundRequests(): HasMany
+    {
+        return $this->hasMany(RefundRequest::class, 'registration_id', 'id');
+    }
+
+    public function raceResult(): HasOne
+    {
+        return $this->hasOne(RaceResult::class, 'registration_id', 'id');
+    }
 }
