@@ -32,4 +32,12 @@ class Organizer extends Model
     {
         return $this->hasMany(OrganizerAdmin::class, 'organizer_id', 'id');
     }
+
+    /**
+     * Relasi ke Event (1 organizer bisa membuat banyak event)
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(Event::class, 'organizer_id', 'id');
+    }
 }

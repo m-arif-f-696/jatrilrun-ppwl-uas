@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Requests\Event;
+
+use App\Enums\UserRole;
+use App\Http\Requests\AdminRequest;
+use App\Models\OrganizerAdmin;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Http\Exceptions\HttpResponseException;
+
+class CreateRequest extends AdminRequest
+{
+    public function authorize(): bool
+    {
+        $user = $this->user();
+        $organizerId = $this->input('organizer_id');
+        $permissions = once(fn () => OrganizerAdmin::query()
+            ->where('organizer_id', $organizerId)
+            ->where('admin_id', $user?->id)
+            ->exists());
+
+        return $user !== null
+            && $user->role === UserRole::Admin->value
+            && is_string($organizerId)
+            && $permissions;
+    }
+
+    protected function failedAuthorization(): void
+    {
+        throw new HttpResponseException(response()->json([
+            'message' => 'Admin harus terdaftar pada organizer untuk membuat event',
+        ], 403));
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'organizer_id' => 'required|uuid|exists:organizers,id',
+            // Untuk tabel event
+            'name' => 'nullable|string|max:255',
+            'type' => 'nullable|string|in:trail_run,run,virtual_challenge',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+            'start_location' => 'nullable|string|max:255',
+            'latitude' => 'nullable|decimal:8',
+            'longitude' => 'nullable|decimal:8',
+            'description' => 'nullable|string',
+            'banner_image' => 'nullable|string|max:255',
+            'refund_terms' => 'nullable|string',
+            'refund_percentage' => 'nullable|decimal:2|min:0|max:100',
+            'status' => 'nullable|string|in:draft,published',
+            'registration_open_at' => 'nullable|date',
+            'registration_close_at' => 'nullable|date|after:registration_open_at',
+            'article' => 'nullable|array',
+            'article.*.title' => 'nullable|string|max:255',
+            'article.*.rules_regulation' => 'nullable|string',
+            'article.*.schedule_description' => 'nullable|string',
+            'article.*.accommodation_info' => 'nullable|string',
+            'categories' => 'nullable|array',
+            'categories.*.category_type_id' => 'nullable|uuid|exists:category_types,id',
+            'categories.*.name' => 'nullable|string|max:255',
+            'categories.*.price' => 'nullable|decimal:2|min:0',
+            'categories.*.max_participant' => 'nullable|integer|min:0',
+            'categories.*.mandatory_gears' => 'nullable|array',
+            'categories.*.mandatory_gears.*.name' => 'nullable|string|max:255',
+            'categories.*.mandatory_gears.*.is_required' => 'nullable|boolean',
+            'categories.*.route' => 'nullable|array',
+            'categories.*.route.*.distance_km' => 'nullable|decimal:8,2',
+            'categories.*.route.*.elevation_gain_m' => 'nullable|integer',
+            'categories.*.route.*.elevation_loss_m' => 'nullable|integer',
+            'categories.*.route.*.highest_point_m' => 'nullable|integer',
+            'categories.*.route.*.gpx_file' => 'nullable|string|max:255',
+            'categories.*.route.*.checkpoints' => 'nullable|array',
+            'categories.*.route.*.checkpoints.*.name' => 'nullable|string|max:255',
+            'categories.*.route.*.checkpoints.*.km_location' => 'nullable|decimal:8,2',
+            'categories.*.route.*.checkpoints.*.type' => 'nullable|string|in:Start,Checkpoint,Aid_Station,Finish',
+            'categories.*.route.*.checkpoints.*.cut_off_time' => 'nullable|string',
+            'categories.*.route.*.checkpoints.*.notes' => 'nullable|string',
+            'categories.*.route.*.checkpoints.*.elevation_m' => 'nullable|integer',
+            'categories.*.route.*.checkpoints.*.lat' => 'nullable|decimal:10,8',
+            'categories.*.route.*.checkpoints.*.long' => 'nullable|decimal:11,8',
+        ];
+    }
+}

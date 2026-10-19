@@ -183,4 +183,13 @@ class OrganizerService
 
         return $admin;
     }
+
+    public function checkAdminInOrganizer(string $adminId): bool
+    {
+        Log::info('OrganizerService: Checking admin in organizer', ['adminId' => $adminId]);
+        $organizerAdmins = OrganizerAdmin::where('admin_id', $adminId)->exists();
+        Log::info('OrganizerService: Admin checked successfully', ['adminId' => $adminId]);
+
+        return $organizerAdmins;
+    }
 }

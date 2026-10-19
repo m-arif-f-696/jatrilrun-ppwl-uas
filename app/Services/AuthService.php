@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\UserRole;
 use App\Models\Account;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
@@ -11,18 +12,17 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
-use Laravel\Socialite\Socialite;
 use Illuminate\Support\Str;
+use Laravel\Socialite\Socialite;
 
 class AuthService
 {
     /**
      * Create a new class instance.
      */
-    public function __construct()
-    {
-        //
-    }
+    public function __construct(
+        private OrganizerService $organizerService
+    ) {}
 
     public function register(array $data): User
     {
@@ -85,6 +85,11 @@ class AuthService
             request()->session()->regenerate();
         }
 
+        if ($user->role == UserRole::Admin->value) {
+            $isOrganizerAdmin = $this->organizerService->checkAdminInOrganizer($user->id);
+            request()->session()->put('is_organizer_admin', $isOrganizerAdmin);
+        }
+
         return $user;
     }
 
@@ -114,23 +119,23 @@ class AuthService
             // 3. Jika akun belum terikat, cek apakah email user sudah terdaftar di database
             $user = User::where('email', $googleUser->getEmail())->first();
 
-            if (!$user) {
+            if (! $user) {
                 // Buat user baru jika belum ada
                 $user = User::create([
-                    'name'              => $googleUser->getName(),
-                    'email'             => $googleUser->getEmail(),
-                    'password'          => null, // Nullable karena login via OAuth
-                    'role'              => 'runner',
-                    'profile_status'    => false,
+                    'name' => $googleUser->getName(),
+                    'email' => $googleUser->getEmail(),
+                    'password' => null, // Nullable karena login via OAuth
+                    'role' => 'runner',
+                    'profile_status' => false,
                     'email_verified_at' => now(),
-                    'avatar'            => $googleUser->getAvatar(),
+                    'avatar' => $googleUser->getAvatar(),
                 ]);
             }
 
             // 4. Catat tautan ke tabel accounts
             Account::create([
-                'user_id'             => $user->id,
-                'provider'            => 'google',
+                'user_id' => $user->id,
+                'provider' => 'google',
                 'provider_account_id' => $googleUser->getId(),
             ]);
         }
@@ -177,12 +182,13 @@ class AuthService
         ], 400));
     }
 
-    public function resetPassword(array $credentials){
+    public function resetPassword(array $credentials)
+    {
         $status = Password::reset(
             $credentials,
             function (User $user, string $password) {
                 $user->forceFill([
-                    'password'       => Hash::make($password),
+                    'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
                 ])->save();
 
@@ -190,14 +196,13 @@ class AuthService
             }
         );
 
-        if($status === Password::PASSWORD_RESET){
+        if ($status === Password::PASSWORD_RESET) {
             return $status;
         }
 
         return throw new HttpResponseException(response([
             'message' => 'Gagal mereset password',
         ], 400));
-        
-    }   
 
+    }
 }
