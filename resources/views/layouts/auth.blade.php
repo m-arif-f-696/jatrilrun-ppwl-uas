@@ -10,7 +10,7 @@
 
         <div class="relative flex max-w-[472px] flex-col gap-6">
             <p class="text-label font-medium">YOUR NEXT STARTING LINE</p>
-            <h2 class="text-display/15 font-bold">Satu akun.<br>Banyak cerita lari.</h2>
+            <p class="text-display font-bold">Satu akun.<br>Banyak cerita lari.</p>
             <p class="text-body">Kelola registrasi, pantau status, dan siapkan tiketmu dari satu tempat.</p>
         </div>
     </section>

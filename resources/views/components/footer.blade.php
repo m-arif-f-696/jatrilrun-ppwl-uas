@@ -2,7 +2,7 @@
     <img src="{{ asset('images/logo/logo-light.svg') }}" alt="Jatrilrun" class="h-[79px] w-[168px]">
 
     <nav aria-label="Footer" class="flex flex-wrap justify-center gap-2">
-        @foreach ([['Home', url('/')], ['Event', url('/events')], ['Result', '#'], ['FAQ', '#']] as [$label, $href])
+        @foreach ([['Home', url('/')], ['Event', url('/events')], ['Result', url('/results')], ['FAQ', url('/faq')]] as [$label, $href])
             <a href="{{ $href }}" class="inline-flex h-11 w-26 items-center justify-center rounded-full px-3 text-label font-medium transition-colors active:bg-brand-soft active:text-ink">{{ $label }}</a>
         @endforeach
     </nav>

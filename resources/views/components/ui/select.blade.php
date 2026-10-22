@@ -1,10 +1,10 @@
-{{-- `options` = [nilai => label]. `error` = nama state Alpine, mis. error="errors.gender". --}}
-@props(['label', 'name', 'options' => [], 'error' => null])
+{{-- `options` = [nilai => label]. `error` = nama state Alpine. `compact` = tinggi 44px. `hideLabel` = label hanya untuk pembaca layar. --}}
+@props(['label', 'name', 'options' => [], 'error' => null, 'compact' => false, 'hideLabel' => false])
 
 @php $id = $attributes->get('id', $name); @endphp
 
 <div class="flex flex-col gap-2">
-    <label for="{{ $id }}" class="text-label font-medium text-ink">{{ $label }}</label>
+    <label for="{{ $id }}" @class(['text-label font-medium text-ink', 'sr-only' => $hideLabel])>{{ $label }}</label>
 
     <div class="relative">
         <select
@@ -15,7 +15,9 @@
                 aria-describedby="{{ $id }}-error"
             @endif
             {{ $attributes->except('id')->class([
-                'h-13 w-full cursor-pointer appearance-none rounded-control border border-line bg-surface pl-4 pr-10 text-body-sm text-ink transition-colors hover:border-line-strong focus:border-brand focus:outline-none aria-invalid:border-error-text',
+                'w-full cursor-pointer appearance-none rounded-control border border-line bg-surface pl-4 pr-10 text-body-sm text-ink transition-colors hover:border-line-strong focus:border-brand focus:outline-none aria-invalid:border-error-text',
+                'h-13' => ! $compact,
+                'h-11' => $compact,
             ]) }}
         >
             @foreach ($options as $value => $text)
