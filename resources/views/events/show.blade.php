@@ -68,7 +68,7 @@
 
     <div class="relative flex max-w-157 flex-col items-start gap-3">
         <x-ui.event-status :tone="$event['status']['tone']">{{ $event['status']['label'] }}</x-ui.event-status>
-        <h1 class="text-4xl/tight font-bold lg:text-display/15">{{ $event['title'] }}</h1>
+        <h1 class="text-4xl/tight font-bold lg:text-display">{{ $event['title'] }}</h1>
     </div>
 
     <p class="relative max-w-127 text-body">{{ $event['summary'] }}</p>
@@ -79,11 +79,7 @@
 <section data-surface="light" class="bg-surface px-6 pb-20 pt-14 lg:px-20">
     <div class="mx-auto flex max-w-[1280px] flex-col gap-10">
 
-        <nav aria-label="Breadcrumb" class="flex items-start gap-2">
-            <x-ui.link-pill :href="url('/events')" class="w-20">Event</x-ui.link-pill>
-            <span class="text-body-sm text-ink-soft" aria-hidden="true">/</span>
-            <x-ui.link-pill :href="url()->current()" aria-current="page" class="w-32">{{ $event['breadcrumb'] }}</x-ui.link-pill>
-        </nav>
+        <x-ui.breadcrumb :items="[['Event', url('/events'), 'w-20'], [$event['breadcrumb'], null, 'w-32']]" />
 
         <p class="text-label font-medium text-accent">EVENT INFORMATION</p>
 
@@ -109,7 +105,7 @@
 
         <div class="grid gap-10 lg:grid-cols-3">
             @foreach ($event['categories'] as $category)
-                <x-event.category-card :href="url('/events')" :distance="$category['distance']" :price="$category['price']" :info="$category['info']" />
+                <x-event.category-card :href="url('/events/'.$slug.'/'.strtolower($category['distance']))" :distance="$category['distance']" :price="$category['price']" :info="$category['info']" />
             @endforeach
         </div>
 
