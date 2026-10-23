@@ -49,6 +49,10 @@ export default () => ({
 
     // Isi nama dari akun yang sedang login (kalau session tersedia).
     async init() {
+        // Deep link per frame Figma: /complete-profile?step=2 (Kontak & identitas), ?step=3 (Kontak darurat).
+        const q = parseInt(new URLSearchParams(window.location.search).get('step'), 10);
+        if (q >= 1 && q <= STEPS.length) this.step = q;
+
         try {
             const { data } = await api.get('/api/auth/session');
             if (data?.data?.name && !this.form.name) this.form.name = data.data.name;
@@ -135,7 +139,7 @@ export default () => ({
                     phone_number: f.phone_number.replace(/[\s-]/g, ''),
                 },
             });
-            window.location.href = '/'; // TODO: lanjut ke alur registrasi / halaman "Siap untuk langkah berikutnya"
+            window.location.href = '/runner'; // Overview runner ("Siap untuk langkah berikutnya")
         } catch (error) {
             const result = parseHttpError(error);
             this.errors = result.errors;

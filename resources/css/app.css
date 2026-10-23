@@ -42,6 +42,10 @@
     --color-on-dark-secondary: #C7C2BE;
     --radius-editorial: 16px;
 
+    --color-warning-text: #665015;
+    --color-notice-warning: #F1E7CA;
+    --color-inverse-soft: #383532;
+
     --text-hero: 112px;
     --text-hero--line-height: 110px;
     --text-hero--letter-spacing: -5.6px;
