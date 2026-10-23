@@ -41,6 +41,20 @@ Route::get('/events/{slug}', function ($slug) {
 
 Route::view('/results', 'results.index');
 
+   Route::view('/runner', 'runner.overview');
+   Route::view('/runner/events', 'runner.my-events')->name('runner.events');
+   Route::view('/runner/events/{id}', 'runner.event-detail')->name('runner.events.show');
+   Route::view('/runner/events/{id}/confirm', 'runner.confirm')->name('runner.events.confirm');
+   Route::view('/runner/events/{id}/payment', 'runner.payment')->name('runner.events.payment');
+   Route::view('/runner/events/{id}/waiting', 'runner.waiting')->name('runner.events.waiting');
+   Route::view('/runner/change-category', 'runner.change-category')->name('runner.change-category');
+   Route::view('/runner/refund', 'runner.refund')->name('runner.refund');
+   Route::view('/runner/profile', 'runner.profile')->name('runner.profile');
+   Route::view('/runner/tickets', 'runner.tickets')->name('runner.tickets');
+
+
+
+
 Route::get('/api-docs/{file}', function (string $file) {
     $basePath = realpath(storage_path('api-docs'));
     $filePath = realpath(storage_path('api-docs/'.$file));
