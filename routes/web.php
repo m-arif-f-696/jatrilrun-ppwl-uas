@@ -13,6 +13,33 @@ Route::get('/events/{slug}', function ($slug) {
     return view('events.show', ['slug' => $slug]);
 })->name('events.show');
 
+   Route::get('/results/{slug}', function (string $slug) {
+       abort_unless($slug === 'bali-trail-run-2026', 404);
+
+       return redirect()->route('results.category', [$slug, '30k']);
+   })->name('results.show');
+
+   Route::get('/results/{slug}/{categorySlug}', function (string $slug, string $categorySlug) {
+       abort_unless($slug === 'bali-trail-run-2026' && $categorySlug === '30k', 404);
+
+       return view('results.race', compact('slug', 'categorySlug'));
+   })->name('results.category');
+
+   Route::view('/racepack', 'racepack')->name('racepack');
+
+   Route::view('/schedule', 'schedule')->name('schedule');
+
+   Route::view('/faq', 'faq')->name('faq');
+
+   Route::get('/events/{slug}/{categorySlug}', function (string $slug, string $categorySlug) {
+        $view = ($slug === 'bali-trail-run-2026' && $categorySlug === '30k')
+            ? 'events.category'
+            : 'events.category-pending';
+
+        return view($view, compact('slug', 'categorySlug'));
+    })->name('events.category');
+
+Route::view('/results', 'results.index');
 
 Route::get('/api-docs/{file}', function (string $file) {
     $basePath = realpath(storage_path('api-docs'));

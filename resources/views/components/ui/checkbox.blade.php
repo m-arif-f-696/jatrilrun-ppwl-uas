@@ -10,7 +10,7 @@
                 name="{{ $name }}"
                 type="checkbox"
                 {{ $attributes->except('id')->class([
-                    'peer size-5 cursor-pointer appearance-none rounded-[4px] border border-solid border-line-strong bg-surface transition-colors',
+                    'peer size-5 cursor-pointer appearance-none rounded-checkbox border border-solid border-line-strong bg-surface transition-colors',
                     'hover:bg-surface-subtle active:bg-brand-soft',
                     'checked:border-brand checked:bg-brand checked:hover:bg-brand-hover checked:active:bg-brand-pressed',
                 ]) }}
