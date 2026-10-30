@@ -9,6 +9,7 @@
         'nav' => 'bg-inverse text-on-solid hover:bg-brand active:bg-brand-pressed group-data-[tone=dark]/nav:bg-surface group-data-[tone=dark]/nav:text-ink group-data-[tone=dark]/nav:hover:bg-brand group-data-[tone=dark]/nav:hover:text-on-solid',
         'link' => 'text-accent',
         'tonal' => 'bg-surface-subtle text-ink-soft enabled:hover:bg-line enabled:hover:text-ink enabled:active:bg-brand-soft',
+        'danger' => 'bg-error-bg text-error-text hover:bg-error-text hover:text-on-solid active:bg-error-text active:text-on-solid active:shadow-btn-pressed',
     ];
     $sizes = [
         'md' => 'h-13 gap-3 rounded-control px-4 text-label',
