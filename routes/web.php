@@ -52,8 +52,38 @@ Route::view('/results', 'results.index');
    Route::view('/runner/profile', 'runner.profile')->name('runner.profile');
    Route::view('/runner/tickets', 'runner.tickets')->name('runner.tickets');
 
+// admin
+Route::prefix('admin')
+    // ->middleware('auth')
+    ->name('admin.')
+    ->group(function () {
+        Route::view('/', 'admin.overview')->name('overview');
 
+        // Event Management
+        Route::view('/events', 'admin.events', ['access' => 'lead'])->name('events');
+        Route::view('/events/create', 'admin.events-create')->name('events.create');
+        Route::view('/events/{id}/edit', 'admin.events-edit', ['access' => 'lead'])->whereNumber('id')->name('events.edit');
+        Route::view('/events/access/view', 'admin.events', ['access' => 'view'])->name('events.view');
+        Route::view('/events/access/view-edit', 'admin.events', ['access' => 'view_edit'])->name('events.view-edit');
+        Route::view('/events/access/view-edit/{id}/edit', 'admin.events-edit', ['access' => 'view_edit'])->whereNumber('id')->name('events.view-edit.edit');
 
+        // Peserta per Event
+        Route::view('/events/{id}/runners', 'admin.runners')->whereNumber('id')->name('runners');
+        Route::view('/events/{id}/runners/{runnerId}', 'admin.runner-detail')->whereNumber(['id', 'runnerId'])->name('runners.show');
+
+        // Payment Verify
+        Route::view('/payments', 'admin.payments')->name('payments');
+        Route::view('/payments/{id}', 'admin.payment-review')->whereNumber('id')->name('payments.review');
+
+        // User Request
+        Route::view('/requests', 'admin.user-requests')->name('requests');
+        Route::view('/requests/{id}/category', 'admin.request-category')->whereNumber('id')->name('requests.category');
+        Route::view('/requests/{id}/refund', 'admin.request-refund')->whereNumber('id')->name('requests.refund');
+
+        // Check-in
+        Route::view('/check-in', 'admin.check-in')->name('check-in');
+        Route::view('/check-in/log', 'admin.check-in-log')->name('check-in.log');
+    });
 
 Route::get('/api-docs/{file}', function (string $file) {
     $basePath = realpath(storage_path('api-docs'));
