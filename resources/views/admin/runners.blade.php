@@ -5,7 +5,7 @@
 @section('content')
     @php $eventId = $id ?? 1; @endphp
 
-    <div class="flex flex-col gap-8" x-data="adminRunners(@js(url('/admin/events/'.$eventId.'/runners')))">
+        <div class="flex flex-col gap-8" x-data="adminRunners(@js(url('/admin/events/'.$eventId.'/runners')), @js(request('q', '')))">
         <p class="text-caption text-ink-soft">Admin / Event Management</p>
 
         <div class="flex flex-col gap-2">
