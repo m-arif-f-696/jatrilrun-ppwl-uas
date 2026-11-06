@@ -26,7 +26,7 @@
     @endphp
 
     <div class="flex flex-col gap-8">
-        <p class="text-caption text-ink-soft">Admin / Event Management</p>
+        <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Event Management</p>
 
         <div class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">Detail Runner</h1>
@@ -58,7 +58,7 @@
         </section>
 
         <div>
-            <x-runner.button :href="url('/admin/events/'.$eventId.'/runners')" variant="secondary" class="w-full sm:w-60">Kembali ke runners</x-runner.button>
+            <x-runner.button :href="url('/'.request()->segment(1).'/events/'.$eventId.'/runners')" variant="secondary" class="w-full sm:w-60">Kembali ke runners</x-runner.button>
         </div>
     </div>
 @endsection
