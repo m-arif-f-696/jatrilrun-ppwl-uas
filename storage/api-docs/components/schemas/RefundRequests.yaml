@@ -41,13 +41,17 @@ RefundRequest:
 
 RefundRequestCreateRequest:
   type: object
-  required: [registration_id]
+  required: [registration_id, no_rekening, provider]
   properties:
     registration_id:
       type: string
     reason:
       type: string
       nullable: true
+    no_rekening:
+      type: string
+    provider:
+      type: string
 
 RefundRequestReviewRequest:
   type: object
@@ -58,9 +62,6 @@ RefundRequestReviewRequest:
       enum: [APPROVED, REJECTED, REFUNDED]
     rejection_reason:
       type: string
-      nullable: true
-    refund_amount:
-      type: number
       nullable: true
     proof_path:
       type: string

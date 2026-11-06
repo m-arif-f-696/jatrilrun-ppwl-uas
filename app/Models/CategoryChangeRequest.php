@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\CategoryChangeStatus;
+use App\Enums\CategoryChangeType;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -29,6 +31,8 @@ class CategoryChangeRequest extends Model
     ];
 
     protected $casts = [
+        'status' => CategoryChangeStatus::class,
+        'type' => CategoryChangeType::class,
         'price_difference' => 'decimal:2',
         'target_slot_reserved_until' => 'datetime',
         'created_at' => 'datetime',

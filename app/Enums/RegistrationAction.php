@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum RegistrationAction : string
+enum RegistrationAction: string
 {
     // saat daftar
     case REGISTERED = 'REGISTERED';
@@ -10,6 +10,7 @@ enum RegistrationAction : string
     case PAYMENT_VERIFIED = 'PAYMENT_VERIFIED';
     case PAYMENT_REJECTED = 'PAYMENT_REJECTED';
     case REGISTRATION_EXPIRED = 'REGISTRATION_EXPIRED';
+    case EDITED = 'EDITED';
 
     // saat mengubah kategori
     case CATEGORY_CHANGE_REQUESTED = 'CATEGORY_CHANGE_REQUESTED';

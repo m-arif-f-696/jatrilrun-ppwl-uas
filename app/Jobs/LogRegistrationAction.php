@@ -17,18 +17,20 @@ class LogRegistrationAction implements ShouldQueue
         public ?string $actorBy = null,
         public ?string $fromCategoryId = null,
         public ?string $toCategoryId = null,
-        public ?string $notes = null
+        public ?string $notes = null,
+        public ?string $relatedRequestId = null
     ) {}
 
     public function handle(): void
     {
         RegistrationLog::create([
-            'registration_id'  => $this->registrationId,
-            'action'           => $this->action,
+            'registration_id' => $this->registrationId,
+            'action' => $this->action,
             'from_category_id' => $this->fromCategoryId,
-            'to_category_id'   => $this->toCategoryId,
-            'actor_by'         => $this->actorBy,
-            'notes'            => $this->notes
+            'to_category_id' => $this->toCategoryId,
+            'actor_by' => $this->actorBy,
+            'notes' => $this->notes,
+            'related_request_id' => $this->relatedRequestId,
         ]);
     }
 }

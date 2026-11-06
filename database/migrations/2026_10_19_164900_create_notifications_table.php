@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\NotificationChannel;
+use App\Enums\NotificationStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -30,8 +32,17 @@ return new class extends Migration
             $table->string('title');
             $table->text('message');
 
-            $table->enum('channel', ['email', 'in_app', 'both'])->default('both');
-            $table->enum('delivery_status', ['pending', 'sent', 'failed'])->default('pending');
+            $table->enum('channel', [
+                NotificationChannel::EMAIL->value,
+                NotificationChannel::IN_APP->value,
+                NotificationChannel::PUSH->value,
+                NotificationChannel::ALL->value,
+            ])->default(NotificationChannel::IN_APP->value);
+            $table->enum('delivery_status', [
+                NotificationStatus::PENDING->value,
+                NotificationStatus::SENT->value,
+                NotificationStatus::FAILED->value,
+            ])->default(NotificationStatus::PENDING->value);
 
             // Mengganti is_read dengan read_at
             $table->timestamp('read_at')->nullable();

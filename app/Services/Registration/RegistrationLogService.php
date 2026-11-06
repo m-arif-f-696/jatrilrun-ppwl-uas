@@ -17,13 +17,14 @@ class RegistrationLogService
         ?string $actorBy = null,
         ?string $fromCategoryId = null,
         ?string $toCategoryId = null,
-        ?string $notes = null
+        ?string $notes = null,
+        ?string $relatedRequestId = null
     ): void {
 
-        Log::info("Logging registration action: $action for registration ID: $registrationId", [
+        Log::info("Logging registration action: {$action->value} for registration ID: $registrationId", [
             'actor_by' => $actorBy,
             'from_category_id' => $fromCategoryId,
-            'to_category_id' => $toCategoryId
+            'to_category_id' => $toCategoryId,
         ]);
         // Panggil Job agar dieksekusi secara Asynchronous / Background
         LogRegistrationAction::dispatch(
@@ -32,7 +33,8 @@ class RegistrationLogService
             $actorBy,
             $fromCategoryId,
             $toCategoryId,
-            $notes
+            $notes,
+            $relatedRequestId
         );
     }
 }

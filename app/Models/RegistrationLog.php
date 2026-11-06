@@ -23,6 +23,7 @@ class RegistrationLog extends Model
         'to_category_id',
         'notes',
         'actor_by',
+        'related_request_id',
         'reason',
     ];
 
@@ -49,5 +50,10 @@ class RegistrationLog extends Model
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_by', 'id');
+    }
+
+    public function relatedRequest(): BelongsTo
+    {
+        return $this->belongsTo(CategoryChangeRequest::class, 'related_request_id', 'id');
     }
 }

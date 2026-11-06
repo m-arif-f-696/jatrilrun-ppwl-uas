@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\RefundStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -13,15 +14,20 @@ return new class extends Migration
 
             // Relasi ke Registrations
             $table->foreignUuid('registration_id')
-                    ->references('id')
-                    ->on('registrations')
-                  ->onDelete('cascade');
+                ->references('id')
+                ->on('registrations')
+                ->onDelete('cascade');
 
             $table->text('reason');
 
             // Status Pengajuan Refund
-            $table->enum('status', ['PENDING', 'APPROVED', 'REJECTED', 'REFUNDED'])
-                  ->default('PENDING');
+            $table->enum('status', [
+                RefundStatus::PENDING->value,
+                RefundStatus::APPROVED->value,
+                RefundStatus::REJECTED->value,
+                RefundStatus::REFUNDED->value,
+            ])
+                ->default(RefundStatus::PENDING->value);
 
             $table->decimal('refund_percentage', 5, 2)->default(0.00);
             $table->decimal('refund_amount', 12, 2)->default(0.00);
@@ -34,10 +40,10 @@ return new class extends Migration
 
             // Reviewer Admin
             $table->foreignUuid('reviewed_by')
-                  ->nullable()
-                  ->references('id')
-                  ->on('users')
-                  ->onDelete('set null');
+                ->nullable()
+                ->references('id')
+                ->on('users')
+                ->onDelete('set null');
 
             $table->timestamp('reviewed_at')->nullable();
             $table->timestamp('refunded_at')->nullable();

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RegistrationStatus;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +29,7 @@ class Registration extends Model
 
     protected $casts = [
         'slot_reserved_until' => 'datetime',
+        'status' => RegistrationStatus::class,
     ];
 
     public function runner(): BelongsTo

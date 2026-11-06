@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentStatus;
+use App\Enums\TransactionDirection;
+use App\Enums\TransactionType;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +21,7 @@ class Transaction extends Model
     protected $fillable = [
         'registration_id',
         'refund_request_id',
+        'category_change_request_id',
         'transaction_type',
         'direction',
         'amount',
@@ -31,9 +35,12 @@ class Transaction extends Model
     ];
 
     protected $casts = [
-        'amount'      => 'decimal:2',
-        'expired'     => 'datetime',
+        'amount' => 'decimal:2',
+        'expired' => 'datetime',
         'verified_at' => 'datetime',
+        'transaction_type' => TransactionType::class,
+        'direction' => TransactionDirection::class,
+        'payment_status' => PaymentStatus::class,
     ];
 
     public function registration(): BelongsTo
@@ -44,6 +51,11 @@ class Transaction extends Model
     public function refundRequest(): BelongsTo
     {
         return $this->belongsTo(RefundRequest::class, 'refund_request_id', 'id');
+    }
+
+    public function categoryChangeRequest(): BelongsTo
+    {
+        return $this->belongsTo(CategoryChangeRequest::class, 'category_change_request_id', 'id');
     }
 
     public function verifiedByAdmin(): BelongsTo

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\RegistrationAction;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -13,54 +14,54 @@ return new class extends Migration
 
             // Foreign Key ke registrations.id
             $table->foreignUuid('registration_id')
-                  ->constrained('registrations')
-                  ->onDelete('cascade');
+                ->constrained('registrations')
+                ->onDelete('cascade');
 
             // Action Enum
             $table->enum('action', [
                 // saat daftar
-                'REGISTERED',
-                'PAYMENT_SUBMITTED',
-                'PAYMENT_VERIFIED',
-                'PAYMENT_REJECTED',
-                'REGISTRATION_EXPIRED',
+                RegistrationAction::REGISTERED->value,
+                RegistrationAction::PAYMENT_SUBMITTED->value,
+                RegistrationAction::PAYMENT_VERIFIED->value,
+                RegistrationAction::PAYMENT_REJECTED->value,
+                RegistrationAction::REGISTRATION_EXPIRED->value,
 
                 // saat mengubah kategori
-                'CATEGORY_CHANGE_REQUESTED',
-                'CATEGORY_CHANGE_PAYMENT_SUBMITTED',
-                'CATEGORY_CHANGE_APPROVED',
-                'CATEGORY_CHANGE_REJECTED',
+                RegistrationAction::CATEGORY_CHANGE_REQUESTED->value,
+                RegistrationAction::CATEGORY_CHANGE_PAYMENT_SUBMITTED->value,
+                RegistrationAction::CATEGORY_CHANGE_APPROVED->value,
+                RegistrationAction::CATEGORY_CHANGE_REJECTED->value,
 
                 // saat refund
-                'REFUND_REQUESTED',
-                'REFUND_APPROVED',
-                'REFUND_REJECTED',
-                'REFUNDED',
+                RegistrationAction::REFUND_REQUESTED->value,
+                RegistrationAction::REFUND_APPROVED->value,
+                RegistrationAction::REFUND_REJECTED->value,
+                RegistrationAction::REFUNDED->value,
 
                 // saat check-in
-                'TICKET_ISSUED',
-                'CHECKED_IN'
+                RegistrationAction::TICKET_ISSUED->value,
+                RegistrationAction::CHECKED_IN->value,
             ]);
 
             // Kategori Asal & Tujuan (Nullable)
             $table->foreignUuid('from_category_id')
-                  ->nullable()
-                  ->references('id')
-                  ->on('categories')
-                  ->onDelete('set null');
+                ->nullable()
+                ->references('id')
+                ->on('categories')
+                ->onDelete('set null');
 
             $table->foreignUuid('to_category_id')
-                  ->nullable()
-                  ->references('id')
-                  ->on('categories')
-                  ->onDelete('set null');
+                ->nullable()
+                ->references('id')
+                ->on('categories')
+                ->onDelete('set null');
 
             // Pengubah Data (Admin atau Runner)
             $table->foreignUuid('actor_by')
-                  ->nullable()
-                  ->references('id')
-                  ->on('users')
-                  ->onDelete('set null');
+                ->nullable()
+                ->references('id')
+                ->on('users')
+                ->onDelete('set null');
 
             $table->text('notes')->nullable();
             $table->timestamps();

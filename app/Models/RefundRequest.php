@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RefundStatus;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,23 +22,27 @@ class RefundRequest extends Model
     protected $fillable = [
         'registration_id',
         'reason',
+        'refund_terms',
         'status',
         'refund_percentage',
         'refund_amount',
+        'rejection_reason',
         'no_rekening',
         'provider',
         'requested_at',
         'reviewed_by',
         'reviewed_at',
         'refunded_at',
+        'proof_path',
     ];
 
     protected $casts = [
+        'status' => RefundStatus::class,
         'refund_percentage' => 'decimal:2',
-        'refund_amount'     => 'decimal:2',
-        'requested_at'      => 'datetime',
-        'reviewed_at'       => 'datetime',
-        'refunded_at'       => 'datetime',
+        'refund_amount' => 'decimal:2',
+        'requested_at' => 'datetime',
+        'reviewed_at' => 'datetime',
+        'refunded_at' => 'datetime',
     ];
 
     public function registration(): BelongsTo

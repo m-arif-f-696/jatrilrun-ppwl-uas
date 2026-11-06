@@ -13,7 +13,10 @@ class AdminRequest extends ApiRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->role == UserRole::Admin->value;
+        return in_array($this->user()->role, [
+            UserRole::Admin->value,
+            UserRole::SuperAdmin->value,
+        ], true);
     }
 
     #[Override]
