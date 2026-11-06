@@ -15,6 +15,7 @@ Route::prefix('events')->group(base_path('routes/api/event.php'));
 Route::prefix('categories')->group(base_path('routes/api/category.php'));
 Route::prefix('categories-type')->group(base_path('routes/api/category-type.php'));
 Route::prefix('registrations')->group(base_path('routes/api/registration.php'));
+Route::prefix('notifications')->group(base_path('routes/api/notification.php'));
 Route::prefix('change-requests')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/', [CategoryChangeController::class, 'index'])

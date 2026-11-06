@@ -3,23 +3,31 @@ Notification:
   properties:
     id:
       type: string
-    user_id:
-      type: string
-    from_user_id:
-      type: string
-      nullable: true
     title:
       type: string
     message:
       type: string
-    channel:
+    related_type:
       type: string
-      enum: [email, in_app, both]
-    delivery_status:
+      nullable: true
+    related_id:
       type: string
-      enum: [pending, sent, failed]
-    is_read:
-      type: boolean
+      nullable: true
+    read_at:
+      type: string
+      format: date-time
+      nullable: true
+    from_user:
+      type: object
+      nullable: true
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        avatar:
+          type: string
+          nullable: true
     created_at:
       type: string
       format: date-time

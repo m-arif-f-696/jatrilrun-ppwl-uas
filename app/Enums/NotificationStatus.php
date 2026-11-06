@@ -4,7 +4,7 @@ namespace App\Enums;
 
 enum NotificationStatus: string
 {
-    case PENDING = 'PENDING';
-    case SENT = 'SENT';
-    case FAILED = 'FAILED';
+    case PENDING = 'pending';
+    case SENT = 'sent';
+    case FAILED = 'failed';
 }

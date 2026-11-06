@@ -100,6 +100,16 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Registration::class, 'runner_id', 'id');
     }
 
+    public function appNotifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'user_id', 'id');
+    }
+
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class, 'user_id', 'id');
+    }
+
     /**
      * Relasi ke CategoryChangeRequests (User sebagai Admin yang mereview pengajuan ganti kategori)
      */
@@ -132,11 +142,6 @@ class User extends Authenticatable implements MustVerifyEmail
     public function reviewedRefunds(): HasMany
     {
         return $this->hasMany(RefundRequest::class, 'reviewed_by', 'id');
-    }
-
-    public function sentNotifications(): HasMany
-    {
-        return $this->hasMany(Notification::class, 'from_user_id', 'id');
     }
 
     public function receivedNotifications(): HasMany
