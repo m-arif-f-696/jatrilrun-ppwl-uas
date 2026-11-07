@@ -3,13 +3,6 @@
 @section('title', 'Jatrilrun — Lari. Lampaui batas.')
 
 @php
-    // TODO: ganti dengan data event dari backend.
-    $events = [
-        ['slug' => 'bali-trail-run-2026', 'title' => 'Bali Trail Run 2026', 'date' => '12–15 Okt 2026 · Bali', 'type' => 'trail', 'typeLabel' => 'Trail Run', 'distances' => ['30K', '50K', '100K'], 'image' => 'images/events/bali-trail-run.jpg'],
-        ['slug' => 'merapi-run-2026', 'title' => 'Merapi Run 2026', 'date' => '24–25 Nov 2026 · Sleman', 'type' => 'run', 'typeLabel' => 'Run', 'distances' => ['10K', '25K', '50K'], 'image' => 'images/events/merapi-run.jpg'],
-        ['slug' => 'jogja-ultra-2026', 'title' => 'Jogja Ultra 2026', 'date' => '6–7 Des 2026 · Yogyakarta', 'type' => 'trail', 'typeLabel' => 'Trail Run', 'distances' => ['15K', '30K', '60K'], 'image' => 'images/events/jogja-ultra.jpg'],
-    ];
-
     $steps = [
         ['Temukan event', 'Bandingkan tanggal, lokasi, jarak, dan informasi rute.'],
         ['Daftar dengan yakin', 'Lengkapi profil dan ikuti instruksi pembayaran.'],
@@ -61,10 +54,19 @@
             <p class="text-body text-ink-soft">Tiga Event Terbaru.</p>
         </header>
 
-        <div class="grid w-full gap-10 lg:grid-cols-3">
-            @foreach ($events as $event)
-                <x-event.card :slug="$event['slug']" :href="route('events.show', $event['slug'])" :title="$event['title']" :date="$event['date']" :type="$event['type']" :type-label="$event['typeLabel']" :distances="$event['distances']" :image="$event['image']" />
-            @endforeach
+        <div x-data="featuredEvents({ fallbackImage: @js(asset('images/events/merapi-run.jpg')) })" class="w-full">
+            <div class="grid w-full gap-10 lg:grid-cols-3">
+                <x-event.card-dynamic items="events" />
+            </div>
+
+            <p x-cloak x-show="loading" class="text-body text-ink-soft">
+                Memuat event…
+            </p>
+
+            <p x-cloak x-show="!loading && !events.length"
+            x-text="error || 'Belum ada event mendatang.'"
+            class="text-body text-ink-soft">
+            </p>
         </div>
 
         <x-ui.button variant="link" size="link" icon="arrow-right" :href="url('/events')">Semua Event</x-ui.button>
