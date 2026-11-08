@@ -3,6 +3,7 @@
 namespace App\Services\Transaction;
 
 use App\Enums\CategoryChangeType;
+use App\Enums\NotificationType;
 use App\Enums\PaymentStatus;
 use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
@@ -13,6 +14,7 @@ use App\Models\CategoryChangeRequest;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\FileUploadService;
+use App\Services\Notification\DomainNotifier;
 use App\Services\Registration\BibNumberService;
 use App\Services\Registration\RegistrationLogService;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +29,8 @@ class TransactionService
     public function __construct(
         private RegistrationLogService $registrationLogService,
         private FileUploadService $fileUploadService,
-        private BibNumberService $bibNumberService
+        private BibNumberService $bibNumberService,
+        private DomainNotifier $domainNotifier
     ) {}
 
     public function createTransactionForRegistration(string $registrationId, float $amount): Transaction
@@ -132,6 +135,7 @@ class TransactionService
                             'transaction_id' => $lockedTransaction->id,
                             'registration_id' => $lockedTransaction->registration_id,
                         ]);
+                        $this->domainNotifier->transactionExpired($lockedTransaction);
 
                         return true;
                     });
@@ -270,6 +274,7 @@ class TransactionService
             });
 
             if ($transaction->payment_status === PaymentStatus::EXPIRED) {
+                $this->domainNotifier->transactionExpired($transaction);
                 Log::warning('TransactionService: Payment submission rejected because transaction expired', [
                     'transaction_id' => $transaction->id,
                     'registration_id' => $transaction->registration_id,
@@ -279,6 +284,8 @@ class TransactionService
                     'message' => 'Batas waktu pembayaran telah berakhir.',
                 ], 422));
             }
+
+            $this->domainNotifier->paymentSubmitted($transaction);
 
             return $transaction;
         } catch (\Throwable $exception) {
@@ -375,6 +382,7 @@ class TransactionService
         });
 
         if ($transaction->payment_status === PaymentStatus::EXPIRED) {
+            $this->domainNotifier->transactionExpired($transaction);
             Log::warning('TransactionService: Payment review rejected because transaction expired', [
                 'transaction_id' => $transaction->id,
                 'registration_id' => $transaction->registration_id,
@@ -385,6 +393,14 @@ class TransactionService
                 'message' => 'Batas waktu pembayaran telah berakhir.',
             ], 422));
         }
+
+        $this->domainNotifier->paymentReviewed(
+            $transaction,
+            $paymentStatus === PaymentStatus::APPROVED
+                ? NotificationType::PAYMENT_VERIFIED
+                : NotificationType::PAYMENT_REJECTED,
+            $notes
+        );
 
         if ($paymentStatus === PaymentStatus::APPROVED) {
             IssueRegistrationTicket::dispatch($transaction->registration_id)->afterCommit();

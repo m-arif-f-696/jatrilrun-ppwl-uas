@@ -4,12 +4,14 @@ namespace App\Services\Registration;
 
 use App\Enums\CategoryChangeStatus;
 use App\Enums\CategoryChangeType;
+use App\Enums\NotificationType;
 use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
 use App\Models\Category;
 use App\Models\CategoryChangeRequest;
 use App\Models\Registration;
 use App\Models\User;
+use App\Services\Notification\DomainNotifier;
 use App\Services\Transaction\TransactionService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -20,7 +22,8 @@ class CategoryChangeService
 {
     public function __construct(
         private RegistrationLogService $registrationLogService,
-        private TransactionService $transactionService
+        private TransactionService $transactionService,
+        private DomainNotifier $domainNotifier
     ) {}
 
     public function create(
@@ -169,7 +172,7 @@ class CategoryChangeService
         ?string $reason = null,
         ?float $amount = null
     ): CategoryChangeRequest {
-        return DB::transaction(function () use ($requestId, $admin, $status, $reason, $amount): CategoryChangeRequest {
+        $request = DB::transaction(function () use ($requestId, $admin, $status, $reason, $amount): CategoryChangeRequest {
             $request = CategoryChangeRequest::query()
                 ->with(['registration.category', 'registration.event', 'toCategory'])
                 ->lockForUpdate()
@@ -219,6 +222,17 @@ class CategoryChangeService
 
             return $request->fresh(['registration', 'fromCategory', 'toCategory']);
         });
+
+        $this->domainNotifier->categoryChangeReviewed(
+            $request->registration,
+            $status === CategoryChangeStatus::APPROVED
+                ? NotificationType::CHANGE_REQUEST_APPROVED
+                : NotificationType::CHANGE_REQUEST_REJECTED,
+            $request->id,
+            $reason
+        );
+
+        return $request;
     }
 
     private function error(string $message, int $status): HttpResponseException

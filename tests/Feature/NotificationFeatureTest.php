@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\NotificationStatus;
+use App\Enums\NotificationType;
 use App\Jobs\SendNotificationEmail;
 use App\Jobs\SendNotificationPush;
 use App\Mail\NotificationMail;
@@ -21,6 +22,20 @@ use Tests\TestCase;
 class NotificationFeatureTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_duplicate_dedupe_key_returns_existing_notification_without_duplicate_delivery(): void
+    {
+        Queue::fake();
+        $user = User::factory()->create();
+        $service = app(NotificationService::class);
+
+        $first = $service->send($user, 'Judul', 'Pesan', ['in_app'], type: NotificationType::EVENT_REMINDER, dedupeKey: 'event.reminder:test');
+        $second = $service->send($user, 'Judul lain', 'Pesan lain', ['in_app'], type: NotificationType::EVENT_REMINDER, dedupeKey: 'event.reminder:test');
+
+        $this->assertSame($first->id, $second->id);
+        $this->assertDatabaseCount('notifications', 1);
+        Queue::assertNothingPushed();
+    }
 
     public function test_send_creates_notification_deliveries_and_dispatches_external_jobs(): void
     {

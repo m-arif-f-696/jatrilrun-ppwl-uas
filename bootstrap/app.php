@@ -18,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('app:expire-transactions')
             ->everyMinute()
             ->withoutOverlapping();
+        $schedule->command('notifications:send-event-reminders')
+            ->dailyAt(config('notifications.event_reminder_send_time'))
+            ->withoutOverlapping()
+            ->onOneServer();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         // stateful middleware untuk request API dari domain frontend

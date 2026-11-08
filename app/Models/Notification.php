@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\NotificationChannel;
+use App\Enums\NotificationType;
 use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,6 +27,8 @@ class Notification extends Model
         'title',
         'message',
         'channels',
+        'type',
+        'dedupe_key',
         'related_type',
         'related_id',
         'read_at',
@@ -35,6 +38,7 @@ class Notification extends Model
     {
         return [
             'channels' => AsEnumCollection::of(NotificationChannel::class),
+            'type' => NotificationType::class,
             'read_at' => 'datetime',
         ];
     }

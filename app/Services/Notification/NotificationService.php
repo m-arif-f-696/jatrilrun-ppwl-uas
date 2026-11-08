@@ -4,10 +4,12 @@ namespace App\Services\Notification;
 
 use App\Enums\NotificationChannel;
 use App\Enums\NotificationStatus;
+use App\Enums\NotificationType;
 use App\Jobs\SendNotificationEmail;
 use App\Jobs\SendNotificationPush;
 use App\Models\Notification;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +24,9 @@ class NotificationService
         array $channels,
         User|string|null $fromUser = null,
         ?string $relatedType = null,
-        ?string $relatedId = null
+        ?string $relatedId = null,
+        NotificationType|string|null $type = null,
+        ?string $dedupeKey = null
     ): Notification {
         $user = $recipient instanceof User
             ? $recipient
@@ -41,41 +45,73 @@ class NotificationService
         }
 
         $normalizedChannels = $this->normalizeChannels($channels);
+        $wasExisting = false;
 
-        $notification = DB::transaction(function () use (
-            $user,
-            $title,
-            $message,
-            $normalizedChannels,
-            $sender,
-            $relatedType,
-            $relatedId
-        ): Notification {
-            $notification = Notification::create([
-                'user_id' => $user->id,
-                'from_user_id' => $sender?->id,
-                'title' => $title,
-                'message' => $message,
-                'channels' => $normalizedChannels,
-                'related_type' => $relatedType,
-                'related_id' => $relatedId,
-            ]);
+        try {
+            $notification = DB::transaction(function () use (
+                $user,
+                $title,
+                $message,
+                $normalizedChannels,
+                $sender,
+                $relatedType,
+                $relatedId,
+                $type,
+                $dedupeKey,
+                &$wasExisting
+            ): Notification {
+                if ($dedupeKey !== null) {
+                    $existing = Notification::query()
+                        ->where('user_id', $user->id)
+                        ->where('dedupe_key', $dedupeKey)
+                        ->first();
+                    if ($existing) {
+                        $wasExisting = true;
 
-            foreach ($normalizedChannels as $channel) {
-                if ($channel === NotificationChannel::IN_APP->value) {
-                    continue;
+                        return $existing;
+                    }
                 }
 
-                $notification->deliveries()->create([
-                    'channel' => $channel,
-                    'status' => NotificationStatus::PENDING->value,
+                $notification = Notification::create([
+                    'user_id' => $user->id,
+                    'from_user_id' => $sender?->id,
+                    'title' => $title,
+                    'message' => $message,
+                    'channels' => $normalizedChannels,
+                    'type' => $type instanceof NotificationType ? $type->value : $type,
+                    'dedupe_key' => $dedupeKey,
+                    'related_type' => $relatedType,
+                    'related_id' => $relatedId,
                 ]);
+
+                foreach ($normalizedChannels as $channel) {
+                    if ($channel === NotificationChannel::IN_APP->value) {
+                        continue;
+                    }
+
+                    $notification->deliveries()->create([
+                        'channel' => $channel,
+                        'status' => NotificationStatus::PENDING->value,
+                    ]);
+                }
+
+                return $notification->fresh(['user', 'fromUser']);
+            });
+        } catch (QueryException $exception) {
+            if ($dedupeKey === null || ! str_contains($exception->getMessage(), 'dedupe')) {
+                throw $exception;
             }
 
-            return $notification->fresh(['user', 'fromUser']);
-        });
+            $notification = Notification::query()
+                ->where('user_id', $user->id)
+                ->where('dedupe_key', $dedupeKey)
+                ->firstOrFail();
+            $wasExisting = true;
+        }
 
-        $this->dispatchJobs($notification);
+        if (! $wasExisting) {
+            $this->dispatchJobs($notification);
+        }
 
         return $notification;
     }

@@ -13,6 +13,7 @@ class NotificationResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'message' => $this->message,
+            'type' => $this->type?->value ?? $this->type,
             'related_type' => $this->related_type,
             'related_id' => $this->related_id,
             'read_at' => $this->read_at?->toIso8601String(),
