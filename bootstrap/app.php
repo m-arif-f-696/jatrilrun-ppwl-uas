@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ErrorHandlerMiddleware;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,6 +14,15 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withSchedule(function (Schedule $schedule): void {
+        $schedule->command('app:expire-transactions')
+            ->everyMinute()
+            ->withoutOverlapping();
+        $schedule->command('notifications:send-event-reminders')
+            ->dailyAt(config('notifications.event_reminder_send_time'))
+            ->withoutOverlapping()
+            ->onOneServer();
+    })
     ->withMiddleware(function (Middleware $middleware): void {
         // stateful middleware untuk request API dari domain frontend
         $middleware->statefulApi();
@@ -20,7 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'error.handler' => ErrorHandlerMiddleware::class,
         ]);
 
-        // Exclude route API dari verifikasi CSRF (memudahkan testing Postman) 
+        // Exclude route API dari verifikasi CSRF (memudahkan testing Postman)
         // Harus dihapus saat production
         $middleware->validateCsrfTokens(except: [
             'api/*',

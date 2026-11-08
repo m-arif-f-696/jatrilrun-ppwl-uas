@@ -13,19 +13,12 @@ list_transactions:
         in: query
         schema:
           type: string
-          enum:
-            [
-              initial_payment,
-              upgrade_payment,
-              downgrade_refund,
-              cancellation_refund,
-              manual_adjustment,
-            ]
+          enum: [REGISTRATION, CATEGORY_CHANGE, REFUND]
       - name: payment_status
         in: query
         schema:
           type: string
-          enum: [pending, paid, rejected, expired]
+          enum: [PENDING, APPROVED, REJECTED, EXPIRED]
       - name: page
         in: query
         schema:
@@ -39,6 +32,8 @@ list_transactions:
             schema:
               type: object
               properties:
+                message:
+                  type: string
                 data:
                   type: array
                   items:
@@ -49,7 +44,7 @@ list_transactions:
 create_transaction:
   post:
     tags: [Transactions]
-    summary: Runner upload bukti pembayaran
+    summary: Runner mengirim bukti pembayaran
     security:
       - cookieAuth: []
     requestBody:
@@ -59,16 +54,21 @@ create_transaction:
           schema:
             $ref: "/api-docs/components/schemas/Transactions.yaml#/TransactionCreateRequest"
     responses:
-      "201":
-        description: Transaksi berhasil dibuat (status pending, menunggu verifikasi admin)
+      "200":
+        description: Bukti pembayaran berhasil dikirim
         content:
           application/json:
             schema:
-              $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
       "401":
         description: Unauthenticated
-      "403":
-        description: Bukan pemilik registrasi terkait
+      "409":
+        description: Transaksi tidak dapat dibayar karena status atau masa berlaku tidak sesuai
       "422":
         description: Validasi gagal
       "404":
@@ -92,18 +92,23 @@ get_transaction_detail:
         content:
           application/json:
             schema:
-              $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
       "401":
         description: Unauthenticated
       "403":
-        description: Bukan pemilik transaksi / bukan admin
+        description: Akses transaksi tidak diizinkan
       "404":
         description: Transaksi tidak ditemukan
 
 verify_transaction:
   patch:
     tags: [Transactions]
-    summary: Admin verifikasi pembayaran (approve/reject)
+    summary: Endpoint lama verifikasi pembayaran
     security:
       - cookieAuth: []
     parameters:
@@ -122,7 +127,7 @@ verify_transaction:
             properties:
               payment_status:
                 type: string
-                enum: [paid, rejected]
+                enum: [APPROVED, REJECTED]
               is_late:
                 type: boolean
               notes:
@@ -153,6 +158,98 @@ transactions:
 transaction:
   get:
     $ref: "#/get_transaction_detail/get"
+
+transaction_pay:
+  post:
+    $ref: "#/create_transaction/post"
+
+transaction_approve:
+  patch:
+    tags: [Transactions]
+    summary: Admin menyetujui pembayaran
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              notes:
+                type: string
+                nullable: true
+                maxLength: 1000
+    responses:
+      "200":
+        description: Pembayaran berhasil disetujui
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Admin tidak memiliki permission event
+      "404":
+        description: Transaksi tidak ditemukan
+      "409":
+        description: Transaksi sudah diproses atau sudah kedaluwarsa
+
+transaction_reject:
+  patch:
+    tags: [Transactions]
+    summary: Admin menolak pembayaran
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              notes:
+                type: string
+                nullable: true
+                maxLength: 1000
+    responses:
+      "200":
+        description: Pembayaran berhasil ditolak
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Admin tidak memiliki permission event
+      "404":
+        description: Transaksi tidak ditemukan
+      "409":
+        description: Transaksi sudah diproses atau sudah kedaluwarsa
 
 transaction_verify:
   patch:

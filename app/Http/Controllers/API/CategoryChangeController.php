@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Enums\CategoryChangeStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\AdminRequest;
+use App\Http\Requests\Registration\CategoryChangeRequest;
+use App\Http\Requests\Registration\ReviewCategoryChangeRequest;
+use App\Http\Resources\CategoryChangeRequestResource;
+use App\Services\Registration\CategoryChangeService;
+use Illuminate\Http\JsonResponse;
+
+class CategoryChangeController extends Controller
+{
+    public function __construct(private CategoryChangeService $service) {}
+
+    public function store(CategoryChangeRequest $request, string $id): JsonResponse
+    {
+        return (new CategoryChangeRequestResource($this->service->create(
+            $id,
+            $request->user(),
+            $request->validated('to_category_id'),
+            $request->validated('reason')
+        )))->additional([
+            'message' => 'Permintaan perubahan kategori berhasil dibuat',
+        ])->response()->setStatusCode(201);
+    }
+
+    public function index(AdminRequest $request): JsonResponse
+    {
+        return CategoryChangeRequestResource::collection($this->service->list(
+            $request->user(),
+            $request->validated(),
+            (int) $request->input('per_page', 10)
+        ))->additional([
+            'message' => 'List permintaan perubahan kategori berhasil diambil',
+        ])->response();
+    }
+
+    public function show(string $eventId, string $id): JsonResponse
+    {
+        return (new CategoryChangeRequestResource($this->service->detail($id, $eventId)))->additional([
+            'message' => 'Detail permintaan perubahan kategori berhasil diambil',
+        ])->response();
+    }
+
+    public function update(ReviewCategoryChangeRequest $request, string $id): JsonResponse
+    {
+        return (new CategoryChangeRequestResource($this->service->review(
+            $id,
+            $request->user(),
+            CategoryChangeStatus::from($request->validated('status')),
+            $request->validated('reason'),
+            $request->validated('amount')
+        )))->additional([
+            'message' => 'Permintaan perubahan kategori berhasil direview',
+        ])->response();
+    }
+}

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\EventRole;
+use App\Http\Controllers\API\CategoryChangeController;
 use App\Http\Controllers\API\Event\EventController;
 use App\Http\Middleware\EnsureEventAdminPermission;
 use Illuminate\Support\Facades\Route;
@@ -9,6 +10,9 @@ Route::get('/', [EventController::class, 'index']); // get all events #
 Route::get('/schedule', [EventController::class, 'schedule']); // get event schedule #
 Route::get('/{slug}', [EventController::class, 'show']); // get event by slug #
 // Route::get('/{i}/result', [EventController::class, ]);
+Route::get('/{slug}/runners', [EventController::class, 'runners']); // get runners in event #
+Route::get('/{event_id}/change-requests/{id}', [CategoryChangeController::class, 'show'])
+    ->middleware(['auth:sanctum', EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader)]);
 
 Route::middleware('auth:sanctum')->group(function () {
 

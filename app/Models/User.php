@@ -91,4 +91,61 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(EventAdmin::class, 'admin_id', 'id');
     }
+
+    /**
+     * Relasi ke Registrations (User sebagai Runner yang mendaftar)
+     */
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(Registration::class, 'runner_id', 'id');
+    }
+
+    public function appNotifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'user_id', 'id');
+    }
+
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class, 'user_id', 'id');
+    }
+
+    /**
+     * Relasi ke CategoryChangeRequests (User sebagai Admin yang mereview pengajuan ganti kategori)
+     */
+    public function reviewedCategoryChanges(): HasMany
+    {
+        return $this->hasMany(CategoryChangeRequest::class, 'reviewed_by', 'id');
+    }
+
+    /**
+     * Relasi ke RegistrationLogs (User sebagai Actor yang melakukan tindakan/aksi di log)
+     */
+    public function registrationLogs(): HasMany
+    {
+        return $this->hasMany(RegistrationLog::class, 'actor_by', 'id');
+    }
+
+    /**
+     * Relasi ke Tickets (User sebagai Admin yang melakukan check-in tiket)
+     */
+    public function checkedTickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class, 'checked_by', 'id');
+    }
+
+    public function verifiedTransactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class, 'verified_by', 'id');
+    }
+
+    public function reviewedRefunds(): HasMany
+    {
+        return $this->hasMany(RefundRequest::class, 'reviewed_by', 'id');
+    }
+
+    public function receivedNotifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'user_id', 'id');
+    }
 }
