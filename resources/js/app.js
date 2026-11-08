@@ -1,17 +1,24 @@
 import Alpine from 'alpinejs';
 import loginForm from './components/login-form';
+import forgotPassword from './components/forgot-password';
 import registerForm from './components/register-form';
 import publicNavbar from './components/public-navbar';
 import exploreEvents from './components/explore-events';
 import profileSetup from './components/profile-setup';
+import raceResults from './components/race-results';
+import resultsArchive from './components/results-archive';
+import './runner-data';
 
 window.Alpine = Alpine;
 
 Alpine.data('loginForm', loginForm);
+Alpine.data('forgotPassword', forgotPassword);
 Alpine.data('registerForm', registerForm);
 Alpine.data('publicNavbar', publicNavbar);
 Alpine.data('exploreEvents', exploreEvents);
 Alpine.data('profileSetup', profileSetup);
+Alpine.data('raceResults', raceResults);
+Alpine.data('resultsArchive', resultsArchive);
 
 Alpine.store('socialNotice', {
     network: null,

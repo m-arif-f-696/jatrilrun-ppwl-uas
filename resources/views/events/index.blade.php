@@ -64,10 +64,11 @@
         <p class="text-label font-medium text-ink-soft" x-text="count + ' event mendatang'">{{ count($events) }} event mendatang</p>
 
         {{-- Daftar event --}}
+        <h2 class="sr-only">Daftar event</h2>
         <div class="grid gap-10 lg:grid-cols-3">
             @foreach ($events as $event)
                 <div x-show="matches({{ $loop->index }})" class="contents">
-                    <x-event.card :href="route('events.show', $event['slug'])" :title="$event['title']" :date="$event['date']" :type="$event['type']" :type-label="$event['typeLabel']" :distances="$event['distances']" :image="$event['image']" />
+                    <x-event.card :slug="$event['slug']" :href="route('events.show', $event['slug'])" :title="$event['title']" :date="$event['date']" :type="$event['type']" :type-label="$event['typeLabel']" :distances="$event['distances']" :image="$event['image']" />
                 </div>
             @endforeach
         </div>

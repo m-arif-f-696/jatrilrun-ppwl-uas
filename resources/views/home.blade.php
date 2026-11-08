@@ -63,7 +63,7 @@
 
         <div class="grid w-full gap-10 lg:grid-cols-3">
             @foreach ($events as $event)
-                <x-event.card :href="route('events.show', $event['slug'])" :title="$event['title']" :date="$event['date']" :type="$event['type']" :type-label="$event['typeLabel']" :distances="$event['distances']" :image="$event['image']" />
+                <x-event.card :slug="$event['slug']" :href="route('events.show', $event['slug'])" :title="$event['title']" :date="$event['date']" :type="$event['type']" :type-label="$event['typeLabel']" :distances="$event['distances']" :image="$event['image']" />
             @endforeach
         </div>
 

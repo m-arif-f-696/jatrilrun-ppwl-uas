@@ -1,15 +1,20 @@
-{{-- `error` diisi nama state Alpine, mis. error="errors.email" --}}
-@props(['label', 'name', 'type' => 'text', 'error' => null, 'hint' => null, 'toggle' => true])
+{{-- `error` diisi nama state Alpine, mis. error="errors.email". iconStart/iconEnd = nama ikon Phosphor. --}}
+@props(['label', 'name', 'type' => 'text', 'error' => null, 'hint' => null, 'toggle' => true, 'iconStart' => null, 'iconEnd' => null])
 
 @php
     $id = $attributes->get('id', $name);
     $hasToggle = $type === 'password' && $toggle;
+    $isDate = $type === 'date';
 @endphp
 
 <div class="flex flex-col gap-2" @if ($hasToggle) x-data="{ show: false }" @endif>
     <label for="{{ $id }}" class="text-label font-medium text-ink">{{ $label }}</label>
 
     <div class="relative">
+        @if ($iconStart)
+            <x-ui.icon :name="$iconStart" class="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-soft" />
+        @endif
+
         <input
             id="{{ $id }}"
             name="{{ $name }}"
@@ -20,10 +25,16 @@
                 aria-describedby="{{ $id }}-error"
             @endif
             {{ $attributes->except('id')->class([
-                'h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none aria-invalid:border-error-text' ,
-                'pr-12' => $hasToggle,
+                'h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none aria-invalid:border-error-text',
+                'pr-12' => $hasToggle || $iconEnd,
+                'pl-12' => $iconStart,
+                'relative [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:size-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0' => $isDate && $iconEnd,
             ]) }}
         >
+
+        @if ($iconEnd)
+            <x-ui.icon :name="$iconEnd" class="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-ink-soft" />
+        @endif
 
         @if ($hasToggle)
             <button type="button" @click="show = !show"

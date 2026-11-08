@@ -1,0 +1,13 @@
+@extends('layouts.admin')
+
+@section('title', 'Tambah event')
+
+@section('content')
+    @include('admin.partials.event-form', [
+        'mode' => 'create',
+        'event' => null,
+        'canDelete' => false,
+        'listUrl' => url('/admin/events'),
+        'afterSave' => url('/admin/events?created=1'),
+    ])
+@endsection
