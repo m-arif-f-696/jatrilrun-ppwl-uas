@@ -8,6 +8,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [EventController::class, 'index']); // get all events #
 Route::get('/schedule', [EventController::class, 'schedule']); // get event schedule #
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/my-events', [EventController::class, 'myEvents']);
+});
+
 Route::get('/{slug}', [EventController::class, 'show']); // get event by slug #
 // Route::get('/{i}/result', [EventController::class, ]);
 Route::get('/{slug}/runners', [EventController::class, 'runners']); // get runners in event #
@@ -27,10 +32,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/{id}/publish', [EventController::class, 'publish']); // publish event (admin only and in organize)
         Route::delete('/{id}', [EventController::class, 'destroy']); // delete event (admin only and in organize)
     });
-
-    Route::get('/my-event', [EventController::class, 'myEvents']); // get my events (admin only) #
     Route::post('/', [EventController::class, 'store']); // create event (admin only and in organize) #
-
+    Route::post('/', [EventController::class, 'store']); // create event (admin only and in organize) #
     Route::get('/{id}/admins', [EventController::class, 'admins']); // get admins in event (super admin only)
     Route::post('/{id}/admins', [EventController::class, 'addAdmin']); // add admins to event (super admin only)
     Route::delete('/{id}/admins/{admin_id}', [EventController::class, 'removeAdmin']); // remove admins from event (super admin only)

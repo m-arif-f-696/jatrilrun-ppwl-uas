@@ -22,7 +22,7 @@ class TransactionResource extends JsonResource
             'transaction_type' => $this->transaction_type?->value ?? $this->transaction_type,
             'direction' => $this->direction?->value ?? $this->direction,
             'amount' => $this->amount,
-            'payment_method' => $this->payment_method,
+            'payment_method' => $this->payment_method?->value ?? $this->payment_method,
             'payment_status' => $this->payment_status?->value ?? $this->payment_status,
             'expired' => $this->expired?->toIso8601String(),
             'proof_path' => $this->proof_path,
@@ -31,9 +31,24 @@ class TransactionResource extends JsonResource
             'notes' => $this->notes,
             'registration' => $this->whenLoaded('registration', fn () => [
                 'id' => $this->registration->id,
-                'runner_id' => $this->registration->runner_id,
-                'event_id' => $this->registration->event_id,
-                'category_id' => $this->registration->category_id,
+                'runner' => $this->when(
+                    $this->registration->relationLoaded('runner'),
+                    fn () => $this->registration->runner ? [
+                        'name' => $this->registration->runner->name,
+                    ] : null
+                ),
+                'event' => $this->when(
+                    $this->registration->relationLoaded('event'),
+                    fn () => $this->registration->event ? [
+                        'name' => $this->registration->event->name,
+                    ] : null
+                ),
+                'category' => $this->when(
+                    $this->registration->relationLoaded('category'),
+                    fn () => $this->registration->category?->categoryType ? [
+                        'name' => $this->registration->category->categoryType->name,
+                    ] : null
+                ),
                 'bib_number' => $this->registration->bib_number,
                 'status' => $this->registration->status?->value ?? $this->registration->status,
             ]),

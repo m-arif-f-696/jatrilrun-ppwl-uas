@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\TransactionDirection;
 use App\Enums\TransactionType;
@@ -40,7 +41,10 @@ return new class extends Migration
             $table->decimal('amount', 12, 2)->default(0.00);
 
             // Detail Pembayaran
-            $table->string('payment_method')->nullable(); // bank_transfer, ewallet, manual
+            $table->enum('payment_method', [
+                PaymentMethod::QRIS->value,
+                PaymentMethod::TRANSFER_BANK->value,
+            ])->nullable();
             $table->enum('payment_status', [
                 PaymentStatus::PENDING->value,
                 PaymentStatus::APPROVED->value,

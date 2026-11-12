@@ -18,7 +18,17 @@
         $editBase = $isLead ? url('/admin/events') : url('/admin/events/access/view-edit');
     @endphp
 
-        <div class="flex flex-col gap-8" x-data="adminEvents({ empty: @js(request('state') === 'empty'), created: @js(request()->boolean('created') && $isLead), editBase: @js($editBase), runnersBase: @js(url('/admin/events')), q: @js(request('q', '')) })">
+    <div
+        class="flex flex-col gap-8"
+        x-data="adminEvents({
+            editBase: @js($editBase),
+            runnersBase: @js(url('/admin/events')),
+            fallbackImage: @js(asset('images/events/bali-trail-run.jpg')),
+        })"
+        @page-change.window="load($event.detail)"
+        @change.window="applyFilters()"
+        @input.debounce.500ms="applyFilters()"
+    >
         <p class="text-caption text-ink-soft">Admin / Event Management</p>
 
         <div class="flex flex-col gap-2">
@@ -26,31 +36,39 @@
             <p class="text-body text-ink-soft" x-text="events.length ? @js($subtitle) : @js($emptySubtitle)"></p>
         </div>
 
-        {{-- Kosong --}}
-        <section x-cloak x-show="!events.length" class="flex min-h-80 flex-col items-center justify-center gap-4 rounded-panel border border-line bg-surface p-8 text-center">
-            <h2 class="text-heading font-bold">Belum ada event</h2>
-            <p class="text-body text-ink-soft">{{ $isLead ? 'Event yang kamu buat akan muncul di sini.' : 'Event yang ditugaskan kepadamu akan muncul di sini.' }}</p>
-            @if ($isLead)
-                <x-ui.button :href="url('/admin/events/create')" class="w-full sm:w-56"><x-ui.icon name="plus" class="size-5" />Tambah event</x-ui.button>
-            @endif
-        </section>
+        <div class="grid gap-6 md:grid-cols-[1fr_364px]">
+            <x-ui.input label="Cari event" name="search" placeholder="Nama event" x-model="filters.search" />
+            <x-ui.select
+                label="Status"
+                name="status"
+                x-model="filters.status"
+                :options="['' => 'Semua status', 'published' => 'Published', 'draft' => 'Draft', 'cancelled' => 'Cancelled']"
+            />
+        </div>
 
-        {{-- Daftar --}}
         <template x-if="events.length">
             <div class="flex flex-col gap-8">
-                <div class="grid gap-6 md:grid-cols-[1fr_364px]">
-                    <x-ui.input label="Cari event" name="q" placeholder="Nama event" x-model="q" />
-                    <x-ui.select label="Status" name="status" x-model="status" :options="['' => 'Semua status', 'published' => 'Published', 'draft' => 'Draft']" />
-                </div>
 
-                <div class="flex flex-col gap-6">
-                    <template x-for="e in filtered" :key="e.id">
+                <x-ui.button
+                    x-show="$store.user?.isOrganizer"
+                    :href="url('/admin/events/create')"
+                    class="w-full"
+                >
+                    <x-ui.icon name="plus" class="size-5" />Tambah event
+                </x-ui.button>
+
+                <div
+                    class="flex flex-col gap-6 transition-opacity duration-200 ease-out"
+                    :class="loading ? 'opacity-50' : 'opacity-100'"
+                    :aria-busy="loading"
+                >
+                    <template x-for="e in events" :key="e.id">
                         <article class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6 md:flex-row md:items-start">
                             <img :src="e.image" alt="" class="h-38 w-full rounded-sm object-cover md:w-60 md:shrink-0">
                             <div class="flex flex-1 flex-col items-start gap-3">
                                 <span class="inline-flex h-7 min-w-30 items-center justify-center rounded-full px-2 text-caption"
-                                    :class="e.status === 'published' ? 'bg-success-bg text-on-solid' : 'bg-surface-subtle text-ink-soft'"
-                                    x-text="e.status === 'published' ? 'Published' : 'Draft'"></span>
+                                    :class="statusClass(e.status)"
+                                    x-text="statusLabel(e.status)"></span>
                                 <h3 class="text-title font-bold" x-text="e.name"></h3>
                                 <p class="text-body-sm text-ink-soft" x-text="e.date + ' · ' + e.location"></p>
                                 <p class="text-label font-medium text-accent" x-text="e.categories.join(' · ')"></p>
@@ -64,38 +82,44 @@
                         </article>
                     </template>
 
-                    <p x-cloak x-show="!filtered.length" class="rounded-panel border border-line bg-surface p-8 text-center text-body text-ink-soft">Tidak ada event yang cocok dengan pencarianmu.</p>
+                    <p x-cloak x-show="!events.length" class="rounded-panel border border-line bg-surface p-8 text-center text-body text-ink-soft">Tidak ada event yang cocok dengan pencarianmu.</p>
                 </div>
 
-                @if ($isLead)
-                    <x-ui.button :href="url('/admin/events/create')" class="w-full"><x-ui.icon name="plus" class="size-5" />Tambah event</x-ui.button>
-                @endif
+                <x-ui.pagination meta="meta" label="event" />
             </div>
         </template>
+
+        <div
+            x-cloak
+            x-show="!loading && !events.length && !error && !hasActiveFilters"
+            class="flex min-h-96 flex-col items-center justify-center gap-4 rounded-panel border border-line bg-surface px-12 py-16 text-center"
+        >
+            <h2 class="max-w-150 text-heading font-bold">Belum ada event</h2>
+            <p class="max-w-150 text-body text-ink-soft">{{ $isLead ? 'Event yang kamu buat akan muncul di sini.' : 'Event yang ditugaskan kepadamu akan muncul di sini.' }}</p>
+            <x-ui.button
+                x-show="$store.user?.isOrganizer"
+                :href="url('/admin/events/create')"
+                class="w-full sm:w-56"
+            >
+                <x-ui.icon name="plus" class="size-5" />Tambah event
+            </x-ui.button>
+        </div>
+
+        <div x-cloak x-show="!loading && !events.length && !error && hasActiveFilters" class="flex flex-col items-center gap-3 py-12 text-center">
+            <h2 class="text-heading font-bold">Event tidak ditemukan</h2>
+            <p class="text-body text-ink-soft">Tidak ada event yang sesuai dengan pencarian atau filter yang dipilih.</p>
+            <button
+                type="button"
+                class="font-medium text-accent underline underline-offset-4 transition-colors hover:text-brand-hover"
+                @click="resetFilters()"
+            >
+                Reset filter
+            </button>
+        </div>
+
+        <div x-cloak x-show="error" class="flex flex-col items-center gap-3 rounded-panel border border-line bg-surface p-8 text-center">
+            <p class="text-body-sm text-error-text" x-text="error"></p>
+            <button type="button" class="font-medium text-accent underline underline-offset-4" @click="retry()">Coba lagi</button>
+        </div>
     </div>
 @endsection
-
-@push('scripts')
-<script>
-    function adminEvents(cfg) {
-        const events = [
-            // DUMMY: ganti dengan data API saat endpoint event admin siap digunakan.
-            { id: 1, name: 'Bali Trail Run 2026', date: '12–15 Oktober 2026', location: 'Bali', categories: ['30K', '50K', '100K'], status: 'published', image: @json(asset('images/events/bali-trail-run.jpg')) },
-            { id: 2, name: 'Merapi Run 2026', date: '24–25 November 2026', location: 'Sleman', categories: ['10K', '25K', '50K'], status: 'published', image: @json(asset('images/events/merapi-run.jpg')) },
-        ];
-        // Setelah "Buat event": event baru tampil sebagai Draft (frame "Event berhasil dibuat").
-        if (cfg.created) events.push({ id: 3, name: 'Merapi Run 2027', date: '24–25 November 2027', location: 'Sleman', categories: ['30K', '50K'], status: 'draft', image: @json(asset('images/events/merapi-run.jpg')) });
-        return {
-            q: cfg.q ?? '',
-            status: '',
-            editBase: cfg.editBase,
-            runnersBase: cfg.runnersBase,
-            events: cfg.empty ? [] : events,
-            get filtered() {
-                const q = this.q.trim().toLowerCase();
-                return this.events.filter((e) => (!q || e.name.toLowerCase().includes(q)) && (!this.status || e.status === this.status));
-            },
-        };
-    }
-</script>
-@endpush

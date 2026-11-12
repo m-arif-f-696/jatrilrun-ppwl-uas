@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\RegistrationAction;
+use App\Enums\UserRole;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +33,22 @@ class RegistrationLog extends Model
         'action' => RegistrationAction::class,
         'created_at' => 'datetime',
     ];
+
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return match ($user->role) {
+            UserRole::SuperAdmin->value => $query,
+            UserRole::Admin->value => $query->whereHas('registration', function (Builder $registrationQuery) use ($user): void {
+                $registrationQuery->whereIn('event_id', EventAdmin::query()
+                    ->select('event_id')
+                    ->where('admin_id', $user->id));
+            }),
+            UserRole::Runner->value => $query->whereHas('registration', function (Builder $registrationQuery) use ($user): void {
+                $registrationQuery->where('runner_id', $user->id);
+            }),
+            default => $query->where('registration_id', '__no_access__'),
+        };
+    }
 
     public function registration(): BelongsTo
     {

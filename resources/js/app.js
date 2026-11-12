@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import intersect from '@alpinejs/intersect';
 import loginForm from './components/login-form';
 import forgotPassword from './components/forgot-password';
 import registerForm from './components/register-form';
@@ -7,8 +8,18 @@ import exploreEvents from './components/explore-events';
 import profileSetup from './components/profile-setup';
 import raceResults from './components/race-results';
 import resultsArchive from './components/results-archive';
+import registrationStat from './components/registration-stat';
+import activityLog from './components/activity-log';
+import adminEvents from './components/admin-events';
+import adminPayments from './components/admin-payments';
+import { registerDatepicker } from './components/datepicker';
 import './runner-data';
+import { initUserStore } from './stores/user-store';
+import { getRedirectForRole } from './utils/user-role';
+import axios from "./lib/api";
 
+window.getRedirectForRole = getRedirectForRole;
+window.axios = axios;
 window.Alpine = Alpine;
 
 Alpine.data('loginForm', loginForm);
@@ -19,11 +30,19 @@ Alpine.data('exploreEvents', exploreEvents);
 Alpine.data('profileSetup', profileSetup);
 Alpine.data('raceResults', raceResults);
 Alpine.data('resultsArchive', resultsArchive);
+Alpine.data('registrationStat', registrationStat);
+Alpine.data('activityLog', activityLog);
+Alpine.data('adminEvents', adminEvents);
+Alpine.data('adminPayments', adminPayments);
+Alpine.plugin(intersect);
+registerDatepicker(Alpine);
 
 Alpine.store('socialNotice', {
     network: null,
     show(network) { this.network = network; },
     hide() { this.network = null; },
 });
+
+initUserStore(Alpine);
 
 Alpine.start();

@@ -5,6 +5,7 @@
     $id = $attributes->get('id', $name);
     $hasToggle = $type === 'password' && $toggle;
     $isDate = $type === 'date';
+    $resolvedIconEnd = $iconEnd ?? ($isDate ? 'calendar-blank' : null);
 @endphp
 
 <div class="flex flex-col gap-2" @if ($hasToggle) x-data="{ show: false }" @endif>
@@ -18,7 +19,12 @@
         <input
             id="{{ $id }}"
             name="{{ $name }}"
-            type="{{ $type }}"
+            type="{{ $isDate ? 'text' : $type }}"
+            @if ($isDate)
+                x-datepicker
+                autocomplete="off"
+                @if (! $attributes->has('placeholder')) placeholder="Pilih tanggal" @endif
+            @endif
             @if ($hasToggle) x-bind:type="show ? 'text' : 'password'" @endif
             @if ($error)
                 :aria-invalid="!!{{ $error }}"
@@ -26,14 +32,14 @@
             @endif
             {{ $attributes->except('id')->class([
                 'h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none aria-invalid:border-error-text',
-                'pr-12' => $hasToggle || $iconEnd,
+                'pr-12' => $hasToggle || $resolvedIconEnd,
                 'pl-12' => $iconStart,
-                'relative [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:size-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0' => $isDate && $iconEnd,
+                'cursor-pointer' => $isDate,
             ]) }}
         >
 
-        @if ($iconEnd)
-            <x-ui.icon :name="$iconEnd" class="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-ink-soft" />
+        @if ($resolvedIconEnd)
+            <x-ui.icon :name="$resolvedIconEnd" class="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-ink-soft" />
         @endif
 
         @if ($hasToggle)

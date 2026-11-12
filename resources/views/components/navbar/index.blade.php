@@ -27,8 +27,19 @@
         </div>
 
         <div class="ml-auto flex items-center justify-end gap-4 md:w-64">
+            @guest
             <x-navbar.item label="Sign in" :href="url('/login')" />
             <x-ui.button variant="nav" size="sm" icon="arrow-right" :href="url('/register')">Sign up</x-ui.button>
+            @endguest
+            @auth
+            @if (auth()->user()->role === \App\Enums\UserRole::SuperAdmin->value)
+                <x-ui.button variant="nav" size="sm" icon="arrow-right" :href="url('/superadmin')">{{ auth()->user()->name }}</x-ui.button>
+            @elseif (auth()->user()->role === \App\Enums\UserRole::Admin->value)
+                <x-ui.button variant="nav" size="sm" icon="arrow-right" :href="url('/admin')">{{ auth()->user()->name }}</x-ui.button>
+            @else
+                <x-ui.button variant="nav" size="sm" icon="arrow-right" :href="url('/runner')">{{ auth()->user()->name }}</x-ui.button>
+            @endif
+            @endauth
         </div>
     </nav>
 </header>
