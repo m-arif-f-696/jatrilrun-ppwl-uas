@@ -19,10 +19,14 @@ paths:
     $ref: "/api-docs/paths/auth.yaml#/signin"
   /auth/signout:
     $ref: "/api-docs/paths/auth.yaml#/signout"
-  /auth/me:
-    $ref: "/api-docs/paths/auth.yaml#/me"
-  /auth/verify-email/{id}/{hash}:
+  /auth/session:
+    $ref: "/api-docs/paths/auth.yaml#/session"
+  /auth/verify/{id}/{hash}:
     $ref: "/api-docs/paths/auth.yaml#/verify_email"
+  /auth/google:
+    $ref: "/api-docs/paths/auth.yaml#/google"
+  /auth/google/callback:
+    $ref: "/api-docs/paths/auth.yaml#/google_callback"
   /auth/forgot-password:
     $ref: "/api-docs/paths/auth.yaml#/forgot_password"
   /auth/reset-password:
@@ -36,7 +40,7 @@ paths:
     $ref: "/api-docs/paths/events.yaml#/event"
   /events/{id}/publish:
     $ref: "/api-docs/paths/events.yaml#/event_publish"
-  /events/{id}/schedule:
+  /events/schedule:
     $ref: "/api-docs/paths/events.yaml#/event_schedule"
   /events/{id}/result:
     $ref: "/api-docs/paths/events.yaml#/event_result"
@@ -44,6 +48,8 @@ paths:
     $ref: "/api-docs/paths/events.yaml#/event_admins"
   /events/{id}/admins/{adminId}:
     $ref: "/api-docs/paths/events.yaml#/event_admin"
+  /events/{event_id}/change-requests/{id}:
+    $ref: "/api-docs/paths/events.yaml#/event_category_change_request"
 
   /registrations:
     $ref: "/api-docs/paths/registrations.yaml#/registrations"
@@ -77,7 +83,7 @@ paths:
     $ref: "/api-docs/paths/organizers.yaml#/organizer_admin"
 
   # Categories
-  /event/{id}/categories:
+  /events/{id}/categories:
     $ref: "/api-docs/paths/categories.yaml#/event_categories"
   /categories/{id}:
     $ref: "/api-docs/paths/categories.yaml#/category"
@@ -85,9 +91,9 @@ paths:
     $ref: "/api-docs/paths/categories.yaml#/category_route"
   /categories/{id}/statistic:
     $ref: "/api-docs/paths/categories.yaml#/category_statistic"
-  /categories-types:
+  /categories-type:
     $ref: "/api-docs/paths/categories.yaml#/category_types"
-  /categories-types/{id}:
+  /categories-type/{id}:
     $ref: "/api-docs/paths/categories.yaml#/category_type"
 
   # Transactions
@@ -95,14 +101,21 @@ paths:
     $ref: "/api-docs/paths/transactions.yaml#/transactions"
   /transactions/{id}:
     $ref: "/api-docs/paths/transactions.yaml#/transaction"
-  /transactions/{id}/verify:
-    $ref: "/api-docs/paths/transactions.yaml#/transaction_verify"
+  /transactions/{id}/pay:
+    $ref: "/api-docs/paths/transactions.yaml#/transaction_pay"
+  /transactions/{id}/approve:
+    $ref: "/api-docs/paths/transactions.yaml#/transaction_approve"
+  /transactions/{id}/reject:
+    $ref: "/api-docs/paths/transactions.yaml#/transaction_reject"
 
   # Refunds
   /refund-requests:
     $ref: "/api-docs/paths/refund_requests.yaml#/refund_requests"
   /refund-requests/{id}:
     $ref: "/api-docs/paths/refund_requests.yaml#/refund_request"
+
+  /media/upload:
+    $ref: "/api-docs/paths/media.yaml#/media_upload"
 
   # Notifications
   /notifications:

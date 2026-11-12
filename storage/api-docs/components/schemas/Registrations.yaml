@@ -3,9 +3,6 @@ Registration:
   properties:
     id:
       type: string
-    registration_code:
-      type: string
-      example: "REG-JTR26-00042"
     runner_id:
       type: string
     event_id:
@@ -15,17 +12,9 @@ Registration:
     bib_number:
       type: string
       nullable: true
-    qr_code_path:
-      type: string
-      nullable: true
     status:
       type: string
-      enum: [verified, unverified]
-      description: "Status verifikasi kelengkapan data registrasi, BUKAN status pembayaran (lihat Transactions)"
-    description:
-      type: string
-      nullable: true
-      description: "Catatan/pesan dari runner"
+      enum: [WAITING_PAYMENT, WAITING_CONFIRMATION, VERIFIED, REJECTED, EXPIRED, CANCELLED]
     created_at:
       type: string
       format: date-time
@@ -63,7 +52,7 @@ RegistrationUpdateRequest:
   properties:
     status:
       type: string
-      enum: [verified, unverified]
+      enum: [WAITING_PAYMENT, WAITING_CONFIRMATION, VERIFIED, REJECTED, EXPIRED, CANCELLED]
     bib_number:
       type: string
       nullable: true
@@ -118,9 +107,52 @@ CategoryChangeRequest:
       type: string
     to_category_id:
       type: string
+    type:
+      type: string
+      enum: [UPGRADE, DOWNGRADE]
     status:
       type: string
       enum: [PENDING, APPROVED, REJECTED]
+    price_difference:
+      type: number
+      format: double
+      description: Positif untuk nominal yang harus dibayar, negatif untuk nominal yang dikembalikan.
+    from_category:
+      $ref: "/api-docs/components/schemas/Category.yaml#/Category"
+    to_category:
+      $ref: "/api-docs/components/schemas/Category.yaml#/Category"
+    registration:
+      type: object
+      properties:
+        id:
+          type: string
+        runner_id:
+          type: string
+        runner:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            email:
+              type: string
+              format: email
+            phone_number:
+              type: string
+              nullable: true
+            avatar:
+              type: string
+              nullable: true
+        event_id:
+          type: string
+        category_id:
+          type: string
+        bib_number:
+          type: string
+          nullable: true
+        status:
+          type: string
     reason:
       type: string
       nullable: true
@@ -143,11 +175,9 @@ Ticket:
   properties:
     registration_id:
       type: string
-    registration_code:
-      type: string
     bib_number:
       type: string
-    qr_code_path:
+    token:
       type: string
     runner_name:
       type: string

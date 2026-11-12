@@ -5,8 +5,8 @@
 @section('content')
     @php $eventId = $id ?? 1; @endphp
 
-    <div class="flex flex-col gap-8" x-data="adminRunners(@js(url('/'.request()->segment(1).'/events/'.$eventId.'/runners')))">
-        <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Event Management</p>
+        <div class="flex flex-col gap-8" x-data="adminRunners(@js(url('/admin/events/'.$eventId.'/runners')), @js(request('q', '')))">
+        <p class="text-caption text-ink-soft">Admin / Event Management</p>
 
         <div class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">Runners</h1>
@@ -48,10 +48,10 @@
 
 @push('scripts')
 <script>
-    function adminRunners(base) {
+    function adminRunners(base, initialQuery ='') {
         return {
             base,
-            q: '',
+            q: initialQuery,
             category: '',
             status: '',
             // DUMMY: ganti dengan data API peserta per event saat endpoint siap.

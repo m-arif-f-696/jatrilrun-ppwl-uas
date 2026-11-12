@@ -99,9 +99,10 @@ class CategoryService
         return $category;
     }
 
-    private function getCategoryById(string $id): Category
+    public function getCategoryById(string $id): Category
     {
-        $category = Category::find($id);
+        $category = Category::with('categoryType')
+            ->find($id);
 
         if (! $category) {
             Log::warning('CategoryService: Category not found', [
