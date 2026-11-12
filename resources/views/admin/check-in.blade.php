@@ -9,7 +9,7 @@
     @endphp
 
     <div class="flex flex-col gap-8" x-data="adminCheckin()">
-        <p class="text-caption text-ink-soft">Admin / Check-in</p>
+        <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Check-in</p>
 
         <div class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">Check-in</h1>

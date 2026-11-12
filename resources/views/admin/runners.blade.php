@@ -5,7 +5,7 @@
 @section('content')
     @php $eventId = $id ?? 1; @endphp
 
-    <div class="flex flex-col gap-8" x-data="adminRunners(@js(url('/admin/events/'.$eventId.'/runners')))">
+        <div class="flex flex-col gap-8" x-data="adminRunners(@js(url('/admin/events/'.$eventId.'/runners')), @js(request('q', '')))">
         <p class="text-caption text-ink-soft">Admin / Event Management</p>
 
         <div class="flex flex-col gap-2">
@@ -35,7 +35,7 @@
                                 x-text="r.payment === 'verified' ? 'Verified' : 'Pending'"></span>
                         </span>
                         <span x-text="r.checkedIn ? 'Checked in' : 'Belum'"></span>
-                        <a :href="base + '/' + r.id" class="font-medium text-ink underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-220 ease-out hover:decoration-current">Detail</a>
+                        <x-admin.row-link href="#" x-bind:href="base + '/' + r.id" class="justify-self-center">Detail</x-admin.row-link>
                     </div>
                 </template>
                 <p x-cloak x-show="!filtered.length" class="p-8 text-center text-body-sm text-ink-soft">Tidak ada peserta yang cocok.</p>
@@ -48,10 +48,10 @@
 
 @push('scripts')
 <script>
-    function adminRunners(base) {
+    function adminRunners(base, initialQuery ='') {
         return {
             base,
-            q: '',
+            q: initialQuery,
             category: '',
             status: '',
             // DUMMY: ganti dengan data API peserta per event saat endpoint siap.

@@ -13,12 +13,8 @@
         $details = ['Event' => $p['event'], 'Kategori' => $p['category'], 'Nominal' => $p['amount'], 'Metode' => $p['method'], 'Dikirim' => $p['sent']];
     @endphp
 
-    <div class="flex flex-col gap-8" x-data="paymentReview(@js(url('/admin/payments')))">
-        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-caption text-ink-soft">
-            <a href="{{ route('admin.payments') }}" class="transition-colors hover:text-ink underline decoration-transparent hover:decoration-current">Payment Verify</a>
-            <span>/</span>
-            <span class="text-ink font-medium">Tinjau Pembayaran</span>
-        </nav>
+    <div class="flex flex-col gap-8" x-data="paymentReview(@js(url('/'.request()->segment(1).'/payments')))">
+        <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Payment Verify</p>
 
         <div class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">Tinjau pembayaran</h1>
@@ -29,7 +25,7 @@
             <section class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6">
                 <h2 class="text-section font-bold">Bukti pembayaran</h2>
                 <div class="flex h-90 flex-col items-center justify-center gap-3 bg-surface-subtle p-6 text-center">
-                    <x-ui.icon name="receipt" class="size-12 text-ink-soft" />
+                    <x-runner.icon name="receipt" class="size-12" />
                     <p class="text-title font-bold">Pratinjau bukti pembayaran</p>
                     <p class="text-body-sm text-ink-soft">Aset bukti asli belum dilampirkan.</p>
                 </div>
@@ -51,12 +47,9 @@
                         class="min-h-28 w-full resize-y rounded-control border border-line bg-surface p-4 text-body-sm placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none"></textarea>
                 </div>
 
-                <div class="flex flex-col gap-3">
-                    <div class="flex gap-4">
-                        <x-ui.button variant="danger" class="flex-1" @click="decide('reject')">Tolak</x-ui.button>
-                        <x-ui.button class="flex-[1.6]" @click="decide('approve')">Setujui</x-ui.button>
-                    </div>
-                    <x-ui.button :href="url('/admin/payments')" variant="secondary" class="w-full">Kembali ke daftar pembayaran</x-ui.button>
+                <div class="flex gap-4">
+                    <x-runner.button variant="danger" class="flex-1" @click="decide('reject')">Tolak</x-runner.button>
+                    <x-runner.button class="flex-[1.6]" @click="decide('approve')">Setujui</x-runner.button>
                 </div>
             </section>
         </div>

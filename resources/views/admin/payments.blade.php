@@ -12,7 +12,7 @@
         
         {{-- Kolom Kiri: Konten Utama Payments --}}
         <div class="min-w-0 flex-1 p-4 sm:p-6 lg:p-10 flex flex-col gap-8">
-            <p class="text-caption text-ink-soft">Admin / Payment Verify</p>
+            <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Payment Verify</p>
 
             <div class="flex flex-col gap-2">
                 <h1 class="text-heading font-bold text-ink">Payment Verify</h1>

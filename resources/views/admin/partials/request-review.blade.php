@@ -1,10 +1,6 @@
 {{-- Tinjau permintaan peserta (perubahan kategori / refund). Props: $pageTitle, $subtitle, $heading, $details (label => nilai), $listUrl --}}
 <div class="flex flex-col gap-8" x-data="requestReview(@js($listUrl))">
-    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-caption text-ink-soft">
-        <a href="{{ $listUrl }}" class="transition-colors hover:text-ink underline decoration-transparent hover:decoration-current">User Request</a>
-        <span>/</span>
-        <span class="text-ink font-medium">{{ $pageTitle }}</span>
-    </nav>
+    <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / User Request</p>
 
     <div class="flex flex-col gap-2">
         <h1 class="text-heading font-bold">{{ $pageTitle }}</h1>
@@ -25,9 +21,9 @@
         <section class="flex flex-col gap-4 rounded-panel border border-line bg-surface p-6">
             <h2 class="text-section font-bold">Keputusan admin</h2>
 
-            <x-ui.notice title="Periksa kebijakan event">
+            <x-runner.notice title="Periksa kebijakan event">
                 Pastikan kategori, kuota, dan kelayakan pengajuan sebelum menyetujui.
-            </x-ui.notice>
+            </x-runner.notice>
 
             <div class="flex flex-col gap-2">
                 <label for="note" class="text-label font-medium">Catatan admin</label>
@@ -35,11 +31,8 @@
                     class="min-h-28 w-full resize-y rounded-control border border-line bg-surface p-4 text-body-sm placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none"></textarea>
             </div>
 
-            <div class="flex flex-col gap-3">
-                <x-ui.button class="w-full" @click="decide('approve')">Setujui permintaan</x-ui.button>
-                <x-ui.button variant="danger" class="w-full" @click="decide('reject')">Tolak permintaan</x-ui.button>
-                <x-ui.button :href="$listUrl" variant="secondary" class="w-full">Kembali ke daftar permintaan</x-ui.button>
-            </div>
+            <x-runner.button class="w-full" @click="decide('approve')">Setujui permintaan</x-runner.button>
+            <x-runner.button variant="danger" class="w-full" @click="decide('reject')">Tolak permintaan</x-runner.button>
         </section>
     </div>
 </div>

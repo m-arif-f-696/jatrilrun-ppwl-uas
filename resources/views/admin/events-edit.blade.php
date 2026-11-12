@@ -7,7 +7,7 @@
     @php
         $access = $access ?? 'lead';
         $isLead = $access === 'lead';
-        $listUrl = $isLead ? url('/admin/events') : url('/admin/events/access/view-edit');
+        $listUrl = $isLead ? url('/'.request()->segment(1).'/events') : url('/'.request()->segment(1).'/events/access/view-edit');
 
         // DUMMY: ganti dengan data API (detail event by id) saat endpoint siap.
         $names = [1 => 'Bali Trail Run 2026', 2 => 'Merapi Run 2026', 3 => 'Merapi Run 2027'];

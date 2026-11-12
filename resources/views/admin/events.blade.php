@@ -15,7 +15,7 @@
         ];
         $subtitle = $subtitles[$access] ?? $subtitles['lead'];
         $emptySubtitle = $isLead ? 'Akses Lead · Mulai membuat event pertamamu.' : $subtitle;
-        $editBase = $isLead ? url('/admin/events') : url('/admin/events/access/view-edit');
+        $editBase = $isLead ? url('/'.request()->segment(1).'/events') : url('/'.request()->segment(1).'/events/access/view-edit');
     @endphp
 
     <div
@@ -29,7 +29,7 @@
         @change.window="applyFilters()"
         @input.debounce.500ms="applyFilters()"
     >
-        <p class="text-caption text-ink-soft">Admin / Event Management</p>
+        <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Event Management</p>
 
         <div class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">Event Management</h1>
@@ -74,9 +74,9 @@
                                 <p class="text-label font-medium text-accent" x-text="e.categories.join(' · ')"></p>
                             </div>
                             <div class="flex w-full flex-col gap-3 md:w-56">
-                                <x-ui.button x-bind:href="runnersBase + '/' + e.id + '/runners'" class="w-full">Lihat pelari</x-ui.button>
+                                <x-ui.button href="#" x-bind:href="runnersUrl(e)" class="w-full">Lihat pelari</x-ui.button>
                                 @if ($canEdit)
-                                    <x-ui.button x-bind:href="editBase + '/' + e.id + '/edit'" variant="secondary" class="w-full">Edit event</x-ui.button>
+                                    <x-ui.button href="#" x-bind:href="editBase + '/' + e.id + '/edit'" variant="secondary" class="w-full">Edit event</x-ui.button>
                                 @endif
                             </div>
                         </article>

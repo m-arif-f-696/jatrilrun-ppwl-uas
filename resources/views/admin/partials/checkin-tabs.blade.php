@@ -1,8 +1,8 @@
 {{-- Tab Check-in. Prop: $active (live|log). "Arsip" belum ada halamannya. --}}
 @php
     $tabs = [
-        'live' => ['Live QR', url('/admin/check-in')],
-        'log' => ['Log hari ini', url('/admin/check-in/log')],
+        'live' => ['Live QR', url('/'.request()->segment(1).'/check-in')],
+        'log' => ['Log hari ini', url('/'.request()->segment(1).'/check-in/log')],
         'archive' => ['Arsip', '#'],
     ];
 @endphp
