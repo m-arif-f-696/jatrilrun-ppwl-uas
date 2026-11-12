@@ -122,6 +122,42 @@ get_event_detail:
       "404":
         description: Event tidak ditemukan (juga dikembalikan untuk event draft bila pengguna bukan admin organizer terkait/superadmin)
 
+event_category_change_request:
+  get:
+    tags: [Events]
+    summary: Detail perubahan kategori pada event
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Detail perubahan kategori beserta runner, kategori asal/tujuan, dan category type
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/schemas/Registrations.yaml#/CategoryChangeRequest"
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Admin tidak memiliki akses ke event
+      "404":
+        description: Event atau change request tidak ditemukan
+
 update_event:
   put:
     tags: [Events]

@@ -71,10 +71,10 @@ class Event extends Model
 
             // Belum ada untuk registration
 
-            // if ($user?->role === UserRole::Runner->value) {
-            //     $q->orWhere(fn ($c) => $c->where('status', 'cancelled')
-            //         ->whereHas('registrations', fn ($r) => $r->where('runner_id', $user->id)));
-            // }
+            if ($user?->role === UserRole::Runner->value) {
+                $q->orWhere(fn ($c) => $c->where('status', 'cancelled')
+                    ->whereHas('registrations', fn ($r) => $r->where('runner_id', $user->id)));
+            }
         });
     }
 
@@ -133,6 +133,7 @@ class Event extends Model
         'banner_image',
         'refund_terms',
         'refund_percentage',
+        'bib_last_number',
         'status',
         'created_by',
         'registration_open_at',
@@ -145,6 +146,7 @@ class Event extends Model
         'refund_percentage' => 'decimal:2',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
+        'bib_last_number' => 'integer',
         'registration_open_at' => 'datetime',
         'registration_close_at' => 'datetime',
     ];
@@ -191,10 +193,8 @@ class Event extends Model
         return $this->hasOne(EventArticle::class, 'event_id', 'id');
     }
 
-    // registration belum dibuat
-
-    // public function registrations(): HasMany
-    // {
-    //     return $this->hasMany(Registration::class);
-    // }
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(Registration::class, 'event_id', 'id');
+    }
 }

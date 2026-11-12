@@ -78,8 +78,21 @@ class AuthService
             ], 401));
         }
 
-        $user = User::where('email', $credentials['email'])->first();
+        $user = Auth::user();
 
+        // Jika email belum diverifikasi, tolak login
+        if (! $user->hasVerifiedEmail()) {
+            Auth::logout();
+
+            // Invalidate session & regenerate CSRF token jika menggunakan web session
+            if (request()->hasSession()) {
+                request()->session()->invalidate();
+                request()->session()->regenerateToken();
+            }
+            throw new HttpResponseException(response([
+                'message' => 'Email belum diverifikasi. Silakan cek email Anda untuk tautan verifikasi.',
+            ], 403));
+        }
         // Regenerate Session ID untuk mencegah serangan Session Fixation jika request memiliki session
         if (request()->hasSession()) {
             request()->session()->regenerate();

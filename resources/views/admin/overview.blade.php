@@ -18,7 +18,7 @@
     @endphp
 
     <div class="flex flex-col gap-8">
-        <p class="text-caption text-ink-soft">Admin / Overview</p>
+        <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Overview</p>
 
         <div class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">Overview</h1>
@@ -35,13 +35,13 @@
             @endforeach
         </div>
 
-        <x-ui.notice title="Prioritaskan antrean pembayaran">
+        <x-runner.notice title="Prioritaskan antrean pembayaran">
             18 pembayaran menunggu verifikasi. Periksa bukti dan nominal sebelum menyetujui.
-        </x-ui.notice>
+        </x-runner.notice>
 
         <div class="flex flex-wrap gap-4">
-            <x-ui.button :href="route('admin.payments')" class="w-full sm:w-56">Tinjau pembayaran</x-ui.button>
-            <x-ui.button :href="route('admin.check-in')" variant="secondary" class="w-full sm:w-46">Buka check-in</x-ui.button>
+            <x-runner.button :href="url('/'.request()->segment(1).'/payments')" class="w-full sm:w-56">Tinjau pembayaran</x-runner.button>
+            <x-runner.button :href="url('/'.request()->segment(1).'/check-in')" variant="secondary" class="w-full sm:w-46">Buka check-in</x-runner.button>
         </div>
 
         <h2 class="text-section font-bold">Aktivitas terbaru</h2>

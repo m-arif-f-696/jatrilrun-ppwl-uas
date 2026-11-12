@@ -7,7 +7,7 @@
         'mode' => 'create',
         'event' => null,
         'canDelete' => false,
-        'listUrl' => url('/admin/events'),
-        'afterSave' => url('/admin/events?created=1'),
+        'listUrl' => url('/'.request()->segment(1).'/events'),
+        'afterSave' => url('/'.request()->segment(1).'/events?created=1'),
     ])
 @endsection

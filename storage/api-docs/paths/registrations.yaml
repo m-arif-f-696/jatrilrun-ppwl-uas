@@ -19,7 +19,7 @@ list_registrations:
         in: query
         schema:
           type: string
-          enum: [verified, unverified]
+          enum: [WAITING_PAYMENT, WAITING_CONFIRMATION, VERIFIED, REJECTED, EXPIRED, CANCELLED]
       - name: page
         in: query
         schema:
@@ -33,6 +33,8 @@ list_registrations:
             schema:
               type: object
               properties:
+                message:
+                  type: string
                 data:
                   type: array
                   items:
@@ -59,7 +61,12 @@ create_registration:
         content:
           application/json:
             schema:
-              $ref: "/api-docs/components/schemas/Registrations.yaml#/Registration"
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/schemas/Registrations.yaml#/Registration"
       "401":
         description: Unauthenticated
       "409":
@@ -86,11 +93,16 @@ get_registration_detail:
         content:
           application/json:
             schema:
-              $ref: "/api-docs/components/schemas/Registrations.yaml#/RegistrationDetail"
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/schemas/Registrations.yaml#/RegistrationDetail"
       "401":
         description: Unauthenticated
       "403":
-        description: Bukan pemilik registrasi / bukan admin event terkait
+        description: Akses registrasi tidak diizinkan
       "404":
         description: Registrasi tidak ditemukan
 
@@ -119,11 +131,16 @@ update_registration:
         content:
           application/json:
             schema:
-              $ref: "/api-docs/components/schemas/Registrations.yaml#/Registration"
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/chemas/Registrations.yaml#/Registration"
       "401":
         description: Unauthenticated
       "403":
-        description: Tidak punya izin (hanya admin)
+        description: Admin tidak memiliki permission event
       "404":
         description: Registrasi tidak ditemukan
 
@@ -194,7 +211,12 @@ request_category_change:
         content:
           application/json:
             schema:
-              $ref: "/api-docs/components/schemas/Registrations.yaml#/CategoryChangeRequest"
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/schemas/Registrations.yaml#/CategoryChangeRequest"
       "401":
         description: Unauthenticated
       "403":
@@ -229,6 +251,8 @@ list_category_change_requests:
             schema:
               type: object
               properties:
+                message:
+                  type: string
                 data:
                   type: array
                   items:
@@ -242,11 +266,12 @@ review_category_change_request:
   patch:
     tags:
       - Registrations
-    summary: Admin approve/reject request perubahan kategori
+    summary: Admin approve/reject request perubahan kategori dan mengubah nominal
     description: |
-      Kalau di-approve dan ada selisih harga, endpoint ini otomatis memicu pembuatan
-      Registration_Logs (action=CATEGORY_CHANGE_APPROVED, related_request_id -> request ini)
-      dan Transaction baru terkait selisih pembayaran (related_log_id -> log tsb).
+      Saat status APPROVED, admin dapat mengirim amount sebagai nominal absolut.
+      Untuk UPGRADE, nominal menjadi tagihan pembayaran; untuk DOWNGRADE,
+      nominal menjadi nilai pengembalian dana. Jika amount tidak dikirim,
+      sistem mempertahankan price_difference hasil perhitungan awal.
     security:
       - cookieAuth: []
     parameters:
@@ -267,16 +292,27 @@ review_category_change_request:
               status:
                 type: string
                 enum: [APPROVED, REJECTED]
-              rejection_reason:
+              reason:
                 type: string
                 nullable: true
+              amount:
+                type: number
+                format: double
+                minimum: 0
+                nullable: true
+                description: Nominal absolut yang disetujui admin. Berlaku saat status APPROVED.
     responses:
       "200":
         description: Request berhasil direview
         content:
           application/json:
             schema:
-              $ref: "/api-docs/components/schemas/Registrations.yaml#/CategoryChangeRequest"
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/schemas/Registrations.yaml#/CategoryChangeRequest"
       "401":
         description: Unauthenticated
       "403":
@@ -305,9 +341,9 @@ check_in_registration:
         application/json:
           schema:
             type: object
-            required: [qr_code]
+            required: [token]
             properties:
-              qr_code:
+              token:
                 type: string
     responses:
       "200":
@@ -317,7 +353,9 @@ check_in_registration:
       "403":
         description: Bukan admin/panitia event terkait
       "409":
-        description: QR code tidak valid, sudah check-in sebelumnya, atau registrasi belum verified
+        description: Tiket sudah digunakan atau registrasi belum verified
+      "422":
+        description: Token tiket tidak valid
       "404":
         description: Registrasi tidak ditemukan
 
@@ -340,7 +378,12 @@ get_registration_ticket:
         content:
           application/json:
             schema:
-              $ref: "/api-docs/components/schemas/Registrations.yaml#/Ticket"
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/schemas/Registrations.yaml#/Ticket"
       "401":
         description: Unauthenticated
       "403":
@@ -361,8 +404,6 @@ registration:
     $ref: "#/get_registration_detail/get"
   patch:
     $ref: "#/update_registration/patch"
-  delete:
-    $ref: "#/cancel_registration/delete"
 
 registration_change_request:
   post:

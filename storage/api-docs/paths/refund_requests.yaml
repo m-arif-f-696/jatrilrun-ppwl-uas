@@ -23,10 +23,17 @@ list_refund_requests:
             schema:
               type: object
               properties:
+                message:
+                  type: string
                 data:
                   type: array
                   items:
-                    $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequest"
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      data:
+                        $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequest"
       "401":
         description: Unauthenticated
 
@@ -80,7 +87,7 @@ get_refund_request_detail:
       "401":
         description: Unauthenticated
       "403":
-        description: Bukan pemilik / bukan admin
+        description: Akses refund tidak diizinkan
       "404":
         description: Refund request tidak ditemukan
 
@@ -112,7 +119,12 @@ review_refund_request:
         content:
           application/json:
             schema:
-              $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequest"
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequest"
       "401":
         description: Unauthenticated
       "403":

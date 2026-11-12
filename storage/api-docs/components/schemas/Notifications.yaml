@@ -3,23 +3,47 @@ Notification:
   properties:
     id:
       type: string
-    user_id:
-      type: string
-    from_user_id:
-      type: string
-      nullable: true
     title:
       type: string
     message:
       type: string
-    channel:
+    type:
       type: string
-      enum: [email, in_app, both]
-    delivery_status:
+      nullable: true
+      enum:
+        - EVENT_REMINDER
+        - PAYMENT_SUBMITTED
+        - PAYMENT_VERIFIED
+        - PAYMENT_REJECTED
+        - TRANSACTION_EXPIRED
+        - REFUND_REQUESTED
+        - REFUND_APPROVED
+        - REFUND_REJECTED
+        - REFUND_TRANSFERRED
+        - CHANGE_REQUEST_APPROVED
+        - CHANGE_REQUEST_REJECTED
+        - EVENT_CANCELLED
+    related_type:
       type: string
-      enum: [pending, sent, failed]
-    is_read:
-      type: boolean
+      nullable: true
+    related_id:
+      type: string
+      nullable: true
+    read_at:
+      type: string
+      format: date-time
+      nullable: true
+    from_user:
+      type: object
+      nullable: true
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        avatar:
+          type: string
+          nullable: true
     created_at:
       type: string
       format: date-time

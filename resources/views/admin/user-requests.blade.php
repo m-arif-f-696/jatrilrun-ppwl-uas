@@ -3,8 +3,8 @@
 @section('title', 'User Request')
 
 @section('content')
-    <div class="flex flex-col gap-8" x-data="adminUserRequests({ category: @js(url('/admin/requests')) })">
-        <p class="text-caption text-ink-soft">Admin / User Request</p>
+    <div class="flex flex-col gap-8" x-data="adminUserRequests({ category: @js(url('/'.request()->segment(1).'/requests')) })">
+        <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / User Request</p>
 
         <div class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">User Request</h1>
@@ -33,7 +33,7 @@
                         <span x-text="r.change"></span>
                         <span x-text="r.amount"></span>
                         <span class="flex justify-center"><span class="inline-flex h-7 min-w-15 items-center justify-center rounded-full bg-warning-bg px-3 text-caption text-warning-text">Pending</span></span>
-                        <a :href="reviewUrl(r)" class="font-medium text-ink underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-220 ease-out hover:decoration-current">Tinjau</a>
+                        <x-admin.row-link href="#" x-bind:href="reviewUrl(r)" class="justify-self-center">Tinjau</x-admin.row-link>
                     </div>
                 </template>
                 <p x-cloak x-show="!filtered.length" class="p-8 text-center text-body-sm text-ink-soft">Tidak ada permintaan yang cocok.</p>
