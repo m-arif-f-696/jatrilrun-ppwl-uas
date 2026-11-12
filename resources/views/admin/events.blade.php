@@ -15,11 +15,11 @@
         ];
         $subtitle = $subtitles[$access] ?? $subtitles['lead'];
         $emptySubtitle = $isLead ? 'Akses Lead · Mulai membuat event pertamamu.' : $subtitle;
-        $editBase = $isLead ? url('/admin/events') : url('/admin/events/access/view-edit');
+        $editBase = $isLead ? url('/'.request()->segment(1).'/events') : url('/'.request()->segment(1).'/events/access/view-edit');
     @endphp
 
-        <div class="flex flex-col gap-8" x-data="adminEvents({ empty: @js(request('state') === 'empty'), created: @js(request()->boolean('created') && $isLead), editBase: @js($editBase), runnersBase: @js(url('/admin/events')), q: @js(request('q', '')) })">
-        <p class="text-caption text-ink-soft">Admin / Event Management</p>
+    <div class="flex flex-col gap-8" x-data="adminEvents({ empty: @js(request('state') === 'empty'), withStored: @js($isLead), editBase: @js($editBase), runnersBase: @js(url('/'.request()->segment(1).'/events')) })">
+        <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Event Management</p>
 
         <div class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">Event Management</h1>
@@ -31,7 +31,7 @@
             <h2 class="text-heading font-bold">Belum ada event</h2>
             <p class="text-body text-ink-soft">{{ $isLead ? 'Event yang kamu buat akan muncul di sini.' : 'Event yang ditugaskan kepadamu akan muncul di sini.' }}</p>
             @if ($isLead)
-                <x-ui.button :href="url('/admin/events/create')" class="w-full sm:w-56"><x-ui.icon name="plus" class="size-5" />Tambah event</x-ui.button>
+                <x-runner.button :href="url('/'.request()->segment(1).'/events/create')" class="w-full sm:w-56"><x-runner.icon name="plus" class="size-5" />Tambah event</x-runner.button>
             @endif
         </section>
 
@@ -68,7 +68,7 @@
                 </div>
 
                 @if ($isLead)
-                    <x-ui.button :href="url('/admin/events/create')" class="w-full"><x-ui.icon name="plus" class="size-5" />Tambah event</x-ui.button>
+                    <x-runner.button :href="url('/'.request()->segment(1).'/events/create')" class="w-full"><x-runner.icon name="plus" class="size-5" />Tambah event</x-runner.button>
                 @endif
             </div>
         </template>
@@ -87,7 +87,7 @@
         // Setelah "Buat event": event baru tampil sebagai Draft (frame "Event berhasil dibuat").
         if (cfg.created) events.push({ id: 3, name: 'Merapi Run 2027', date: '24–25 November 2027', location: 'Sleman', categories: ['30K', '50K'], status: 'draft', image: @json(asset('images/events/merapi-run.jpg')), runners: [] });
         return {
-            q: cfg.q ?? '',
+            q: '',
             status: '',
             editBase: cfg.editBase,
             runnersBase: cfg.runnersBase,

@@ -3,7 +3,7 @@
     $isEdit = ($mode ?? 'create') === 'edit';
     $event = $event ?? null;
     $canDelete = $canDelete ?? false;
-    $config = ['afterSave' => $afterSave ?? $listUrl, 'listUrl' => $listUrl];
+    $config = ['afterSave' => $afterSave ?? $listUrl, 'listUrl' => $listUrl, 'mode' => $mode ?? 'create', 'id' => $id ?? null, 'image' => asset('images/events/merapi-run.jpg')];
     $panel = 'flex flex-col gap-6 rounded-panel border border-line bg-surface p-6';
     $th = 'px-4 py-3 text-center text-caption text-ink-soft first:text-left';
     $cell = 'min-w-0 px-4 py-2 text-center text-body-sm first:text-left';
@@ -11,11 +11,11 @@
 @endphp
 
     <form class="flex flex-col gap-8" x-data="adminEventForm(@js($event), @js($config))" @submit.prevent="submit()" novalidate>
-        <p class="text-caption text-ink-soft">Admin / Event Management</p>
+        <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Event Management</p>
 
         <div class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">{{ $isEdit ? 'Edit Event' : 'Tambah event' }}</h1>
-            <p class="text-body text-ink-soft">{{ $isEdit ? ($event['name'] ?? '') : 'Lengkapi informasi, kategori, rute, dan kebijakan sebelum membuat event.' }}</p>
+            <p class="text-body text-ink-soft" @if ($isEdit) x-text="form.name" @endif>{{ $isEdit ? ($event['name'] ?? '') : 'Lengkapi informasi, kategori, rute, dan kebijakan sebelum membuat event.' }}</p>
         </div>
 
         {{-- Informasi umum --}}
@@ -150,7 +150,7 @@
                 <div class="absolute inset-0 bg-inverse/50" @click="confirmDelete = false"></div>
                 <div class="relative flex w-full max-w-md flex-col gap-4 rounded-panel border border-line bg-surface p-6">
                     <h2 id="delete-title" class="text-title font-bold">Hapus event?</h2>
-                    <p class="text-body-sm text-ink-soft">Event <span class="font-medium text-ink">{{ $event['name'] ?? '' }}</span> akan dihapus dan tidak bisa dikembalikan.</p>
+                    <p class="text-body-sm text-ink-soft">Event <span class="font-medium text-ink" x-text="form.name">{{ $event['name'] ?? '' }}</span> akan dihapus dan tidak bisa dikembalikan.</p>
                     <div class="flex flex-wrap gap-3">
                         <x-runner.button variant="danger" class="flex-1" @click="remove()">Hapus event</x-runner.button>
                         <x-runner.button variant="secondary" class="flex-1" @click="confirmDelete = false">Batal</x-runner.button>
@@ -163,6 +163,17 @@
 @push('scripts')
 <script>
     function adminEventForm(init, cfg) {
+        // Event yang dibuat lewat form disimpan di browser (sementara); pakai datanya saat edit.
+        const stored = cfg.mode === 'edit' ? window.adminStore.findEvent(cfg.id) : null;
+        const legacy = !!stored && !stored.detail; // dibuat sebelum detail disimpan: tanggal mulai tidak diketahui
+        if (stored) {
+            // Event lama (dibuat sebelum detail disimpan) tidak punya detail: isi dari ringkasan, jangan pakai data dummy Bali.
+            init = stored.detail ?? {
+                name: stored.name,
+                form: { name: stored.name, slug: stored.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), location: stored.location, status: stored.status },
+                categories: (stored.categories ?? []).map((name) => ({ name })),
+            };
+        }
         let seq = 0;
         const point = (p = {}) => ({ key: ++seq, name: p.name ?? '', km: p.km ?? '', elevation: p.elevation ?? '', cutoff: p.cutoff ?? '' });
         const category = (c = {}) => ({
@@ -195,13 +206,25 @@
             submit() {
                 this.errors = {};
                 if (!this.form.name.trim()) this.errors.name = 'Nama event wajib diisi.';
-                if (!this.form.start_date) this.errors.start_date = 'Tanggal mulai wajib diisi.';
+                if (!this.form.start_date && !legacy) this.errors.start_date = 'Tanggal mulai wajib diisi.';
                 if (Object.keys(this.errors).length) return;
-                // TODO: kirim ke API event admin (belum diintegrasikan); sementara lanjut ke halaman tujuan.
+                // TODO: kirim ke API event admin (belum diintegrasikan). Sementara event baru disimpan di browser agar tampil di daftar.
+                const f = this.form;
+                const summary = {
+                    name: f.name.trim(),
+                    date: f.start_date ? window.adminStore.dateRange(f.start_date, f.end_date) : (stored?.date ?? ''),
+                    location: f.location.trim(),
+                    categories: this.categories.map((c) => c.name.trim()).filter(Boolean),
+                    status: f.status,
+                };
+                const detail = { name: f.name.trim(), form: { ...f }, categories: JSON.parse(JSON.stringify(this.categories)) };
+                if (cfg.mode === 'create') window.adminStore.addEvent({ ...summary, image: cfg.image, detail });
+                else if (stored) window.adminStore.updateEvent(cfg.id, { ...summary, detail });
                 window.location.href = cfg.afterSave;
             },
             remove() {
                 // TODO: panggil API hapus event (belum diintegrasikan); sementara kembali ke daftar.
+                if (stored) window.adminStore.removeEvent(cfg.id);
                 window.location.href = cfg.listUrl;
             },
         };

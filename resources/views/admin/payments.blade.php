@@ -3,8 +3,8 @@
 @section('title', 'Payment Verify')
 
 @section('content')
-    <div class="flex flex-col gap-8" x-data="adminPayments(@js(url('/admin/payments')))">
-        <p class="text-caption text-ink-soft">Admin / Payment Verify</p>
+    <div class="flex flex-col gap-8" x-data="adminPayments(@js(url('/'.request()->segment(1).'/payments')))">
+        <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Payment Verify</p>
 
         <div class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">Payment Verify</h1>
@@ -37,7 +37,7 @@
                         <span x-text="p.amount"></span>
                         <span x-text="p.method"></span>
                         <span class="flex justify-center"><span class="inline-flex h-7 min-w-15 items-center justify-center rounded-full bg-warning-bg px-3 text-caption text-warning-text">Pending</span></span>
-                        <a :href="base + '/' + p.id" class="font-medium text-ink underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-220 ease-out hover:decoration-current">Tinjau</a>
+                        <x-admin.row-link href="#" x-bind:href="base + '/' + p.id" class="justify-self-center">Tinjau</x-admin.row-link>
                     </div>
                 </template>
                 <p x-cloak x-show="!filtered.length" class="p-8 text-center text-body-sm text-ink-soft" x-text="tab === 'pending' ? 'Tidak ada pembayaran yang cocok.' : 'Belum ada pembayaran pada tab ini.'"></p>

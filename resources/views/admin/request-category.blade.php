@@ -15,6 +15,6 @@
             'Alasan' => 'Ingin pindah ke jarak lebih panjang',
             'Diajukan' => '13 Oktober 2026 · 09.15',
         ],
-        'listUrl' => url('/admin/requests'),
+        'listUrl' => url('/'.request()->segment(1).'/requests'),
     ])
 @endsection
