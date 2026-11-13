@@ -1,7 +1,7 @@
 import api from './api';
 
 // Nilai `type` dari backend -> badge & tab kategori di UI.
-const TYPES = {
+export const TYPES = {
     trail_run: { tone: 'trail', label: 'Trail Run', category: 'trail' },
     run: { tone: 'run', label: 'Run', category: 'road' },
     virtual_challenge: { tone: 'neutral', label: 'Virtual Challenge', category: 'challenge' },

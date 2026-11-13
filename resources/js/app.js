@@ -11,6 +11,8 @@ import eventDetail from './components/event-detail';
 import profileSetup from './components/profile-setup';
 import raceResults from './components/race-results';
 import resultsArchive from './components/results-archive';
+import categoryDetail from './components/category-detail';
+import scheduleCalendar from './components/schedule-calendar';
 import './runner-data';
 
 window.Alpine = Alpine;
@@ -28,6 +30,8 @@ Alpine.data('eventDetail', eventDetail);
 Alpine.data('profileSetup', profileSetup);
 Alpine.data('raceResults', raceResults);
 Alpine.data('resultsArchive', resultsArchive);
+Alpine.data('categoryDetail', categoryDetail);
+Alpine.data('scheduleCalendar', scheduleCalendar);
 
 Alpine.store('socialNotice', {
     network: null,

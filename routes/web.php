@@ -33,11 +33,7 @@ Route::get('/events/{slug}', function ($slug) {
    Route::view('/faq', 'faq')->name('faq');
 
    Route::get('/events/{slug}/{categorySlug}', function (string $slug, string $categorySlug) {
-        $view = ($slug === 'bali-trail-run-2026' && $categorySlug === '30k')
-            ? 'events.category'
-            : 'events.category-pending';
-
-        return view($view, compact('slug', 'categorySlug'));
+    return view('events.category', compact('slug', 'categorySlug'));
     })->name('events.category');
 
 Route::view('/results', 'results.index');
