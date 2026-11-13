@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import api from './lib/api';
 import loginForm from './components/login-form';
 import forgotPassword from './components/forgot-password';
 import registerForm from './components/register-form';
@@ -12,6 +13,8 @@ import resultsArchive from './components/results-archive';
 import './runner-data';
 
 window.Alpine = Alpine;
+window.axios = api;
+window.api = api;
 
 Alpine.data('loginForm', loginForm);
 Alpine.data('forgotPassword', forgotPassword);

@@ -3,5 +3,5 @@
 export function homeForUser(user) {
     if (user?.role === 'superadmin') return '/superadmin';
     if (user?.role === 'admin') return '/admin';
-    return user?.profile_status ? '/' : '/complete-profile'; // runner
+    return user?.profile_status ? '/runner' : '/complete-profile'; // runner
 }
