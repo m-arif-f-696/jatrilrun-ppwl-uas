@@ -8,7 +8,7 @@
         $rows = [['08.42', 'A1024', 'Nadia', '50K', 'Raka Admin'], ['08.55', 'A1028', 'Dimas', '30K', 'Raka Admin']];
     @endphp
 
-    <div class="flex flex-col gap-8" x-data="adminCheckin()">
+    <div class="flex flex-col gap-8" x-data="qrScanner()">
         <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Check-in</p>
 
         <div class="flex flex-col gap-2">
@@ -20,11 +20,19 @@
 
         <div class="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
             <section class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6">
-                <div class="relative flex h-70 items-center justify-center overflow-hidden bg-inverse text-inverse-ink">
-                    <video x-ref="video" x-cloak x-show="camera" autoplay playsinline muted class="absolute inset-0 size-full object-cover"></video>
+                <div class="relative flex h-100 items-center justify-center overflow-hidden bg-inverse text-inverse-ink">
+                    <!-- Ganti <video x-ref="video"> lama dengan div ini -->
+                    <div 
+                        id="qr-reader" 
+                        x-cloak 
+                        x-show="camera" 
+                        class="absolute inset-0 size-full [&>video]:size-full [&>video]:object-cover"
+                    ></div>
                     <p x-show="!camera" class="px-4 text-center text-body-sm" x-text="error || 'Kamera belum diaktifkan'"></p>
                 </div>
-                <x-runner.button class="w-full" @click="toggleCamera()"><span x-text="camera ? 'Matikan kamera' : 'Aktifkan kamera'"></span></x-runner.button>
+                <x-runner.button class="w-full" @click="toggleCamera()">
+                    <span x-text="camera ? 'Matikan kamera' : 'Aktifkan kamera'"></span>
+                </x-runner.button>
             </section>
 
             <section class="flex flex-col gap-4 rounded-panel border border-line bg-surface p-6">

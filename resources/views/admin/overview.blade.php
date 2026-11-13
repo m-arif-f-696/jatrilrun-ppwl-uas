@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="flex flex-col gap-8"
-        x-data="registrationStat('/api/dashboard/admin/stats')"
+        x-data="registrationStat('/api/dashboard/{{ request()->is('superadmin*') ? 'superadmin' : 'admin' }}/stats')"
         x-init="fetchStats()">
         <p class="text-caption text-ink-soft">{{ request()->is('superadmin*') ? 'Superadmin' : 'Admin' }} / Overview</p>
 

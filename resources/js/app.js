@@ -12,6 +12,7 @@ import registrationStat from './components/registration-stat';
 import activityLog from './components/activity-log';
 import adminEvents from './components/admin-events';
 import adminPayments from './components/admin-payments';
+import qrScanner from './components/qr-scanner';
 import { registerDatepicker } from './components/datepicker';
 import './runner-data';
 import { initUserStore } from './stores/user-store';
@@ -34,6 +35,7 @@ Alpine.data('registrationStat', registrationStat);
 Alpine.data('activityLog', activityLog);
 Alpine.data('adminEvents', adminEvents);
 Alpine.data('adminPayments', adminPayments);
+Alpine.data('qrScanner', qrScanner);
 Alpine.plugin(intersect);
 registerDatepicker(Alpine);
 
