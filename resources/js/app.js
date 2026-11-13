@@ -2,6 +2,7 @@ import Alpine from 'alpinejs';
 import api from './lib/api';
 import loginForm from './components/login-form';
 import forgotPassword from './components/forgot-password';
+import resetPassword from './components/reset-password';
 import registerForm from './components/register-form';
 import publicNavbar from './components/public-navbar';
 import exploreEvents from './components/explore-events';
@@ -18,6 +19,7 @@ window.api = api;
 
 Alpine.data('loginForm', loginForm);
 Alpine.data('forgotPassword', forgotPassword);
+Alpine.data('resetPassword', resetPassword);
 Alpine.data('registerForm', registerForm);
 Alpine.data('publicNavbar', publicNavbar);
 Alpine.data('exploreEvents', exploreEvents);

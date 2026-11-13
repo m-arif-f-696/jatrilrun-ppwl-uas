@@ -9,6 +9,7 @@ Route::view('/login', 'auth.login')->name('login');
 Route::view('/register', 'auth.register')->name('register');
 Route::view('/events', 'events.index')->name('events');
 Route::view('/complete-profile', 'auth.complete-profile');
+Route::view('/reset-password', 'auth.reset-password')->name('password.reset');
 Route::get('/events/{slug}', function ($slug) {
     return view('events.show', ['slug' => $slug]);
 })->name('events.show');
