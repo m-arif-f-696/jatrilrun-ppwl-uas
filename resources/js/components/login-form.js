@@ -1,6 +1,9 @@
 import api from '../lib/api';
 import { homeForUser } from '../lib/auth';
 import { parseHttpError } from '../lib/http-error';
+import { Runner, Admin, SuperAdmin } from '../enums/UserRole';
+import Alpine from 'alpinejs';
+import { getRedirectForRole } from '../utils/user-role';
 
 export default () => ({
     form: { email: '', password: '', remember: false },
@@ -17,12 +20,20 @@ export default () => ({
 
         try {
             await api.get('/sanctum/csrf-cookie');
-            // Backend hanya menerima email & password (remember belum didukung).
-            await api.post('/api/auth/signin', { email: this.form.email, password: this.form.password });
+            const { data: response } = await api.post('/api/auth/signin', this.form);
+            console.log('Login response:', this.form, response);
+            // Ambil user & role dari response
+            const user = response.data?? response.user ?? response;   // fallback bila struktur berubah
+            // ---------- update Alpine store ----------
+            if (user) {
+                const uStore = Alpine.store('user');
+                uStore.name = user.name ?? user.full_name ?? '';
+                uStore.role = user.role ?? '';
+            }
+            // ---------- redirect ----------
+            const role = user?.role;
 
-            // Ambil user dari session: respons signin belum membawa profile_status yang benar.
-            const { data } = await api.get('/api/auth/session');
-            window.location.href = homeForUser(data?.data);
+            window.location.href = getRedirectForRole(role); // TODO: halaman tujuan setelah login
         } catch (error) {
             const result = parseHttpError(error);
             this.errors = result.errors;

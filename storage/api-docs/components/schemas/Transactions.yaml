@@ -16,12 +16,13 @@ Transaction:
       enum: [REGISTRATION, CATEGORY_CHANGE, REFUND]
     direction:
       type: string
-      enum: [in, out]
+      enum: [IN, OUT]
     amount:
       type: number
     payment_method:
       type: string
       nullable: true
+      enum: [qris, transfer_bank]
     payment_status:
       type: string
       enum: [PENDING, APPROVED, REJECTED, EXPIRED]
@@ -49,12 +50,41 @@ Transaction:
       type: string
       format: date-time
 
+TransactionListItem:
+  type: object
+  properties:
+    runner_name:
+      type: string
+      nullable: true
+    event_name:
+      type: string
+      nullable: true
+    category_name:
+      type: string
+      nullable: true
+    amount:
+      type: number
+    payment_method:
+      type: string
+      nullable: true
+      enum: [qris, transfer_bank]
+    payment_status:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED, EXPIRED]
+    direction:
+      type: string
+      enum: [IN, OUT]
+    transaction_type:
+      type: string
+      enum: [REGISTRATION, CATEGORY_CHANGE, REFUND]
+
 TransactionCreateRequest:
   type: object
   required: [payment_method, proof_path]
   properties:
     payment_method:
       type: string
+      enum: [QRIS, TRANSFER_BANK]
     proof_path:
       type: string
     notes:

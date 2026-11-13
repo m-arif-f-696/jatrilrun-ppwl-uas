@@ -71,8 +71,10 @@ class AuthService
 
     public function login(array $credentials): User
     {
-        // check credential
-        if (! Auth::attempt($credentials)) {
+        $remember = (bool) ($credentials['remember'] ?? false);
+        unset($credentials['remember']);
+
+        if (! Auth::attempt($credentials, $remember)) {
             throw new HttpResponseException(response([
                 'message' => 'Email or password is wrong',
             ], 401));

@@ -122,6 +122,8 @@ paths:
     $ref: "/api-docs/paths/notifications.yaml#/notifications"
   /notifications/{id}/read:
     $ref: "/api-docs/paths/notifications.yaml#/notification_read"
+  /registration-logs:
+    $ref: "/api-docs/paths/registration_logs.yaml#/registration_logs"
 
 components:
   securitySchemes:
@@ -146,3 +148,5 @@ components:
       $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequest"
     Notification:
       $ref: "/api-docs/components/schemas/Notifications.yaml#/Notification"
+    RegistrationLogItem:
+      $ref: "/api-docs/components/schemas/RegistrationLogs.yaml#/RegistrationLogItem"

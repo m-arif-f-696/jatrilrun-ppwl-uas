@@ -2,8 +2,10 @@
 
 use App\Enums\EventRole;
 use App\Http\Controllers\API\CategoryChangeController;
+use App\Http\Controllers\API\DashboardController;
 use App\Http\Controllers\API\MediaUploadController;
 use App\Http\Controllers\API\RefundRequestController;
+use App\Http\Controllers\API\RegistrationLogController;
 use App\Http\Middleware\EnsureEventAdminPermission;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +17,7 @@ Route::prefix('events')->group(base_path('routes/api/event.php'));
 Route::prefix('categories')->group(base_path('routes/api/category.php'));
 Route::prefix('categories-type')->group(base_path('routes/api/category-type.php'));
 Route::prefix('registrations')->group(base_path('routes/api/registration.php'));
+Route::middleware('auth:sanctum')->get('/registration-logs', [RegistrationLogController::class, 'index']);
 Route::prefix('notifications')->group(base_path('routes/api/notification.php'));
 Route::prefix('change-requests')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
@@ -34,6 +37,13 @@ Route::prefix('refund-requests')->group(function () {
             ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader));
         Route::patch('/{id}', [RefundRequestController::class, 'update'])
             ->middleware(EnsureEventAdminPermission::has(EventRole::Edit, EventRole::Leader));
+    });
+});
+Route::prefix('dashboard')->group(function () {
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/admin/stats', [DashboardController::class, 'getAdminStats']);
+        Route::get('/superadmin/stats', [DashboardController::class, 'getSuperAdminStats']);
+        Route::get('/runner/stats', [DashboardController::class, 'getRunnerStats']);
     });
 });
 

@@ -26,6 +26,10 @@
 
     <hr class="border-line">
 
+    @session('error')
+        <x-ui.alert type="error" :message="session('google-login-error')" />
+    @endsession
+
     <x-ui.button variant="secondary" :href="url('/api/auth/google')" class="w-full">Lanjutkan dengan Google</x-ui.button>
 
     <x-auth.switch text="Belum punya akun?" :href="url('/register')">Daftar sekarang</x-auth.switch>

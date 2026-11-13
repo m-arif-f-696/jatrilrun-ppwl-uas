@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Transaction\IndexTransactionRequest;
 use App\Http\Requests\Transaction\ProcessPaymentRequest;
 use App\Http\Requests\Transaction\ReviewPaymentRequest;
+use App\Http\Resources\TransactionListResource;
 use App\Http\Resources\TransactionResource;
 use App\Services\Transaction\TransactionService;
 use Illuminate\Http\JsonResponse;
@@ -16,16 +18,20 @@ class TransactionController extends Controller
         private TransactionService $transactionService
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(IndexTransactionRequest $request): JsonResponse
     {
-        $transactions = $this->transactionService->getTransactionList(
+        $result = $this->transactionService->getTransactionList(
             $request->user(),
-            (int) $request->input('page', 1),
-            (int) $request->input('per_page', 10)
+            (int) $request->validated('page', 1),
+            (int) $request->validated('per_page', 10),
+            $request->validated('payment_status'),
+            $request->validated('search'),
+            $request->validated('payment_method')
         );
 
-        return TransactionResource::collection($transactions)->additional([
+        return TransactionListResource::collection($result['transactions'])->additional([
             'message' => 'List transaksi berhasil diambil',
+            'counts' => $result['counts'],
         ])->response();
     }
 

@@ -1,0 +1,63 @@
+list_registration_logs:
+  get:
+    tags: [Registration Logs]
+    summary: List registration logs sesuai akses user
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          nullable: true
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          default: 10
+          minimum: 1
+          maximum: 50
+      - name: registration_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+          nullable: true
+      - name: event_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+          nullable: true
+      - name: action
+        in: query
+        schema:
+          type: string
+          nullable: true
+    responses:
+      "200":
+        description: Daftar registration log
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "/api-docs/components/schemas/RegistrationLogs.yaml#/RegistrationLogItem"
+                has_more:
+                  type: boolean
+                next_cursor:
+                  type: string
+                  nullable: true
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Role user tidak diizinkan
+      "422":
+        description: Validasi gagal
+
+registration_logs:
+  get:
+    $ref: "#/list_registration_logs/get"
