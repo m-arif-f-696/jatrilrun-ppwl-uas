@@ -49,13 +49,7 @@
         <template x-if="events.length">
             <div class="flex flex-col gap-8">
 
-                <x-ui.button
-                    x-show="$store.user?.isOrganizer"
-                    :href="url('/admin/events/create')"
-                    class="w-full"
-                >
-                    <x-ui.icon name="plus" class="size-5" />Tambah event
-                </x-ui.button>
+                
 
                 <div
                     class="flex flex-col gap-6 transition-opacity duration-200 ease-out"
@@ -76,13 +70,20 @@
                             <div class="flex w-full flex-col gap-3 md:w-56">
                                 <x-ui.button href="#" x-bind:href="runnersUrl(e)" class="w-full">Lihat pelari</x-ui.button>
                                 @if ($canEdit)
-                                    <x-ui.button href="#" x-bind:href="editBase + '/' + e.id + '/edit'" variant="secondary" class="w-full">Edit event</x-ui.button>
+                                    <x-ui.button href="#" x-bind:href="editBase + '/' + e.slug + '/edit'" variant="secondary" class="w-full">Edit event</x-ui.button>
                                 @endif
                             </div>
                         </article>
                     </template>
 
                     <p x-cloak x-show="!events.length" class="rounded-panel border border-line bg-surface p-8 text-center text-body text-ink-soft">Tidak ada event yang cocok dengan pencarianmu.</p>
+                    <x-ui.button
+                        x-show="$store.user?.isOrganizer"
+                        :href="url('/admin/events/create')"
+                        class="w-full"
+                    >
+                        <x-ui.icon name="plus" class="size-5" />Tambah event
+                    </x-ui.button>
                 </div>
 
                 <x-ui.pagination meta="meta" label="event" />

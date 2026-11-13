@@ -9,6 +9,7 @@
     'placeholder' => 'Pilih opsi...',
     'syncQuery' => true,
     'queryKey' => null,
+    'optionsFrom' => null,
 ])
 
 @php
@@ -74,6 +75,7 @@
         }
     }"
     x-modelable="selected"
+    @if ($optionsFrom) x-effect="options = {{ $optionsFrom }}" @endif
     x-on:click.outside="open = false"
     x-on:keydown.escape.window="open = false"
     {{ $attributes->whereStartsWith('x-model') }}

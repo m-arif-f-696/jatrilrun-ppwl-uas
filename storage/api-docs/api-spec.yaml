@@ -40,6 +40,8 @@ paths:
     $ref: "/api-docs/paths/events.yaml#/event"
   /events/{id}/publish:
     $ref: "/api-docs/paths/events.yaml#/event_publish"
+  /events/{id}/cancel:
+    $ref: "/api-docs/paths/events.yaml#/event_cancel"
   /events/schedule:
     $ref: "/api-docs/paths/events.yaml#/event_schedule"
   /events/{id}/result:

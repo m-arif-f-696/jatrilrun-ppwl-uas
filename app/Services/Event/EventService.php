@@ -176,7 +176,13 @@ class EventService
             })
             ->with([
                 'categories' => function ($query) {
-                    $query->select('id', 'event_id', 'category_type_id');
+                    $query->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
+                    ->select(
+                        'categories.id',
+                        'categories.event_id',
+                        'categories.category_type_id'
+                    )
+                    ->orderBy('category_types.distance_km', 'asc');
                 },
                 'categories.categoryType' => function ($query) {
                     $query->select('id', 'name', 'color');
@@ -367,6 +373,43 @@ class EventService
         ]);
 
         Log::info('EventService: Event published successfully', [
+            'eventId' => $eventId,
+            'adminId' => $adminId,
+        ]);
+
+        return $event;
+    }
+
+    public function cancelEvent(string $eventId, string $adminId)
+    {
+        Log::info('EventService: Cancelling event', [
+            'eventId' => $eventId,
+            'adminId' => $adminId,
+        ]);
+
+        $event = $this->findEventById($eventId);
+
+        if ($event->status === 'cancelled') {
+            Log::warning('EventService: Event already cancelled', ['eventId' => $eventId]);
+
+            throw new HttpResponseException(response()->json([
+                'message' => 'Event sudah dibatalkan',
+            ], 400));
+        }
+
+        if ($event->status !== 'published') {
+            Log::warning('EventService: Cannot cancel unpublished event', ['eventId' => $eventId]);
+
+            throw new HttpResponseException(response()->json([
+                'message' => 'Hanya event yang sudah dipublish yang dapat dibatalkan',
+            ], 400));
+        }
+
+        $event->update([
+            'status' => 'cancelled',
+        ]);
+
+        Log::info('EventService: Event cancelled successfully', [
             'eventId' => $eventId,
             'adminId' => $adminId,
         ]);

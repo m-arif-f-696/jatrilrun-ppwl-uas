@@ -30,9 +30,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware([EnsureEventAdminPermission::has(EventRole::Leader)])->group(function () {
         Route::patch('/{id}/publish', [EventController::class, 'publish']); // publish event (admin only and in organize)
+        Route::patch('/{id}/cancel', [EventController::class, 'cancel']); // cancel event (admin only and in organize)
         Route::delete('/{id}', [EventController::class, 'destroy']); // delete event (admin only and in organize)
     });
-    Route::post('/', [EventController::class, 'store']); // create event (admin only and in organize) #
     Route::post('/', [EventController::class, 'store']); // create event (admin only and in organize) #
     Route::get('/{id}/admins', [EventController::class, 'admins']); // get admins in event (super admin only)
     Route::post('/{id}/admins', [EventController::class, 'addAdmin']); // add admins to event (super admin only)

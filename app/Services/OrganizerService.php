@@ -31,6 +31,12 @@ class OrganizerService
             $query->where('name', 'like', "%{$filters['search']}%");
         }
 
+        if (isset($filters['adminId'])) {
+            $query->whereHas('admins', function ($adminQuery) use ($filters) {
+                $adminQuery->where('admin_id', $filters['adminId']);
+            });
+        }
+
         $query->select(
             'id',
             'name',

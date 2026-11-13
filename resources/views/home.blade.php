@@ -22,7 +22,7 @@
 @section('content')
 
 {{-- Hero --}}
-<section data-surface="inverse" class="relative flex min-h-[768px] items-end overflow-hidden bg-inverse px-6 pb-16 pt-24 lg:h-[768px] lg:px-20">
+<section data-surface="inverse" class="relative flex min-h-screen items-end overflow-hidden bg-inverse px-6 pb-16 pt-24 lg:h-[768px] lg:px-20">
     <img src="{{ asset('images/home-hero.jpg') }}" alt="" class="absolute inset-0 size-full object-cover">
     <div class="absolute inset-0 bg-linear-to-r from-black/86 to-black/10"></div>
 

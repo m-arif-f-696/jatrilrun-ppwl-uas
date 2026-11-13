@@ -3,6 +3,7 @@ import api from '../lib/api';   // ← use the configured Axios instance
 
 export function initUserStore(Alpine) {
     Alpine.store('user', {
+        id: '',
         name: '',
         role: '',
         isOrganizer: false,
@@ -32,6 +33,7 @@ export function initUserStore(Alpine) {
                 // Backend may wrap the user data in different structures.
                 const u = data.data;
                 console.log('User data:', u);
+                this.id = u.id ?? '';
                 this.name = u.name ?? u.full_name ?? '';
                 this.role = u.role ?? '';
                 this.isOrganizer = u.is_organizer_admin ?? false;

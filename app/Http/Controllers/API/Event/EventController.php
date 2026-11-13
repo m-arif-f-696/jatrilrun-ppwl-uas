@@ -154,6 +154,20 @@ class EventController extends Controller implements HasMiddleware
         ])->response()->setStatusCode(200);
     }
 
+    public function cancel(OrganizerRequest $request, string $id): JsonResponse
+    {
+        Log::info('EventController: Cancel event', [
+            'event_id' => $id,
+            'admin_id' => $request->user()->id,
+        ]);
+
+        $event = $this->eventService->cancelEvent($id, (string) $request->user()->id);
+
+        return (new EventResource($event))->additional([
+            'message' => 'Event berhasil dibatalkan',
+        ])->response()->setStatusCode(200);
+    }
+
     public function destroy(OrganizerRequest $request, string $id): JsonResponse
     {
         Log::info('EventController: Delete event', [

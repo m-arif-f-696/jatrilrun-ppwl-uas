@@ -8,6 +8,23 @@ list_organizers:
         schema:
           type: integer
           default: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          default: 15
+          maximum: 100
+      - name: search
+        in: query
+        description: Cari berdasarkan nama organizer
+        schema:
+          type: string
+      - name: adminId
+        in: query
+        description: Filter organizer yang dimasuki admin dengan ID tersebut (UUID user)
+        schema:
+          type: string
+          format: uuid
     responses:
       "200":
         description: Daftar organizer

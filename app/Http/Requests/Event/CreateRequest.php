@@ -42,7 +42,7 @@ class CreateRequest extends AdminRequest
         return [
             'organizer_id' => 'required|uuid|exists:organizers,id',
             // Untuk tabel event
-            'name' => 'nullable|string|max:255',
+            'name' => 'required|string|max:255',
             'type' => 'nullable|string|in:trail_run,run,virtual_challenge',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
@@ -52,7 +52,7 @@ class CreateRequest extends AdminRequest
             'description' => 'nullable|string',
             'banner_image' => 'nullable|string|max:255',
             'refund_terms' => 'nullable|string',
-            'refund_percentage' => 'nullable|decimal:2|min:0|max:100',
+            'refund_percentage' => 'nullable|decimal:0,2|min:0|max:100',
             'status' => 'nullable|string|in:draft,published',
             'registration_open_at' => 'nullable|date',
             'registration_close_at' => 'nullable|date|after:registration_open_at',
@@ -64,7 +64,7 @@ class CreateRequest extends AdminRequest
             'categories' => 'nullable|array',
             'categories.*.category_type_id' => 'nullable|uuid|exists:category_types,id',
             'categories.*.name' => 'nullable|string|max:255',
-            'categories.*.price' => 'nullable|decimal:2|min:0',
+            'categories.*.price' => 'nullable|decimal:0,2|min:0',
             'categories.*.max_participant' => 'nullable|integer|min:0',
             'categories.*.mandatory_gears' => 'nullable|array',
             'categories.*.mandatory_gears.*.name' => 'nullable|string|max:255',

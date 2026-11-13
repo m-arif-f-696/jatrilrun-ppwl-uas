@@ -19,7 +19,7 @@ class UpdateRequest extends AdminRequest
             'description' => ['sometimes', 'string'],
             'banner_image' => ['sometimes', 'nullable', 'string', 'max:255'],
             'refund_terms' => ['sometimes', 'string'],
-            'refund_percentage' => ['sometimes', 'decimal:2', 'min:0', 'max:100'],
+            'refund_percentage' => ['sometimes', 'decimal:0,2', 'min:0', 'max:100'],
             'status' => ['sometimes', 'string', 'in:draft,published,cancelled'],
             'registration_open_at' => ['sometimes', 'date'],
             'registration_close_at' => ['sometimes', 'date', 'after:registration_open_at'],

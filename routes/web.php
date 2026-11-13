@@ -59,12 +59,12 @@ Route::prefix('admin')
         Route::view('/', 'admin.overview')->name('overview');
         Route::view('/events', 'admin.events', ['access' => 'lead'])->name('events');
         Route::view('/events/create', 'admin.events-create')->name('events.create');
-        Route::view('/events/{id}/edit', 'admin.events-edit', ['access' => 'lead'])->whereNumber('id')->name('events.edit');
+        Route::view('/events/{slug}/edit', 'admin.events-edit', ['access' => 'lead'])->name('events.edit');
 
         // Hak akses: View (hanya lihat) & View + Edit (lihat + edit, tanpa tambah/hapus)
         Route::view('/events/access/view', 'admin.events', ['access' => 'view'])->name('events.view');
         Route::view('/events/access/view-edit', 'admin.events', ['access' => 'view_edit'])->name('events.view-edit');
-        Route::view('/events/access/view-edit/{id}/edit', 'admin.events-edit', ['access' => 'view_edit'])->whereNumber('id')->name('events.view-edit.edit');
+        Route::view('/events/access/view-edit/{slug}/edit', 'admin.events-edit', ['access' => 'view_edit'])->name('events.view-edit.edit');
 
         // Peserta per Event
         Route::view('/events/{id}/runners', 'admin.runners')->whereNumber('id')->name('runners');
@@ -92,7 +92,7 @@ Route::prefix('superadmin')
         Route::view('/', 'admin.overview')->name('overview');
         Route::view('/events', 'admin.events', ['access' => 'lead'])->name('events');
         Route::view('/events/create', 'admin.events-create')->name('events.create');
-        Route::view('/events/{id}/edit', 'admin.events-edit', ['access' => 'lead'])->whereNumber('id')->name('events.edit');
+        Route::view('/events/{slug}/edit', 'admin.events-edit', ['access' => 'lead'])->name('events.edit');
 
         // Peserta per Event
         Route::view('/events/{id}/runners', 'admin.runners')->whereNumber('id')->name('runners');
