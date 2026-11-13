@@ -36,11 +36,31 @@ export default () => ({
             const { name, email, password } = this.form; // jangan kirim role
             await api.get('/sanctum/csrf-cookie');
             await api.post('/api/auth/signup', { name, email, password });
-            window.location.href = '/complete-profile'; // TODO: tujuan setelah daftar
+
+            // Login otomatis supaya /complete-profile bisa dipakai.
+            // Kalau backend minta verifikasi email dulu, tampilkan pesan, bukan error.
+            try {
+                await api.post('/api/auth/signin', { email, password });
+            } catch (signinError) {
+                const signinResult = parseHttpError(signinError);
+                if (/diverifikasi/i.test(signinResult.message)) {
+                    this.message = 'Akun berhasil dibuat. Cek email untuk verifikasi, lalu login.';
+                    return;
+                }
+                throw signinError;
+            }
+
+            window.location.href = '/complete-profile';
         } catch (error) {
             const result = parseHttpError(error);
             this.errors = result.errors;
             this.message = result.message;
+
+            // Backend membalas 400 { message: 'Email already exists' } untuk email yang sudah dipakai.
+            if (error.response?.status === 400 && /exist/i.test(result.message)) {
+                this.errors = { email: 'Email sudah terdaftar.' };
+                this.message = '';
+            }
         } finally {
             this.loading = false;
         }

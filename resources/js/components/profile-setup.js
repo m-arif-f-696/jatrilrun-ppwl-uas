@@ -22,9 +22,19 @@ const STEPS = [
     },
 ];
 
+// Nama field error dari backend -> nama field di form ini.
+const FIELD_MAP = {
+    phone_number: 'no_telp',
+    emergency_contacts: 'contact_name',
+    'emergency_contacts.0.contact_name': 'contact_name',
+    'emergency_contacts.0.relationship': 'relationship',
+    'emergency_contacts.0.phone_number': 'phone_number',
+};
+const mapErrors = (errors) => Object.fromEntries(Object.entries(errors).map(([key, msg]) => [FIELD_MAP[key] ?? key, msg]));
+
 const isPhone = (value) => /^(\+62|62|0)8\d{7,12}$/.test(value.replace(/[\s-]/g, ''));
 
-// Nama field mengikuti ERD Module Profile (Runners, Emergency_contacts, Users.no_telp).
+// Field form: no_telp = Users.phone_number, phone_number = nomor kontak darurat.
 export default () => ({
     step: 1,
     total: STEPS.length,
@@ -33,6 +43,7 @@ export default () => ({
         no_telp: '', id_card: '', blood_type: '',
         contact_name: '', relationship: '', phone_number: '',
     },
+    accountName: '',
     errors: {},
     message: '',
     loading: false,
@@ -55,9 +66,11 @@ export default () => ({
 
         try {
             const { data } = await api.get('/api/auth/session');
-            if (data?.data?.name && !this.form.name) this.form.name = data.data.name;
-        } catch {
-            // belum login / backend belum siap: biarkan kosong
+            this.accountName = data?.data?.name ?? '';
+            if (this.accountName && !this.form.name) this.form.name = this.accountName;
+        } catch (error) {
+            // Halaman ini butuh login.
+            if (error.response?.status === 401) window.location.href = '/login';
         }
     },
 
@@ -124,25 +137,28 @@ export default () => ({
 
         try {
             await api.get('/sanctum/csrf-cookie');
-            // TODO: samakan URL dan nama field dengan backend (belum ada endpoint profil di route:list).
-            await api.post('/api/profile', {
-                name: f.name.trim(),
-                no_telp: f.no_telp.replace(/[\s-]/g, ''),
+            await api.post('/api/profiles/me', {
+                phone_number: f.no_telp.replace(/[\s-]/g, ''),
                 date_of_birth: f.date_of_birth,
                 gender: f.gender,
                 id_card: f.id_card.trim(),
                 type_id_card: 'ktp', // TODO: desain belum punya pilihan KTP/SIM
                 blood_type: f.blood_type,
-                emergency_contact: {
+                emergency_contacts: [{
                     contact_name: f.contact_name.trim(),
                     relationship: f.relationship.trim(),
                     phone_number: f.phone_number.replace(/[\s-]/g, ''),
-                },
+                }],
             });
-            window.location.href = '/runner'; // Overview runner ("Siap untuk langkah berikutnya")
+
+            // Endpoint buat profil tidak menerima nama; kalau diubah di langkah 1, simpan lewat PATCH.
+            const name = f.name.trim();
+            if (name && name !== this.accountName) await api.patch('/api/profiles/me', { name });
+
+            window.location.href = '/runner'; // Overview runner
         } catch (error) {
             const result = parseHttpError(error);
-            this.errors = result.errors;
+            this.errors = mapErrors(result.errors);
             this.message = result.message;
 
             // Loncat ke langkah pertama yang punya error dari server.

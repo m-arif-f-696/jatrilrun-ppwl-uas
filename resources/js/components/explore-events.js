@@ -1,23 +1,39 @@
+import { fetchEvents, mapEvent } from '../lib/events';
+import { parseHttpError } from '../lib/http-error';
+
 const blank = () => ({ q: '', category: 'all', month: 'all' });
 
-// Filter event di sisi klien. `index` = [{ category, month, text }] sesuai urutan kartu di halaman.
-export default (index) => ({
-    index,
+// Daftar event dari GET /api/events (event mendatang), difilter di sisi klien.
+export default ({ fallbackImage }) => ({
+    events: [],
+    loading: true,
+    error: '',
     draft: blank(),   // isi form (belum diterapkan)
     applied: blank(), // filter yang sedang dipakai
 
-    matches(i) {
-        const event = this.index[i];
-        const filter = this.applied;
-        const query = filter.q.trim().toLowerCase();
+    async init() {
+        try {
+            const list = await fetchEvents({ phase: 'upcoming', per_page: 100 });
+            this.events = list.map((event) => mapEvent(event, fallbackImage));
+        } catch (error) {
+            this.error = parseHttpError(error).message || 'Gagal memuat event.';
+        } finally {
+            this.loading = false;
+        }
+    },
 
-        return (filter.category === 'all' || event.category === filter.category)
-            && (filter.month === 'all' || String(event.month) === String(filter.month))
-            && (!query || event.text.includes(query));
+    get filtered() {
+        const { q, category, month } = this.applied;
+        const query = q.trim().toLowerCase();
+
+        return this.events.filter((event) =>
+            (category === 'all' || event.category === category)
+            && (month === 'all' || String(event.month) === String(month))
+            && (!query || event.text.includes(query)));
     },
 
     get count() {
-        return this.index.filter((_, i) => this.matches(i)).length;
+        return this.filtered.length;
     },
 
     apply() {
