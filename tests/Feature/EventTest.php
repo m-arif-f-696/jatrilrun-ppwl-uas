@@ -43,6 +43,24 @@ class EventTest extends TestCase
             ->assertJsonPath('data.name', 'Mountain Run');
     }
 
+    public function test_admin_events_route_is_not_captured_as_an_event_slug(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin->value]);
+        $event = $this->createEvent(['status' => 'draft']);
+        EventAdmin::query()->create([
+            'event_id' => $event->id,
+            'admin_id' => $admin->id,
+            'permission' => EventRole::View->value,
+        ]);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/events/my-events');
+
+        $response->assertOk()
+            ->assertJsonPath('message', 'List event admin berhasil diambil')
+            ->assertJsonPath('data.0.id', $event->id);
+    }
+
     public function test_event_schedule_returns_published_events_in_requested_range(): void
     {
         $event = $this->createEvent([

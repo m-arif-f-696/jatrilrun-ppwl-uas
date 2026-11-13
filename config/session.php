@@ -38,6 +38,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Remember Me Expiration Lifetime
+    |--------------------------------------------------------------------------
+    |
+    | Durasi cookie "Remember Me" dalam hitungan menit.
+    | Jika tidak diatur, default Laravel adalah 5 tahun (525600 * 5).
+    |
+    */
+
+    'remember_lifetime' => (int) env('REMEMBER_LIFETIME', 20160), // 2 minggu
+
+    /*
+    |--------------------------------------------------------------------------
     | Session Encryption
     |--------------------------------------------------------------------------
     |

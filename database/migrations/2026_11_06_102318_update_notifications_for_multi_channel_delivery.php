@@ -13,7 +13,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('notifications', function (Blueprint $table): void {
-            $table->json('channels')->default('["in_app"]')->after('message');
+            $table->json('channels')->nullable()->after('message');
         });
 
         foreach (DB::table('notifications')->select(['id', 'channel'])->cursor() as $notification) {
@@ -26,6 +26,10 @@ return new class extends Migration
                 ->where('id', $notification->id)
                 ->update(['channels' => json_encode($channels)]);
         }
+
+        Schema::table('notifications', function (Blueprint $table): void {
+            $table->json('channels')->nullable(false)->change();
+        });
 
         Schema::table('notifications', function (Blueprint $table): void {
             $table->dropColumn(['channel', 'delivery_status']);

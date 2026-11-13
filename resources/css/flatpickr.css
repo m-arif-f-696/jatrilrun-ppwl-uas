@@ -1,0 +1,326 @@
+/* Custom Flatpickr styling for Jatrilrun */
+@import 'flatpickr/dist/flatpickr.min.css';
+
+.flatpickr-calendar {
+    font-family: var(--font-sans);
+    background-color: #F2F2F2;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-editorial, 16px);
+    /* box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.12), 0 6px 14px -3px rgba(0, 0, 0, 0.05); */
+    padding: 14px;
+    width: 320px;
+    margin-top: 6px;
+    color: var(--color-ink);
+    box-sizing: border-box;
+}
+
+/* Hide default pointy arrow tips */
+.flatpickr-calendar::before,
+.flatpickr-calendar::after {
+    display: none !important;
+}
+
+/* Header & Months */
+.flatpickr-months {
+    display: flex;
+    align-items: center;
+    position: relative;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--color-surface-subtle);
+    height: 42px;
+}
+
+.flatpickr-months .flatpickr-month {
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-ink);
+    fill: var(--color-ink);
+}
+
+.flatpickr-current-month {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-ink);
+    transform: none;
+    left: 0;
+}
+
+/* Mode static (monthSelectorType: 'static') */
+.flatpickr-current-month span.cur-month {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1;
+    margin: 0;
+    padding: 4px 0;
+    color: var(--color-ink);
+}
+
+.flatpickr-current-month span.cur-month:hover {
+    background: transparent;
+}
+
+/* Mode dropdown: hilangkan panah bawaan, ganti panah sendiri yang sejajar */
+.flatpickr-current-month .flatpickr-monthDropdown-months {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1;
+    height: auto;
+    color: var(--color-ink);
+    padding: 4px 20px 4px 6px;
+    margin: 0;
+    border: none;
+    outline: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: right 4px center;
+    background-size: 12px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    transition: background-color 0.15s ease;
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months:hover {
+    background-color: var(--color-surface-subtle);
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months option {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--color-ink);
+    background-color: var(--color-surface);
+}
+
+/* Tahun */
+.flatpickr-current-month .numInputWrapper {
+    width: 5ch;            /* sebelumnya 6ch, bikin judul geser ke kiri */
+    height: auto;
+    border-radius: 6px;
+    transition: background-color 0.15s ease;
+}
+
+.flatpickr-current-month .numInputWrapper:hover {
+    background-color: var(--color-surface-subtle);
+}
+
+.flatpickr-current-month .numInputWrapper span {
+    display: none;         /* spinner kecil atas/bawah */
+}
+
+.flatpickr-current-month input.cur-year {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1;
+    height: auto;
+    padding: 4px 2px;
+    margin: 0;
+    text-align: center;
+    color: var(--color-ink);
+    -moz-appearance: textfield;
+}
+
+/* Navigation buttons (prev & next month) */
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 8px;
+    color: var(--color-ink);
+    transition: background-color 0.15s ease, color 0.15s ease;
+    z-index: 10;
+}
+
+.flatpickr-months .flatpickr-prev-month {
+    left: 2px;
+}
+
+.flatpickr-months .flatpickr-next-month {
+    right: 2px;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover,
+.flatpickr-months .flatpickr-next-month:hover {
+    background-color: var(--color-surface);
+    color: var(--color-brand);
+}
+
+.flatpickr-months .flatpickr-prev-month svg,
+.flatpickr-months .flatpickr-next-month svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+}
+
+/* Weekdays */
+.flatpickr-weekdays {
+    width: 100%;
+    padding-top: 10px;
+    padding-bottom: 6px;
+    height: auto;
+}
+
+span.flatpickr-weekday {
+    flex: none;
+    width: auto;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+}
+
+.flatpickr-innerContainer,
+.flatpickr-rContainer {
+    display: block;
+    width: 100%;
+}
+
+.flatpickr-weekdays {
+    width: 100%;
+}
+
+/* Nama hari: pakai grid 7 kolom yang sama dengan tanggal */
+.flatpickr-weekdaycontainer {
+    display: grid !important;
+    grid-template-columns: repeat(7, 1fr);
+    justify-items: center;
+    width: 100%;
+}
+
+span.flatpickr-weekday {
+    flex: none;
+    width: auto;
+}
+
+/* Days container */
+.flatpickr-days {
+    width: 100% !important;
+}
+
+.dayContainer {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    padding: 4px 0;
+    display: grid !important;
+    grid-template-columns: repeat(7, 1fr) !important;
+    justify-items: center;
+    gap: 2px;
+}
+
+/* Individual day */
+.flatpickr-day {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink);
+    border-radius: 10px;
+    border: 1px solid transparent;
+    height: 36px !important;
+    line-height: 36px !important;
+    width: 36px !important;
+    max-width: 36px !important;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.flatpickr-day:hover {
+    background-color: var(--color-surface-subtle);
+    border-color: transparent;
+    color: var(--color-ink);
+}
+
+.flatpickr-day.today {
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+    font-weight: 700;
+    background-color: transparent;
+}
+
+.flatpickr-day.today:hover {
+    background-color: var(--color-brand-soft);
+    color: var(--color-brand-pressed);
+    border-color: var(--color-brand);
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover,
+.flatpickr-day.selected:focus {
+    background-color: var(--color-brand) !important;
+    border-color: var(--color-brand) !important;
+    color: #FFFFFF !important;
+    font-weight: 700;
+    /* box-shadow: 0 2px 8px rgba(216, 61, 0, 0.35); */
+}
+
+.flatpickr-day.prevMonthDay,
+.flatpickr-day.nextMonthDay {
+    color: #B0ABA6;
+    opacity: 0.4;
+}
+
+.flatpickr-day.prevMonthDay:hover,
+.flatpickr-day.nextMonthDay:hover {
+    background-color: var(--color-surface);
+    color: var(--color-ink-soft);
+    opacity: 0.8;
+}
+
+.flatpickr-day.flatpickr-disabled,
+.flatpickr-day.flatpickr-disabled:hover {
+    color: #D6D2CF;
+    cursor: not-allowed;
+    background: transparent;
+}
+
+/* Custom Footer */
+.flatpickr-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    margin-top: 6px;
+    border-top: 1px solid var(--color-surface-subtle);
+}
+
+.flatpickr-footer-btn {
+    font-family: var(--font-button);
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.flatpickr-footer-btn:hover {
+    background-color: var(--color-surface);
+}
+

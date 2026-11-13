@@ -1,0 +1,61 @@
+RegistrationLogItem:
+  type: object
+  properties:
+    id:
+      type: string
+    registration_id:
+      type: string
+    action:
+      type: string
+      enum:
+        - REGISTERED
+        - PAYMENT_SUBMITTED
+        - PAYMENT_VERIFIED
+        - PAYMENT_REJECTED
+        - REGISTRATION_EXPIRED
+        - EDITED
+        - CATEGORY_CHANGE_REQUESTED
+        - CATEGORY_CHANGE_PAYMENT_SUBMITTED
+        - CATEGORY_CHANGE_APPROVED
+        - CATEGORY_CHANGE_REJECTED
+        - REFUND_REQUESTED
+        - REFUND_APPROVED
+        - REFUND_REJECTED
+        - REFUNDED
+        - TICKET_ISSUED
+        - CHECKED_IN
+    notes:
+      type: string
+      nullable: true
+    related_request_id:
+      type: string
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+    runner_name:
+      type: string
+      nullable: true
+    event_name:
+      type: string
+      nullable: true
+    from_category:
+      nullable: true
+      allOf:
+        - $ref: "#/CategorySummary"
+    to_category:
+      nullable: true
+      allOf:
+        - $ref: "#/CategorySummary"
+    actor_name:
+      type: string
+      nullable: true
+
+CategorySummary:
+  type: object
+  properties:
+    name:
+      type: string
+    color:
+      type: string
+      nullable: true
