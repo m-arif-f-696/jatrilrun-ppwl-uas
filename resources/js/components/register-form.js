@@ -36,8 +36,20 @@ export default () => ({
             const { name, email, password } = this.form; // jangan kirim role
             await api.get('/sanctum/csrf-cookie');
             await api.post('/api/auth/signup', { name, email, password });
-            // Signup belum membuat session, jadi login otomatis supaya /complete-profile bisa dipakai.
-            await api.post('/api/auth/signin', { email, password });
+
+            // Login otomatis supaya /complete-profile bisa dipakai.
+            // Kalau backend minta verifikasi email dulu, tampilkan pesan, bukan error.
+            try {
+                await api.post('/api/auth/signin', { email, password });
+            } catch (signinError) {
+                const signinResult = parseHttpError(signinError);
+                if (/diverifikasi/i.test(signinResult.message)) {
+                    this.message = 'Akun berhasil dibuat. Cek email untuk verifikasi, lalu login.';
+                    return;
+                }
+                throw signinError;
+            }
+
             window.location.href = '/complete-profile';
         } catch (error) {
             const result = parseHttpError(error);
