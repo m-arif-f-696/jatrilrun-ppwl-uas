@@ -131,9 +131,12 @@ Route::get('/api-docs/{file}', function (string $file) {
         404
     );
 
-    return response()->file($filePath, [
+    $response = response()->file($filePath, [
         'Content-Type' => str_ends_with($filePath, '.json')
             ? 'application/json'
             : 'application/yaml',
     ]);
+    $response->headers->set('Cache-Control', 'no-cache, must-revalidate');
+
+    return $response;
 })->where('file', '.*');

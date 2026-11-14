@@ -268,11 +268,7 @@ cancel_event:
       "404":
         description: Event tidak ditemukan
 
-get_event_cancel:
-  patch:
-    $ref: "#/cancel_event/patch"
-
-event_schedule:
+get_event_schedule:
   get:
     tags: [Events]
     summary: Jadwal pelaksanaan event (per kategori, cut-off time, dsb)

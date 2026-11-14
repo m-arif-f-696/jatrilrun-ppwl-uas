@@ -4,9 +4,10 @@ namespace App\Http\Controllers\API;
 
 use App\Enums\CategoryChangeStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\AdminRequest;
 use App\Http\Requests\Registration\CategoryChangeRequest;
+use App\Http\Requests\Registration\IndexCategoryChangeRequest;
 use App\Http\Requests\Registration\ReviewCategoryChangeRequest;
+use App\Http\Resources\CategoryChangeRequestListResource;
 use App\Http\Resources\CategoryChangeRequestResource;
 use App\Services\Registration\CategoryChangeService;
 use Illuminate\Http\JsonResponse;
@@ -27,14 +28,17 @@ class CategoryChangeController extends Controller
         ])->response()->setStatusCode(201);
     }
 
-    public function index(AdminRequest $request): JsonResponse
+    public function index(IndexCategoryChangeRequest $request): JsonResponse
     {
-        return CategoryChangeRequestResource::collection($this->service->list(
+        $filters = $request->validated();
+
+        return CategoryChangeRequestListResource::collection($this->service->list(
             $request->user(),
-            $request->validated(),
-            (int) $request->input('per_page', 10)
+            $filters,
+            (int) ($filters['per_page'] ?? 10)
         ))->additional([
             'message' => 'List permintaan perubahan kategori berhasil diambil',
+            'counts' => $this->service->counts($request->user(), $filters),
         ])->response();
     }
 
