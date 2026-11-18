@@ -13,6 +13,6 @@ return [
     |
     */
 
-    'slot_reserved_duration' => env('SLOT_RESERVED_DURATION', 24), // default to 24 hours
+    'slot_reserved_duration' => (int) env('SLOT_RESERVED_DURATION', 24), // default to 24 hours (env selalu string, cast ke int untuk Carbon::addHours)
 
 ];

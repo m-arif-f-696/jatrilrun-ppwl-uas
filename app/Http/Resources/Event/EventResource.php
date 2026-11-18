@@ -18,7 +18,7 @@ class EventResource extends JsonResource
             'id' => $this->id,
             'organizer_id' => $this->whenHas('organizer_id'),
             'name' => $this->name,
-            'slug' => $this->slug,
+            'slug' => $this->whenHas('slug'),
             'type' => $this->whenHas('type'),
             'start_date' => $this->whenHas('start_date', fn () => $this->start_date?->toIso8601String()),
             'end_date' => $this->whenHas('end_date', fn () => $this->end_date?->toIso8601String()),
@@ -31,6 +31,8 @@ class EventResource extends JsonResource
             'refund_percentage' => $this->whenHas('refund_percentage'),
             'status' => $this->whenHas('status'),
             'phase' => $this->whenHas('phase'),
+            // Hak akses admin yang sedang login pada event ini: LEADER | EDIT | VIEW (SUPERADMIN untuk superadmin).
+            'permission' => $this->whenHas('permission'),
             'registration_open_at' => $this->whenHas('registration_open_at', fn () => $this->registration_open_at?->toIso8601String()),
             'registration_close_at' => $this->whenHas('registration_close_at', fn () => $this->registration_close_at?->toIso8601String()),
             'categories' => $this->whenLoaded('categories'),

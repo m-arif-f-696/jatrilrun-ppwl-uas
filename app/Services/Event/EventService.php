@@ -112,6 +112,16 @@ class EventService
             'role' => $user?->role,
         ]);
 
+        // Hak akses admin pada event ini (untuk membedakan edit vs view di halaman admin).
+        if ($user?->hasRole('superadmin')) {
+            $event->setAttribute('permission', 'SUPERADMIN');
+        } elseif ($user?->hasRole('admin')) {
+            $event->setAttribute('permission', EventAdmin::query()
+                ->where('event_id', $event->id)
+                ->where('admin_id', $user->id)
+                ->value('permission'));
+        }
+
         return $event;
     }
 
@@ -171,12 +181,20 @@ class EventService
                 'created_by'
 
             )
-            ->whereHas('admins', function ($query) use ($adminId) {
+            ->when($adminId !== null, fn ($builder) => $builder->whereHas('admins', function ($query) use ($adminId) {
                 $query->where('admin_id', $adminId);
-            })
+            }))
             ->with([
+                // Hanya baris hak akses milik admin ini (untuk atribut `permission`).
+                'admins' => fn ($query) => $query->when($adminId !== null, fn ($admins) => $admins->where('admin_id', $adminId)),
                 'categories' => function ($query) {
-                    $query->select('id', 'event_id', 'category_type_id');
+                    $query->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
+                        ->select(
+                            'categories.id',
+                            'categories.event_id',
+                            'categories.category_type_id'
+                        )
+                        ->orderBy('category_types.distance_km', 'asc');
                 },
                 'categories.categoryType' => function ($query) {
                     $query->select('id', 'name', 'color');
@@ -184,6 +202,12 @@ class EventService
             ])
             ->orderBy('start_date', 'asc')
             ->paginate($perPage);
+
+        // Sertakan hak akses admin pada tiap event; superadmin mengelola semua event.
+        $events->getCollection()->each(function (Event $event) use ($adminId): void {
+            $event->setAttribute('permission', $adminId === null ? 'SUPERADMIN' : $event->admins->first()?->permission);
+            $event->unsetRelation('admins');
+        });
 
         if (! $events) {
             Log::warning('EventService: List of events not found', [
@@ -205,7 +229,7 @@ class EventService
         return $events;
     }
 
-    public function createEvent(string $organizerId, string $adminId, array $data): Event
+    public function createEvent(string $organizerId, string $adminId, array $data, bool $registerCreatorAsAdmin = true): Event
     {
         Log::info('EventService: Creating event', [
             'organizerId' => $organizerId,
@@ -214,7 +238,7 @@ class EventService
         ]);
 
         try {
-            return DB::transaction(function () use ($organizerId, $adminId, $data) {
+            return DB::transaction(function () use ($organizerId, $adminId, $data, $registerCreatorAsAdmin) {
                 $categories = $data['categories'] ?? [];
                 $article = $data['article'] ?? [];
 
@@ -244,12 +268,14 @@ class EventService
                     'created_by' => $adminId,
                 ]);
 
-                // create event admins
-                EventAdmin::create([
-                    'event_id' => $event->id,
-                    'admin_id' => $adminId,
-                    'permission' => EventRole::Leader->value,
-                ]);
+                // create event admins (superadmin tidak perlu didaftarkan sebagai admin event)
+                if ($registerCreatorAsAdmin) {
+                    EventAdmin::create([
+                        'event_id' => $event->id,
+                        'admin_id' => $adminId,
+                        'permission' => EventRole::Leader->value,
+                    ]);
+                }
 
                 if (! empty($article)) {
                     $articleData = array_is_list($article) ? ($article[0] ?? []) : $article;
@@ -374,6 +400,43 @@ class EventService
         return $event;
     }
 
+    public function cancelEvent(string $eventId, string $adminId)
+    {
+        Log::info('EventService: Cancelling event', [
+            'eventId' => $eventId,
+            'adminId' => $adminId,
+        ]);
+
+        $event = $this->findEventById($eventId);
+
+        if ($event->status === 'cancelled') {
+            Log::warning('EventService: Event already cancelled', ['eventId' => $eventId]);
+
+            throw new HttpResponseException(response()->json([
+                'message' => 'Event sudah dibatalkan',
+            ], 400));
+        }
+
+        if ($event->status !== 'published') {
+            Log::warning('EventService: Cannot cancel unpublished event', ['eventId' => $eventId]);
+
+            throw new HttpResponseException(response()->json([
+                'message' => 'Hanya event yang sudah dipublish yang dapat dibatalkan',
+            ], 400));
+        }
+
+        $event->update([
+            'status' => 'cancelled',
+        ]);
+
+        Log::info('EventService: Event cancelled successfully', [
+            'eventId' => $eventId,
+            'adminId' => $adminId,
+        ]);
+
+        return $event;
+    }
+
     /**
      * Helper untuk melempar Exception & Logging agar kode di atas tetap bersih
      */
@@ -426,6 +489,13 @@ class EventService
             'adminId' => $adminId,
             'permission' => $permission->value,
         ]);
+
+        $alreadyManaged = EventAdmin::where('event_id', $eventId)->where('admin_id', $adminId)->exists();
+        if ($alreadyManaged) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'Admin sudah mengelola event ini',
+            ], 409));
+        }
 
         $eventAdmin = EventAdmin::create([
             'event_id' => $eventId,

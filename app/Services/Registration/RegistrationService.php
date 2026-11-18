@@ -6,6 +6,7 @@ use App\Enums\CategoryChangeStatus;
 use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
 use App\Enums\UserRole;
+use App\Models\EventAdmin;
 use App\Models\Registration;
 use App\Models\User;
 use App\Services\Event\CategoryService;
@@ -36,28 +37,100 @@ class RegistrationService
     }
 
     // use for admin to get all registration list in event, and for user to get their own registration list
-    public function getRegistrationList(User $user, ?string $eventId, ?int $page, ?int $perPage = 10): LengthAwarePaginator
+    /**
+     * @param  array<string, mixed>  $filters  status, category_id, search
+     */
+    public function getRegistrationList(User $user, ?string $eventId, ?int $page, ?int $perPage = 10, array $filters = []): LengthAwarePaginator
     {
-        $registrations = null;
-        if ($user->role === UserRole::Admin->value) {
-            $registrations = Registration::where('event_id', $eventId)
-                ->orderBy('created_at', 'desc')
-                ->paginate($perPage, ['*'], 'page', $page);
+        $query = $this->registrationListQuery($user, $eventId, $filters)
+            ->with([
+                'runner:id,name,email',
+                'category:id,event_id,category_type_id,price',
+                'category.categoryType:id,name',
+                'event:id,name,start_date,end_date',
+                'ticket:id,registration_id,checked_in',
+            ]);
 
-        } elseif ($user->role === UserRole::Runner->value) {
-            $registrations = Registration::where('event_id', $eventId)
-                ->where('runner_id', $user->id)
-                ->orderBy('created_at', 'desc')
-                ->paginate($perPage, ['*'], 'page', $page);
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
         }
 
-        if ($registrations === null) {
-            throw new HttpResponseException(response([
+        return $query
+            ->orderBy('created_at', 'desc')
+            ->paginate($perPage, ['*'], 'page', $page);
+    }
+
+    /**
+     * Jumlah registrasi per status, mengikuti filter lain (kategori, pencarian) kecuali status.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, int>
+     */
+    public function getRegistrationCounts(User $user, ?string $eventId, array $filters = []): array
+    {
+        $counts = $this->registrationListQuery($user, $eventId, $filters)
+            ->select('status', DB::raw('COUNT(*) as aggregate'))
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $result = ['total' => (int) $counts->sum()];
+        foreach (RegistrationStatus::cases() as $status) {
+            $result[strtolower($status->value)] = (int) ($counts[$status->value] ?? 0);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Query dasar daftar registrasi: akses per role + filter event, kategori, dan pencarian.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Builder<Registration>
+     */
+    private function registrationListQuery(User $user, ?string $eventId, array $filters): Builder
+    {
+        $query = Registration::query();
+
+        if ($user->role === UserRole::Admin->value || $user->role === UserRole::SuperAdmin->value) {
+            if ($eventId === null) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Parameter event_id wajib diisi.',
+                ], 422));
+            }
+
+            // Admin hanya boleh melihat peserta event yang dia kelola; superadmin semua event.
+            if ($user->role === UserRole::Admin->value
+                && ! EventAdmin::query()->where('event_id', $eventId)->where('admin_id', $user->id)->exists()) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Admin tidak memiliki akses ke event ini.',
+                ], 403));
+            }
+
+            $query->where('event_id', $eventId);
+        } elseif ($user->role === UserRole::Runner->value) {
+            $query->where('runner_id', $user->id)
+                ->when($eventId, fn (Builder $builder) => $builder->where('event_id', $eventId));
+        } else {
+            throw new HttpResponseException(response()->json([
                 'message' => 'Registrasi tidak ditemukan.',
             ], 404));
         }
 
-        return $registrations;
+        if (! empty($filters['category_id'])) {
+            $query->where('category_id', $filters['category_id']);
+        }
+
+        if (! empty($filters['search'])) {
+            $search = $filters['search'];
+            $query->where(function (Builder $searchQuery) use ($search): void {
+                $searchQuery->where('bib_number', 'like', "%{$search}%")
+                    ->orWhereHas('runner', fn (Builder $runnerQuery) => $runnerQuery
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%"));
+            });
+        }
+
+        return $query;
     }
 
     public function createRegistration(User $runner, string $eventId, string $categoryId): Registration
@@ -190,9 +263,11 @@ class RegistrationService
     {
         $registration = Registration::query()
             ->with([
-                'runner',
+                // runner.runner = profil peserta (gender, tanggal lahir, golongan darah, identitas) + kontak darurat.
+                'runner.runner.emergencyContacts',
                 'event',
                 'category.categoryType',
+                'ticket:id,registration_id,checked_in,checked_by,created_at',
                 'logs' => fn ($query) => $query->latest(),
                 'categoryChangeRequests' => fn ($query) => $query
                     ->where('status', CategoryChangeStatus::PENDING->value)

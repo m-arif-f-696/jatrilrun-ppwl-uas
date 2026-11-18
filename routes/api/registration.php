@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->group(function () {
 
-    Route::get('/'); // list registrasi
-    Route::post('/'); // daftar ke sebuah kategori
+    // list registrasi: admin/superadmin per event (event_id wajib, akses event dicek di service), runner: miliknya sendiri
+    Route::get('/', [RegistrationController::class, 'index']);
+    // daftar ke sebuah kategori (runner)
+    Route::post('/', [RegistrationController::class, 'store']);
     Route::get('/{id}', [RegistrationController::class, 'show'])
         ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader));
     Route::patch('/{id}', [RegistrationController::class, 'update'])

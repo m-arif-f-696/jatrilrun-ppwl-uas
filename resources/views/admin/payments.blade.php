@@ -8,7 +8,7 @@
         @page-change.window="load($event.detail)"
         @change.window="applyFilters()"
         @input.debounce.500ms="applyFilters()"
-        @keydown.escape.window="closeReview()">
+        @keydown.escape.window="confirmAction ? null : closeReview()">
         
         {{-- Kolom Kiri: Konten Utama Payments --}}
         <div class="min-w-0 flex-1 p-4 sm:p-6 lg:p-10 flex flex-col gap-8">
@@ -39,7 +39,7 @@
             <div class="w-full max-w-full overflow-x-auto rounded-2xl border border-line bg-surface shadow-xs transition-opacity duration-200"
                 :class="loading ? 'opacity-60' : 'opacity-100'">
                 <div class="min-w-200">
-                    <div class="grid h-12 grid-cols-[1.2fr_1.5fr_0.9fr_1.3fr_0.9fr_1.1fr_1.2fr_1fr] items-center bg-transparent px-6 text-center text-caption text-ink-soft">
+                    <div class="grid h-12 grid-cols-[1.2fr_1.5fr_0.9fr_1.3fr_0.9fr_1.1fr_1.2fr_1fr] items-center  px-6 text-center text-caption text-ink-soft bg-surface-subtle">
                         <span class="text-left">Peserta</span>
                         <span>Event</span>
                         <span>Kategori</span>
@@ -145,9 +145,42 @@
                                 <span class="text-caption text-ink-soft block">Metode</span>
                                 <span class="text-body-sm font-semibold text-ink block mt-0.5" x-text="selectedPayment.method"></span>
                             </div>
+                            <div>
+                                <span class="text-caption text-ink-soft block">Jenis transaksi</span>
+                                <span class="text-body-sm font-semibold text-ink block mt-0.5" x-text="selectedPayment.type"></span>
+                            </div>
+                            <div>
+                                <span class="text-caption text-ink-soft block">Arah dana</span>
+                                <span class="text-body-sm font-semibold text-ink block mt-0.5" x-text="selectedPayment.direction"></span>
+                            </div>
+                            <div>
+                                <span class="text-caption text-ink-soft block">Status pendaftaran</span>
+                                <span class="text-body-sm font-semibold text-ink block mt-0.5" x-text="selectedPayment.registrationStatus"></span>
+                            </div>
+                            <div>
+                                <span class="text-caption text-ink-soft block">Nomor BIB</span>
+                                <span class="text-body-sm font-semibold text-ink block mt-0.5" x-text="selectedPayment.bib"></span>
+                            </div>
                             <div class="col-span-2">
                                 <span class="text-caption text-ink-soft block">Dikirim</span>
                                 <span class="text-body-sm font-semibold text-ink block mt-0.5" x-text="selectedPayment.sent"></span>
+                            </div>
+                            <div class="col-span-2" x-show="selectedPayment.status === 'PENDING'">
+                                <span class="text-caption text-ink-soft block">Batas pembayaran</span>
+                                <span class="text-body-sm font-semibold block mt-0.5" :class="selectedPayment.isOverdue ? 'text-error-text' : 'text-ink'">
+                                    <span x-text="selectedPayment.expiredAt"></span>
+                                    <span x-show="selectedPayment.isOverdue" x-cloak> · Sudah lewat</span>
+                                </span>
+                            </div>
+                            <div class="col-span-2" x-show="selectedPayment.verifiedAt" x-cloak>
+                                <span class="text-caption text-ink-soft block" x-text="selectedPayment.status === 'REJECTED' ? 'Ditolak pada' : 'Diverifikasi pada'"></span>
+                                <span class="text-body-sm font-semibold text-ink block mt-0.5" x-text="selectedPayment.verifiedAt"></span>
+                            </div>
+                            <div class="col-span-2 flex flex-wrap gap-x-6 gap-y-1 border-t border-line pt-3 text-caption text-ink-soft">
+                                <span>ID transaksi: <span class="font-mono text-ink" x-text="selectedPayment.reference"></span></span>
+                                <span>ID pendaftaran: <span class="font-mono text-ink" x-text="selectedPayment.registrationRef"></span></span>
+                                <span x-show="selectedPayment.refundRef" x-cloak>ID refund: <span class="font-mono text-ink" x-text="selectedPayment.refundRef"></span></span>
+                                <span x-show="selectedPayment.categoryChangeRef" x-cloak>ID pindah kategori: <span class="font-mono text-ink" x-text="selectedPayment.categoryChangeRef"></span></span>
                             </div>
                         </div>
 
@@ -198,11 +231,11 @@
                 <template x-if="(selectedPayment?.status || '').toUpperCase() === 'PENDING'">
                     <div class="flex flex-col gap-3">
                         <div class="flex items-center gap-3">
-                            <button type="button" @click="rejectCurrent()" :disabled="actionLoading"
+                            <button type="button" @click="openConfirm('reject')" :disabled="actionLoading"
                                 class="h-12 w-28 rounded-xl bg-[#F8D5D1] text-[#B52424] font-semibold text-label flex items-center justify-center hover:bg-[#F2BEB9] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                                 <span x-text="actionLoading === 'reject' ? 'Menolak...' : 'Tolak'"></span>
                             </button>
-                            <button type="button" @click="approveCurrent()" :disabled="actionLoading"
+                            <button type="button" @click="openConfirm('approve')" :disabled="actionLoading"
                                 class="h-12 flex-1 rounded-xl bg-brand text-on-solid font-semibold text-label flex items-center justify-center shadow-btn-rest hover:bg-brand-hover active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                                 <span x-text="actionLoading === 'approve' ? 'Menyetujui...' : 'Setujui'"></span>
                             </button>
@@ -222,5 +255,34 @@
                 </template>
             </div>
         </aside>
+
+        {{-- Konfirmasi sebelum menyetujui / menolak pembayaran --}}
+        <x-ui.confirm-modal
+            show="confirmAction === 'approve'"
+            close="confirmAction = null"
+            on-confirm="approveCurrent()"
+            loading="actionLoading === 'approve'"
+            icon="check-circle"
+            title="Setujui pengajuan ini?"
+            description="Pastikan identitas, nominal, bukti, dan kebijakan event telah diperiksa."
+            require-check="Saya telah memeriksa seluruh informasi."
+            confirm-label="Ya, setujui"
+            cancel-label="Kembali periksa" />
+
+        <x-ui.confirm-modal
+            show="confirmAction === 'reject'"
+            close="confirmAction = null"
+            on-confirm="rejectCurrent()"
+            loading="actionLoading === 'reject'"
+            variant="danger"
+            icon="x-circle"
+            title="Tolak pengajuan ini?"
+            description="Berikan alasan yang jelas agar peserta memahami tindakan berikutnya."
+            field="Alasan penolakan"
+            field-model="rejectReason"
+            field-placeholder="Bukti atau informasi belum sesuai."
+            :field-required="true"
+            confirm-label="Konfirmasi penolakan"
+            cancel-label="Batal" />
     </div>
 @endsection

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\ErrorHandlerMiddleware;
 use App\Http\Requests\Organizer\AddAdminRequest;
@@ -16,6 +17,7 @@ use App\Http\Resources\Organizer\OrganizerCollection;
 use App\Http\Resources\Organizer\OrganizerResource;
 use App\Services\OrganizerService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Log;
@@ -48,11 +50,14 @@ class OrganizerController extends Controller implements HasMiddleware
         ])->response()->setStatusCode(200);
     }
 
-    public function getDetailOrganizer($id): JsonResponse
+    public function getDetailOrganizer(Request $request, $id): JsonResponse
     {
         Log::info('OrganizerController: Get detail organizer', ['organizer_id' => $id]);
 
-        $organizer = $this->organizerService->getDetailOrganizer($id);
+        // Endpoint publik: admin & event yang dikelola hanya untuk superadmin.
+        $isSuperAdmin = $request->user('sanctum')?->role === UserRole::SuperAdmin->value;
+
+        $organizer = $this->organizerService->getDetailOrganizer($id, $isSuperAdmin);
 
         return (new OrganizerResource($organizer))->additional([
             'message' => 'Detail organizer berhasil diambil',

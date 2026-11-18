@@ -57,6 +57,63 @@ const formatDateTime = (value) => {
     }
 };
 
+const transactionTypeLabels = {
+    REGISTRATION: 'Pendaftaran',
+    CATEGORY_CHANGE: 'Pindah kategori',
+    REFUND: 'Refund',
+};
+
+const directionLabels = {
+    IN: 'Pemasukan',
+    OUT: 'Pengeluaran',
+};
+
+const registrationStatusLabels = {
+    WAITING_PAYMENT: 'Menunggu pembayaran',
+    WAITING_CONFIRMATION: 'Menunggu konfirmasi',
+    VERIFIED: 'Terverifikasi',
+    REJECTED: 'Ditolak',
+    EXPIRED: 'Kedaluwarsa',
+    CANCELLED: 'Dibatalkan',
+};
+
+const labelFrom = (labels, value) => (value ? (labels[String(value).toUpperCase()] ?? value) : '—');
+
+// Ringkas UUID untuk referensi di panel (8 karakter pertama).
+const shortId = (value) => (value ? String(value).slice(0, 8).toUpperCase() : '—');
+
+// Data tampilan panel detail dari respons detail transaksi.
+const buildPayment = (detail, fallback = {}) => {
+    const proofPath = detail.proof_path;
+    const status = (detail.payment_status || 'PENDING').toUpperCase();
+    const expiredAt = detail.expired ? new Date(detail.expired) : null;
+
+    return {
+        id: detail.id,
+        name: detail.registration?.runner?.name || fallback.runner_name || '—',
+        event: detail.registration?.event?.name || fallback.event_name || '—',
+        category: detail.registration?.category?.name || fallback.category_name || '—',
+        amount: formatRupiah(detail.amount),
+        method: formatMethod(detail.payment_method),
+        status,
+        sent: formatDateTime(detail.created_at),
+        proof: proofPath ? (proofPath.startsWith('http') ? proofPath : `/storage/${proofPath}`) : null,
+        notes: detail.notes || '',
+        type: labelFrom(transactionTypeLabels, detail.transaction_type),
+        direction: labelFrom(directionLabels, detail.direction),
+        registrationStatus: labelFrom(registrationStatusLabels, detail.registration?.status),
+        bib: detail.registration?.bib_number || 'Belum ada',
+        expiredAt: formatDateTime(detail.expired),
+        // Batas bayar hanya relevan (dan ditandai terlewat) selama pembayaran masih menunggu.
+        isOverdue: status === 'PENDING' && expiredAt !== null && expiredAt.getTime() < Date.now(),
+        verifiedAt: detail.verified_at ? formatDateTime(detail.verified_at) : '',
+        reference: shortId(detail.id),
+        registrationRef: shortId(detail.registration_id),
+        refundRef: detail.refund_request_id ? shortId(detail.refund_request_id) : '',
+        categoryChangeRef: detail.category_change_request_id ? shortId(detail.category_change_request_id) : '',
+    };
+};
+
 export default (config = {}) => ({
     endpoint: config.endpoint ?? '/api/transactions',
     filters: { ...defaultFilters },
@@ -74,6 +131,8 @@ export default (config = {}) => ({
     adminNote: '',
     detailLoading: false,
     actionLoading: false, // false | 'approve' | 'reject'
+    confirmAction: null, // null | 'approve' | 'reject' (modal konfirmasi)
+    rejectReason: '',
 
     init() {
         this.readFiltersFromQuery();
@@ -200,40 +259,20 @@ export default (config = {}) => ({
         this.adminNote = '';
 
         // Tampilan sementara sembari memuat data detail
-        this.selectedPayment = {
+        this.selectedPayment = buildPayment({
             id: transaction.id,
-            name: transaction.runner_name || '—',
-            event: transaction.event_name || '—',
-            category: transaction.category_name || '—',
-            amount: formatRupiah(transaction.amount),
-            method: formatMethod(transaction.payment_method),
-            status: (transaction.payment_status || 'PENDING').toUpperCase(),
-            sent: '—',
-            proof: null,
-            notes: '',
-        };
+            amount: transaction.amount,
+            payment_method: transaction.payment_method,
+            payment_status: transaction.payment_status,
+            transaction_type: transaction.transaction_type,
+            direction: transaction.direction,
+        }, transaction);
 
         try {
             const response = await api.get(`${this.endpoint}/${transaction.id}`);
             const detail = response.data.data;
 
-            const proofPath = detail.proof_path;
-            const proofUrl = proofPath
-                ? (proofPath.startsWith('http') ? proofPath : `/storage/${proofPath}`)
-                : null;
-
-            this.selectedPayment = {
-                id: detail.id,
-                name: detail.registration?.runner?.name || transaction.runner_name || '—',
-                event: detail.registration?.event?.name || transaction.event_name || '—',
-                category: detail.registration?.category?.name || transaction.category_name || '—',
-                amount: formatRupiah(detail.amount),
-                method: formatMethod(detail.payment_method),
-                status: (detail.payment_status || 'PENDING').toUpperCase(),
-                sent: formatDateTime(detail.created_at),
-                proof: proofUrl,
-                notes: detail.notes || '',
-            };
+            this.selectedPayment = buildPayment(detail, transaction);
             this.adminNote = detail.notes || '';
         } catch (error) {
             console.error('Gagal memuat detail transaksi:', error);
@@ -247,6 +286,16 @@ export default (config = {}) => ({
         this.activeTransactionId = null;
         this.selectedPayment = null;
         this.adminNote = '';
+        this.confirmAction = null;
+        this.rejectReason = '';
+    },
+
+    // Buka modal konfirmasi sebelum menyetujui / menolak ('approve' | 'reject').
+    openConfirm(action) {
+        if (!this.selectedPayment || this.actionLoading) return;
+        // Alasan penolakan diawali dari catatan admin yang sudah diketik.
+        this.rejectReason = action === 'reject' ? this.adminNote : '';
+        this.confirmAction = action;
     },
 
     async approveCurrent() {
@@ -259,6 +308,7 @@ export default (config = {}) => ({
                 notes: this.adminNote || null,
             });
 
+            this.confirmAction = null;
             await this.load(this.currentPage(), false);
             this.moveToNextPending(currentId);
         } catch (error) {
@@ -275,9 +325,11 @@ export default (config = {}) => ({
         const currentId = this.selectedPayment.id;
         try {
             await api.patch(`${this.endpoint}/${currentId}/reject`, {
-                notes: this.adminNote || null,
+                notes: this.rejectReason.trim() || null,
             });
 
+            this.confirmAction = null;
+            this.rejectReason = '';
             await this.load(this.currentPage(), false);
             this.moveToNextPending(currentId);
         } catch (error) {

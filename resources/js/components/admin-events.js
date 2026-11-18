@@ -22,6 +22,16 @@ const formatDate = (value) => {
 
 const categoryName = (category) => category?.category_type?.name ?? category?.name ?? null;
 
+// Hak akses admin pada event (dari respons my-events): LEADER | EDIT | VIEW | SUPERADMIN.
+const permissionLabels = {
+    SUPERADMIN: 'Superadmin',
+    LEADER: 'Leader',
+    EDIT: 'Edit',
+    VIEW: 'View',
+};
+
+const editablePermissions = ['SUPERADMIN', 'LEADER', 'EDIT'];
+
 const eventStatus = {
     published: { label: 'Published', className: 'bg-success-bg text-on-solid' },
     draft: { label: 'Draft', className: 'bg-surface-subtle text-ink-soft' },
@@ -135,7 +145,15 @@ export default (config = {}) => ({
             location: event.start_location ?? 'Lokasi belum ditentukan',
             categories: (event.categories ?? []).map(categoryName).filter(Boolean),
             image: event.banner_image || this.fallbackImage,
+            permissionLabel: permissionLabels[event.permission] ?? null,
+            // Tombol Edit hanya untuk event yang boleh diedit; View hanya melihat.
+            canEdit: editablePermissions.includes(event.permission),
         };
+    },
+
+    // Halaman peserta event: {prefix}/events/{slug}/runners
+    runnersUrl(event) {
+        return `${this.runnersBase}/${event.slug}/runners`;
     },
 
     statusLabel(status) {
