@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\FileUploadService;
 use App\Services\Notification\DomainNotifier;
 use App\Services\Registration\RegistrationLogService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,61 @@ class RefundRequestService
 
     public function list(User $user, array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = RefundRequest::query()->with(['registration.event', 'reviewer'])->latest('requested_at');
+        $query = $this->listQuery($user, $filters)
+            ->addSelect([
+                'refund_requests.*',
+                // Total dana peserta yang sudah dibayar (pemasukan - pengeluaran, transaksi disetujui).
+                'paid_amount' => Transaction::query()
+                    ->selectRaw('COALESCE(SUM(CASE WHEN direction = ? THEN amount ELSE -amount END), 0)', [TransactionDirection::IN->value])
+                    ->whereColumn('transactions.registration_id', 'refund_requests.registration_id')
+                    ->where('payment_status', PaymentStatus::APPROVED->value),
+            ])
+            ->with([
+                'registration.runner:id,name,email',
+                'registration.event:id,name',
+                'registration.category:id,category_type_id',
+                'registration.category.categoryType:id,name',
+                'reviewer',
+            ])
+            ->latest('requested_at');
+
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        return $query->paginate($perPage, ['*'], 'page', (int) ($filters['page'] ?? 1));
+    }
+
+    /**
+     * Jumlah refund request per status, mengikuti filter lain (search, event) kecuali status.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{pending: int, approved: int, rejected: int, refunded: int}
+     */
+    public function counts(User $user, array $filters = []): array
+    {
+        $counts = $this->listQuery($user, $filters)
+            ->select('status', DB::raw('COUNT(*) as aggregate'))
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        return [
+            'pending' => (int) ($counts[RefundStatus::PENDING->value] ?? 0),
+            'approved' => (int) ($counts[RefundStatus::APPROVED->value] ?? 0),
+            'rejected' => (int) ($counts[RefundStatus::REJECTED->value] ?? 0),
+            'refunded' => (int) ($counts[RefundStatus::REFUNDED->value] ?? 0),
+        ];
+    }
+
+    /**
+     * Query dasar daftar refund: batasan akses per role + filter search dan event_id.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Builder<RefundRequest>
+     */
+    private function listQuery(User $user, array $filters): Builder
+    {
+        $query = RefundRequest::query();
         if ($user->hasRole('runner')) {
             $query->whereHas('registration', fn ($registrationQuery) => $registrationQuery
                 ->where('runner_id', $user->id));
@@ -92,11 +147,23 @@ class RefundRequestService
             throw $this->error('Akses refund tidak diizinkan.', 403);
         }
 
-        if (! empty($filters['status'])) {
-            $query->where('status', $filters['status']);
+        if (! empty($filters['event_id'])) {
+            $query->whereHas('registration', fn ($registrationQuery) => $registrationQuery
+                ->where('event_id', $filters['event_id']));
         }
 
-        return $query->paginate($perPage);
+        if (! empty($filters['search'])) {
+            $search = $filters['search'];
+            $query->where(function (Builder $searchQuery) use ($search): void {
+                $searchQuery
+                    ->whereHas('registration.runner', fn (Builder $runnerQuery) => $runnerQuery
+                        ->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('registration.event', fn (Builder $eventQuery) => $eventQuery
+                        ->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        return $query;
     }
 
     public function get(string $id, User $user): RefundRequest
@@ -116,11 +183,11 @@ class RefundRequestService
         return $refund;
     }
 
-    public function review(string $id, User $admin, string $status, ?string $reason, ?string $proofPath): RefundRequest
+    public function review(string $id, User $admin, string $status, ?string $reason, ?string $proofPath, ?float $refundAmount = null): RefundRequest
     {
         $permanentProofPath = null;
         try {
-            $refund = DB::transaction(function () use ($id, $admin, $status, $reason, $proofPath, &$permanentProofPath): RefundRequest {
+            $refund = DB::transaction(function () use ($id, $admin, $status, $reason, $proofPath, $refundAmount, &$permanentProofPath): RefundRequest {
                 $refund = RefundRequest::query()->with(['registration.event'])->lockForUpdate()->find($id);
                 if (! $refund) {
                     throw $this->error('Refund request tidak ditemukan.', 404);
@@ -130,6 +197,14 @@ class RefundRequestService
                     || ($nextStatus === RefundStatus::REFUNDED && $refund->status !== RefundStatus::APPROVED)
                     || ($refund->status !== RefundStatus::PENDING && $nextStatus !== RefundStatus::REFUNDED)) {
                     throw $this->error('Transisi status refund tidak valid.', 409);
+                }
+
+                // Nominal refund boleh disesuaikan admin saat menyetujui, tetapi tidak melebihi dana yang sudah dibayar.
+                if ($nextStatus === RefundStatus::APPROVED && $refundAmount !== null) {
+                    if ($refundAmount > $this->balance($refund->registration_id)) {
+                        throw $this->error('Nominal refund melebihi total pembayaran peserta.', 422);
+                    }
+                    $refund->refund_amount = round($refundAmount, 2);
                 }
 
                 if ($nextStatus === RefundStatus::REFUNDED) {

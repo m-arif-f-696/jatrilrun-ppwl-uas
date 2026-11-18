@@ -22,7 +22,7 @@
         class="flex flex-col gap-8"
         x-data="adminEvents({
             editBase: @js($editBase),
-            runnersBase: @js(url('/admin/events')),
+            runnersBase: @js(url('/'.request()->segment(1).'/events')),
             fallbackImage: @js(asset('images/events/bali-trail-run.jpg')),
         })"
         @page-change.window="load($event.detail)"
@@ -49,13 +49,7 @@
         <template x-if="events.length">
             <div class="flex flex-col gap-8">
 
-                <x-ui.button
-                    x-show="$store.user?.isOrganizer"
-                    :href="url('/admin/events/create')"
-                    class="w-full"
-                >
-                    <x-ui.icon name="plus" class="size-5" />Tambah event
-                </x-ui.button>
+                
 
                 <div
                     class="flex flex-col gap-6 transition-opacity duration-200 ease-out"
@@ -72,17 +66,25 @@
                                 <h3 class="text-title font-bold" x-text="e.name"></h3>
                                 <p class="text-body-sm text-ink-soft" x-text="e.date + ' · ' + e.location"></p>
                                 <p class="text-label font-medium text-accent" x-text="e.categories.join(' · ')"></p>
+                                <p x-cloak x-show="e.permissionLabel" class="text-caption text-ink-soft">Akses: <span class="font-medium text-ink" x-text="e.permissionLabel"></span></p>
                             </div>
                             <div class="flex w-full flex-col gap-3 md:w-56">
                                 <x-ui.button href="#" x-bind:href="runnersUrl(e)" class="w-full">Lihat pelari</x-ui.button>
                                 @if ($canEdit)
-                                    <x-ui.button href="#" x-bind:href="editBase + '/' + e.id + '/edit'" variant="secondary" class="w-full">Edit event</x-ui.button>
+                                    <x-ui.button href="#" x-bind:href="editBase + '/' + e.slug + '/edit'" x-show="e.canEdit" variant="secondary" class="w-full">Edit event</x-ui.button>
                                 @endif
                             </div>
                         </article>
                     </template>
 
                     <p x-cloak x-show="!events.length" class="rounded-panel border border-line bg-surface p-8 text-center text-body text-ink-soft">Tidak ada event yang cocok dengan pencarianmu.</p>
+                    <x-ui.button
+                        x-show="$store.user?.isOrganizer || $store.user?.role === 'superadmin'"
+                        :href="url('/'.request()->segment(1).'/events/create')"
+                        class="w-full"
+                    >
+                        <x-ui.icon name="plus" class="size-5" />Tambah event
+                    </x-ui.button>
                 </div>
 
                 <x-ui.pagination meta="meta" label="event" />
@@ -97,8 +99,8 @@
             <h2 class="max-w-150 text-heading font-bold">Belum ada event</h2>
             <p class="max-w-150 text-body text-ink-soft">{{ $isLead ? 'Event yang kamu buat akan muncul di sini.' : 'Event yang ditugaskan kepadamu akan muncul di sini.' }}</p>
             <x-ui.button
-                x-show="$store.user?.isOrganizer"
-                :href="url('/admin/events/create')"
+                x-show="$store.user?.isOrganizer || $store.user?.role === 'superadmin'"
+                :href="url('/'.request()->segment(1).'/events/create')"
                 class="w-full sm:w-56"
             >
                 <x-ui.icon name="plus" class="size-5" />Tambah event

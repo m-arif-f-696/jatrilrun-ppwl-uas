@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,12 +31,24 @@ class Runner extends Model
     ];
 
     /**
-     * Encrypt id_card saat diakses dan decrypt saat di-set
+     * Encrypt id_card saat di-set dan decrypt saat diakses.
+     * Data lama/seeder yang tersimpan sebagai teks biasa (tidak terenkripsi) dibaca apa adanya,
+     * sedangkan payload terenkripsi yang tidak bisa didekripsi (mis. APP_KEY berbeda) dianggap kosong.
      */
     protected function idCard(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => $value ? Crypt::decryptString($value) : null,
+            get: function ($value) {
+                if (! $value) {
+                    return null;
+                }
+
+                try {
+                    return Crypt::decryptString($value);
+                } catch (DecryptException) {
+                    return str_starts_with($value, 'eyJ') ? null : $value;
+                }
+            },
             set: fn ($value) => $value ? Crypt::encryptString($value) : null,
         );
     }

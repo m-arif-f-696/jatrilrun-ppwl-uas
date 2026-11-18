@@ -136,7 +136,7 @@ update_registration:
                 message:
                   type: string
                 data:
-                  $ref: "/api-docs/components/chemas/Registrations.yaml#/Registration"
+                  $ref: "/api-docs/components/schemas/Registrations.yaml#/Registration"
       "401":
         description: Unauthenticated
       "403":

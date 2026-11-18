@@ -122,17 +122,59 @@ class CategoryChangeService
 
     public function list(User $admin, array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
+        $query = $this->listQuery($admin, $filters)
+            ->with([
+                'registration.runner:id,name,email,phone_number,avatar',
+                'registration.event:id,name',
+                'fromCategory.categoryType',
+                'toCategory.categoryType',
+                'reviewer',
+            ]);
+
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        return $query->latest()->paginate($perPage, ['*'], 'page', (int) ($filters['page'] ?? 1));
+    }
+
+    /**
+     * Jumlah permintaan per status, mengikuti filter lain (type, search, event, registrasi) kecuali status.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{pending: int, approved: int, rejected: int}
+     */
+    public function counts(User $admin, array $filters = []): array
+    {
+        $counts = $this->listQuery($admin, $filters)
+            ->select('status', DB::raw('COUNT(*) as aggregate'))
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        return [
+            'pending' => (int) ($counts[CategoryChangeStatus::PENDING->value] ?? 0),
+            'approved' => (int) ($counts[CategoryChangeStatus::APPROVED->value] ?? 0),
+            'rejected' => (int) ($counts[CategoryChangeStatus::REJECTED->value] ?? 0),
+        ];
+    }
+
+    /**
+     * Query dasar daftar permintaan: batasan admin event + filter type, search, event_id, registration_id.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Builder<CategoryChangeRequest>
+     */
+    private function listQuery(User $admin, array $filters): Builder
+    {
         $query = CategoryChangeRequest::query()
-            ->with(['registration.event', 'fromCategory', 'toCategory', 'reviewer'])
             ->when($admin->hasRole('admin'), fn ($builder) => $builder
                 ->whereHas('registration.event.admins', fn ($adminQuery) => $adminQuery
                     ->where('admin_id', $admin->id)));
 
-        foreach (['status', 'type'] as $field) {
-            if (! empty($filters[$field])) {
-                $query->where($field, $filters[$field]);
-            }
+        if (! empty($filters['type'])) {
+            $query->where('type', $filters['type']);
         }
+
         foreach (['event_id', 'registration_id'] as $field) {
             if (! empty($filters[$field])) {
                 $query->whereHas('registration', fn ($registrationQuery) => $registrationQuery
@@ -140,7 +182,18 @@ class CategoryChangeService
             }
         }
 
-        return $query->latest()->paginate($perPage);
+        if (! empty($filters['search'])) {
+            $search = $filters['search'];
+            $query->where(function (Builder $searchQuery) use ($search): void {
+                $searchQuery
+                    ->whereHas('registration.runner', fn (Builder $runnerQuery) => $runnerQuery
+                        ->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('registration.event', fn (Builder $eventQuery) => $eventQuery
+                        ->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        return $query;
     }
 
     public function detail(string $requestId, string $eventId): CategoryChangeRequest

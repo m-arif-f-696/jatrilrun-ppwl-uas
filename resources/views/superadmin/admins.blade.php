@@ -3,7 +3,8 @@
 @section('title', 'Admin Management')
 
 @section('content')
-    <div class="flex flex-col gap-8" x-data="{ q: '', admins: window.adminStore.admins(), roles: window.adminStore.roles, get filtered() { const k = this.q.trim().toLowerCase(); return this.admins.filter(a => !k || a.name.toLowerCase().includes(k) || a.email.toLowerCase().includes(k)); } }">
+    <div class="flex flex-col gap-8" x-data="adminList()" @page-change.window="load($event.detail)"
+        @input.debounce.500ms="applyFilters()">
         <p class="text-caption text-ink-soft">Superadmin / Admin Management</p>
 
         <div class="flex flex-col gap-2">
@@ -13,42 +14,37 @@
 
         <div class="flex flex-col gap-6 md:flex-row md:items-end">
             <div class="min-w-0 flex-1">
-                <x-ui.input label="Cari admin" name="q" placeholder="Nama atau email" x-model="q" />
+                <x-ui.input label="Cari admin" name="search" placeholder="Nama atau email" x-model="filters.search" />
             </div>
             <x-runner.button :href="url('/superadmin/admins/create')" class="w-full md:w-70">Tambah admin</x-runner.button>
         </div>
 
-        <div class="overflow-x-auto rounded-control border border-line bg-surface">
-            <div class="min-w-240">
-                <div class="grid grid-cols-[120px_264px_244px_180px_160px_1fr] bg-surface-subtle text-caption text-ink-soft">
-                    <p class="px-4 py-3.5">Admin</p>
-                    <p class="px-4 py-3.5 text-center">Email</p>
-                    <p class="px-4 py-3.5 text-center">Event ditugaskan</p>
-                    <p class="px-4 py-3.5 text-center">Hak akses</p>
-                    <p class="px-4 py-3.5 text-center">Status</p>
-                    <p class="px-4 py-3.5 text-center">Aksi</p>
+        <div class="w-full max-w-full overflow-x-auto rounded-2xl border border-line bg-surface shadow-xs transition-opacity duration-200"
+            :class="loading ? 'opacity-60' : 'opacity-100'">
+            <div class="min-w-160">
+                <div class="grid h-12 grid-cols-[1.5fr_2fr_1fr] items-center px-6 text-center text-caption text-ink-soft bg-surface-subtle">
+                    <span class="text-left">Nama</span>
+                    <span>Email</span>
+                    <span>Aksi</span>
                 </div>
-                <template x-for="a in filtered" :key="a.id">
-                    <div class="grid min-h-18 grid-cols-[120px_264px_244px_180px_160px_1fr] items-center border-t border-line text-body-sm first:border-t-0">
-                        <p class="px-4 py-3" x-text="a.name"></p>
-                        <p class="px-4 py-3 text-center" x-text="a.email"></p>
-                        <div class="px-4 py-3 text-center"><template x-for="e in a.events" :key="e"><p x-text="e"></p></template></div>
-                        <p class="px-4 py-3 text-center" x-text="roles[a.role]"></p>
-                        <div class="flex justify-center px-4 py-3">
-                            <span class="inline-flex h-7 items-center rounded-full px-2 text-caption"
-                                :class="a.active ? 'border border-success-bg bg-success-bg text-on-solid' : 'bg-surface-subtle text-ink-soft'" x-text="a.active ? 'Active' : 'Inactive'"></span>
-                        </div>
-                        <div class="flex justify-center px-4 py-3">
-                            <x-admin.row-link href="#" x-bind:href="'{{ url('/superadmin/admins') }}/' + a.id + '/edit'">Edit</x-admin.row-link>
-                        </div>
+
+                <template x-for="a in admins" :key="a.id">
+                    <div class="grid min-h-18 grid-cols-[1.5fr_2fr_1fr] items-center border-t border-line px-6 py-3 text-center text-body-sm hover:bg-surface-subtle/50">
+                        <span class="text-left font-medium text-ink" x-text="a.name"></span>
+                        <span class="text-ink" x-text="a.email"></span>
+                        <span class="flex justify-center">
+                            <a :href="'{{ url('/superadmin/admins') }}/' + a.id + '/detail'"
+                                class="inline-flex h-9 items-center rounded-xl border border-line bg-surface px-4 text-caption font-medium text-ink transition-all duration-200 hover:bg-surface-subtle active:scale-95">Tinjau</a>
+                        </span>
                     </div>
                 </template>
-                <p x-show="!filtered.length" x-cloak class="px-4 py-6 text-center text-body-sm text-ink-soft" x-text="q.trim() ? 'Admin tidak ditemukan.' : 'Belum ada admin.'"></p>
+
+                <p x-cloak x-show="error" class="p-8 text-center text-body-sm text-error-text" x-text="error"></p>
+                <p x-cloak x-show="!loading && !error && !admins.length" class="p-8 text-center text-body-sm text-ink-soft"
+                    x-text="filters.search ? 'Admin tidak ditemukan.' : 'Belum ada admin.'"></p>
             </div>
         </div>
 
-        <x-runner.notice title="Berikan akses sesuai tugas">
-            View: melihat. View + Edit: melihat dan mengedit. Lead: tambah dan hapus event.
-        </x-runner.notice>
+        <x-ui.pagination meta="meta" label="admin" />
     </div>
 @endsection

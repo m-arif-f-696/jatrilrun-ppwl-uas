@@ -59,16 +59,16 @@ Route::prefix('admin')
         Route::view('/', 'admin.overview')->name('overview');
         Route::view('/events', 'admin.events', ['access' => 'lead'])->name('events');
         Route::view('/events/create', 'admin.events-create')->name('events.create');
-        Route::view('/events/{id}/edit', 'admin.events-edit', ['access' => 'lead'])->whereNumber('id')->name('events.edit');
+        Route::view('/events/{slug}/edit', 'admin.events-edit', ['access' => 'lead'])->name('events.edit');
 
         // Hak akses: View (hanya lihat) & View + Edit (lihat + edit, tanpa tambah/hapus)
         Route::view('/events/access/view', 'admin.events', ['access' => 'view'])->name('events.view');
         Route::view('/events/access/view-edit', 'admin.events', ['access' => 'view_edit'])->name('events.view-edit');
-        Route::view('/events/access/view-edit/{id}/edit', 'admin.events-edit', ['access' => 'view_edit'])->whereNumber('id')->name('events.view-edit.edit');
+        Route::view('/events/access/view-edit/{slug}/edit', 'admin.events-edit', ['access' => 'view_edit'])->name('events.view-edit.edit');
 
         // Peserta per Event
-        Route::view('/events/{id}/runners', 'admin.runners')->whereNumber('id')->name('runners');
-        Route::view('/events/{id}/runners/{runnerId}', 'admin.runner-detail')->whereNumber(['id', 'runnerId'])->name('runners.show');
+        Route::view('/events/{slug}/runners', 'admin.runners')->name('runners');
+        Route::view('/events/{slug}/runners/{runnerId}', 'admin.runner-detail')->whereNumber('runnerId')->name('runners.show');
 
         // Payment Verify
         Route::view('/payments', 'admin.payments')->name('payments');
@@ -92,11 +92,11 @@ Route::prefix('superadmin')
         Route::view('/', 'admin.overview')->name('overview');
         Route::view('/events', 'admin.events', ['access' => 'lead'])->name('events');
         Route::view('/events/create', 'admin.events-create')->name('events.create');
-        Route::view('/events/{id}/edit', 'admin.events-edit', ['access' => 'lead'])->whereNumber('id')->name('events.edit');
+        Route::view('/events/{slug}/edit', 'admin.events-edit', ['access' => 'lead'])->name('events.edit');
 
         // Peserta per Event
-        Route::view('/events/{id}/runners', 'admin.runners')->whereNumber('id')->name('runners');
-        Route::view('/events/{id}/runners/{runnerId}', 'admin.runner-detail')->whereNumber(['id', 'runnerId'])->name('runners.show');
+        Route::view('/events/{slug}/runners', 'admin.runners')->name('runners');
+        Route::view('/events/{slug}/runners/{runnerId}', 'admin.runner-detail')->whereNumber('runnerId')->name('runners.show');
 
         // Payment Verify
         Route::view('/payments', 'admin.payments')->name('payments');
@@ -114,9 +114,10 @@ Route::prefix('superadmin')
         // Manajemen Admin & Organizer
         Route::view('/admins', 'superadmin.admins')->name('admins');
         Route::view('/admins/create', 'superadmin.admins-create')->name('admins.create');
-        Route::view('/admins/{id}/edit', 'superadmin.admins-edit')->whereNumber('id')->name('admins.edit');
+        Route::view('/admins/{id}/detail', 'superadmin.admins-edit')->whereUuid('id')->name('admins.detail');
         Route::view('/organizers', 'superadmin.organizers')->name('organizers');
-        Route::view('/organizers/{id}', 'superadmin.organizer-detail')->whereNumber('id')->name('organizers.show');
+        Route::view('/organizers/create', 'superadmin.organizers-create')->name('organizers.create');
+        Route::view('/organizers/{id}', 'superadmin.organizer-detail')->whereUuid('id')->name('organizers.show');
     });
 
 // API Docs
@@ -131,9 +132,12 @@ Route::get('/api-docs/{file}', function (string $file) {
         404
     );
 
-    return response()->file($filePath, [
+    $response = response()->file($filePath, [
         'Content-Type' => str_ends_with($filePath, '.json')
             ? 'application/json'
             : 'application/yaml',
     ]);
+    $response->headers->set('Cache-Control', 'no-cache, must-revalidate');
+
+    return $response;
 })->where('file', '.*');

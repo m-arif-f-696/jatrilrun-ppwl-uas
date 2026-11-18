@@ -4,7 +4,9 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Refund\CreateRefundRequest;
+use App\Http\Requests\Refund\IndexRefundRequest;
 use App\Http\Requests\Refund\ReviewRefundRequest;
+use App\Http\Resources\RefundRequestListResource;
 use App\Http\Resources\RefundRequestResource;
 use App\Services\Refund\RefundRequestService;
 use Illuminate\Http\JsonResponse;
@@ -14,14 +16,17 @@ class RefundRequestController extends Controller
 {
     public function __construct(private RefundRequestService $service) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(IndexRefundRequest $request): JsonResponse
     {
-        return RefundRequestResource::collection($this->service->list(
+        $filters = $request->validated();
+
+        return RefundRequestListResource::collection($this->service->list(
             $request->user(),
-            $request->only('status'),
-            (int) $request->input('per_page', 10)
+            $filters,
+            (int) ($filters['per_page'] ?? 10)
         ))->additional([
             'message' => 'List refund request berhasil diambil',
+            'counts' => $this->service->counts($request->user(), $filters),
         ])->response();
     }
 
@@ -50,7 +55,8 @@ class RefundRequestController extends Controller
             $request->user(),
             $request->validated('status'),
             $request->validated('rejection_reason'),
-            $request->validated('proof_path')
+            $request->validated('proof_path'),
+            $request->validated('refund_amount') !== null ? (float) $request->validated('refund_amount') : null
         )))->additional([
             'message' => 'Refund request berhasil direview',
         ])->response();

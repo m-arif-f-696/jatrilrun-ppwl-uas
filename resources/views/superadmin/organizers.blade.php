@@ -3,15 +3,8 @@
 @section('title', 'Organizer Management')
 
 @section('content')
-    {{-- DUMMY: ganti dengan data API penyelenggara saat endpoint siap. --}}
-    @php
-        $orgs = [
-            ['id' => 1, 'name' => 'Jatrilrun', 'email' => 'info@jatrilrun.com', 'phone' => '0812 **** ****', 'admins' => 3, 'events' => 4],
-            ['id' => 2, 'name' => 'Bali Trail Org', 'email' => 'contact@bto.id', 'phone' => '0813 **** ****', 'admins' => 2, 'events' => 2],
-        ];
-    @endphp
-
-    <div class="flex flex-col gap-8" x-data="{ q: '', orgs: @js($orgs), get filtered() { const k = this.q.trim().toLowerCase(); return this.orgs.filter(o => !k || o.name.toLowerCase().includes(k) || o.email.toLowerCase().includes(k)); } }">
+    <div class="flex flex-col gap-8" x-data="organizerList()" @page-change.window="load($event.detail)"
+        @input.debounce.500ms="applyFilters()">
         <p class="text-caption text-ink-soft">Superadmin / Organizer</p>
 
         <div class="flex flex-col gap-2">
@@ -19,32 +12,43 @@
             <p class="text-body text-ink-soft">Lihat penyelenggara, admin, dan event yang mereka kelola.</p>
         </div>
 
-        <x-ui.input label="Cari organizer" name="q" placeholder="Nama penyelenggara atau email" x-model="q" />
+        <div class="flex flex-col gap-6 md:flex-row md:items-end">
+            <div class="min-w-0 flex-1">
+                <x-ui.input label="Cari organizer" name="search" placeholder="Nama penyelenggara atau email" x-model="filters.search" />
+            </div>
+            <x-runner.button :href="url('/superadmin/organizers/create')" class="w-full md:w-70">Tambah organizer</x-runner.button>
+        </div>
 
-        <div class="overflow-x-auto rounded-control border border-line bg-surface">
+        <div class="w-full max-w-full overflow-x-auto rounded-2xl border border-line bg-surface shadow-xs transition-opacity duration-200"
+            :class="loading ? 'opacity-60' : 'opacity-100'">
             <div class="min-w-240">
-                <div class="grid grid-cols-[220px_264px_220px_100px_100px_1fr] bg-surface-subtle text-caption text-ink-soft">
-                    <p class="px-4 py-3.5">Penyelenggara</p>
-                    <p class="px-4 py-3.5 text-center">Email</p>
-                    <p class="px-4 py-3.5 text-center">Telepon</p>
-                    <p class="px-4 py-3.5 text-center">Admin</p>
-                    <p class="px-4 py-3.5 text-center">Event</p>
-                    <p class="px-4 py-3.5 text-center">Aksi</p>
+                <div class="grid h-12 grid-cols-[1.4fr_1.6fr_1.2fr_0.6fr_0.6fr_0.8fr] items-center px-6 text-center text-caption text-ink-soft">
+                    <span class="text-left">Penyelenggara</span>
+                    <span>Email</span>
+                    <span>Telepon</span>
+                    <span>Admin</span>
+                    <span>Event</span>
+                    <span>Aksi</span>
                 </div>
-                <template x-for="o in filtered" :key="o.id">
-                    <div class="grid min-h-18 grid-cols-[220px_264px_220px_100px_100px_1fr] items-center border-t border-line text-body-sm first:border-t-0">
-                        <p class="px-4 py-3" x-text="o.name"></p>
-                        <p class="px-4 py-3 text-center" x-text="o.email"></p>
-                        <p class="px-4 py-3 text-center" x-text="o.phone"></p>
-                        <p class="px-4 py-3 text-center" x-text="o.admins"></p>
-                        <p class="px-4 py-3 text-center" x-text="o.events"></p>
-                        <div class="flex justify-center px-4 py-3">
-                            <x-admin.row-link href="#" x-bind:href="'{{ url('/superadmin/organizers') }}/' + o.id">Detail</x-admin.row-link>
-                        </div>
+                <template x-for="o in organizers" :key="o.id">
+                    <div class="grid min-h-18 grid-cols-[1.4fr_1.6fr_1.2fr_0.6fr_0.6fr_0.8fr] items-center border-t border-line px-6 py-3 text-center text-body-sm hover:bg-surface-subtle/50">
+                        <span class="text-left font-medium text-ink" x-text="o.name"></span>
+                        <span class="text-ink" x-text="o.email || '—'"></span>
+                        <span class="text-ink" x-text="o.phone_number || '—'"></span>
+                        <span class="text-ink" x-text="o.admins_count ?? 0"></span>
+                        <span class="text-ink" x-text="o.events_count ?? 0"></span>
+                        <span class="flex justify-center">
+                            <a :href="'{{ url('/superadmin/organizers') }}/' + o.id"
+                                class="inline-flex h-9 items-center rounded-xl border border-line bg-surface px-4 text-caption font-medium text-ink transition-all duration-200 hover:bg-surface-subtle active:scale-95">Detail</a>
+                        </span>
                     </div>
                 </template>
-                <p x-show="!filtered.length" x-cloak class="px-4 py-6 text-center text-body-sm text-ink-soft">Organizer tidak ditemukan.</p>
+                <p x-cloak x-show="error" class="p-8 text-center text-body-sm text-error-text" x-text="error"></p>
+                <p x-cloak x-show="!loading && !error && !organizers.length" class="p-8 text-center text-body-sm text-ink-soft"
+                    x-text="filters.search ? 'Organizer tidak ditemukan.' : 'Belum ada organizer.'"></p>
             </div>
         </div>
+
+        <x-ui.pagination meta="meta" label="organizer" />
     </div>
 @endsection
