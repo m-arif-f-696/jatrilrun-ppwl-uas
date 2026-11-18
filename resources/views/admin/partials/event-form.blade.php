@@ -15,10 +15,16 @@
 
         <div class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">{{ $isEdit ? 'Edit Event' : 'Tambah event' }}</h1>
-            <p class="text-body text-ink-soft" @if ($isEdit) x-text="form.name" @endif>{{ $isEdit ? ($event['name'] ?? '') : 'Lengkapi informasi, kategori, rute, dan kebijakan sebelum membuat event.' }}</p>
+            <p class="text-body text-ink-soft" @if ($isEdit) x-text="form.name + permissionCaption" @endif>{{ $isEdit ? ($event['name'] ?? '') : 'Lengkapi informasi, kategori, rute, dan kebijakan sebelum membuat event.' }}</p>
         </div>
 
         <p x-cloak x-show="loading" class="text-body-sm text-ink-soft" role="status">Memuat data event…</p>
+
+        @if ($isEdit)
+            <p x-cloak x-show="!loading && permission === 'VIEW'" role="status" class="rounded-control bg-surface-subtle px-4 py-3 text-body-sm text-ink-soft">
+                Anda hanya memiliki akses <span class="font-semibold text-ink">View</span> pada event ini, jadi perubahan tidak dapat disimpan.
+            </p>
+        @endif
 
         {{-- Informasi umum --}}
         <section class="{{ $panel }}">
@@ -151,21 +157,21 @@
         <p x-cloak x-show="errors.form" x-text="errors.form" role="alert" class="rounded-control bg-error-bg px-4 py-3 text-body-sm text-error-text"></p>
 
         <div class="flex flex-wrap gap-4">
-            <x-runner.button type="submit" class="w-full sm:w-56" x-bind:disabled="isSubmitting">{{ $isEdit ? 'Simpan perubahan' : 'Buat event' }}</x-runner.button>
+            <x-runner.button type="submit" class="w-full sm:w-56" x-cloak x-show="canEdit" x-bind:disabled="isSubmitting">{{ $isEdit ? 'Simpan perubahan' : 'Buat event' }}</x-runner.button>
             <x-runner.button :href="$listUrl" variant="secondary" class="w-full sm:w-30">Batal</x-runner.button>
             @if ($isEdit && $canDelete)
                 {{-- Draft: bisa dihapus. Sudah publish: tidak bisa dihapus, hanya dibatalkan (lihat di bawah). --}}
-                <button type="button" aria-label="Hapus event" title="Hapus event" @click="confirmDelete = true" x-cloak x-show="form.status === 'draft'"
+                <button type="button" aria-label="Hapus event" title="Hapus event" @click="confirmDelete = true" x-cloak x-show="isLeader && form.status === 'draft'"
                     class="flex size-12 items-center justify-center rounded-control bg-error-bg text-error-text transition-colors duration-220 ease-out hover:bg-error-text hover:text-on-solid active:bg-error-text active:text-on-solid">
                     <x-runner.icon name="trash" class="size-6" />
                 </button>
-                <x-runner.button variant="danger" class="w-full sm:w-auto" x-cloak x-show="form.status === 'published'" @click="confirmCancel = true">Batalkan event</x-runner.button>
+                <x-runner.button variant="danger" class="w-full sm:w-auto" x-cloak x-show="isLeader && form.status === 'published'" @click="confirmCancel = true">Batalkan event</x-runner.button>
             @endif
         </div>
 
         @if ($isEdit && $canDelete)
             {{-- Event draft: tombol publish di bawah tombol simpan. --}}
-            <div x-cloak x-show="!loading && form.status === 'draft'" class="flex flex-col gap-2">
+            <div x-cloak x-show="!loading && isLeader && form.status === 'draft'" class="flex flex-col gap-2">
                 <x-runner.button class="w-full sm:w-56" x-bind:disabled="isChangingStatus" @click="publish()"><span x-text="isChangingStatus ? 'Memproses…' : 'Publish event'">Publish event</span></x-runner.button>
                 <p class="text-caption text-ink-soft">Event berstatus draft belum tampil ke pelari. Publish setelah data lengkap.</p>
             </div>
@@ -357,6 +363,15 @@
             loading: cfg.mode === 'edit',
             eventId: null,
             isEdit: cfg.mode === 'edit',
+            // Hak akses admin pada event ini (edit): LEADER | EDIT | VIEW | SUPERADMIN.
+            permission: '',
+            get canEdit() { return cfg.mode === 'create' || ['SUPERADMIN', 'LEADER', 'EDIT'].includes(this.permission); },
+            get isLeader() { return ['SUPERADMIN', 'LEADER'].includes(this.permission); },
+            get permissionCaption() {
+                const labels = { SUPERADMIN: 'Superadmin', LEADER: 'Leader', EDIT: 'Edit', VIEW: 'View' };
+
+                return this.permission ? ' - (' + (labels[this.permission] ?? this.permission) + ')' : '';
+            },
             isSaving: false,
             toast: { show: false, message: '', type: 'success' },
             toastTimer: null,
@@ -621,7 +636,10 @@
                     } else {
                         // Edit: hanya 1 request untuk data utama (informasi umum & kebijakan refund).
                         // Kategori, rute & checkpoint sudah tersimpan langsung saat aksinya dilakukan.
-                        const { categories, article, organizer_id, ...base } = window.buildEventPayload(this.form, this.categories, this.bannerPath);
+                        const { categories, article, ...payload } = window.buildEventPayload(this.form, this.categories, this.bannerPath);
+                        // PUT /api/events/{id} memakai nama field name, type, banner_image; organizer_id ikut agar organizer bisa diganti.
+                        const { name_event, event_type, banner_image_path, ...rest } = payload;
+                        const base = { ...rest, name: name_event, type: event_type, ...(banner_image_path ? { banner_image: banner_image_path } : {}) };
                         await window.axios.put('/api/events/' + this.eventId, base);
                     }
                     window.location.href = cfg.afterSave;
@@ -702,6 +720,7 @@
                     const e = data.data;
                     const day = (value) => (value ? String(value).slice(0, 10) : '');
                     this.eventId = e.id;
+                    this.permission = e.permission ?? '';
                     this.form = Object.assign({}, this.form, {
                         name: e.name ?? '', slug: e.slug ?? '', type: e.type ?? 'run', organizer_id: e.organizer_id ?? '',
                         start_date: day(e.start_date), end_date: day(e.end_date),

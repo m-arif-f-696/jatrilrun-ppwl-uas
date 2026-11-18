@@ -2,6 +2,7 @@
 
 use App\Enums\EventRole;
 use App\Http\Controllers\API\CategoryChangeController;
+use App\Http\Controllers\API\CheckInController;
 use App\Http\Controllers\API\Event\EventController;
 use App\Http\Middleware\EnsureEventAdminPermission;
 use Illuminate\Support\Facades\Route;
@@ -25,7 +26,7 @@ Route::middleware('auth:sanctum')->group(function () {
     $leaderPermission = EventRole::Leader->value;
 
     Route::middleware([EnsureEventAdminPermission::has(EventRole::Edit, EventRole::Leader)])->group(function () {
-        Route::put('/{id}', [EventController::class, 'update']); // update event (admin only with permision Edit)
+        Route::put('/{id}', [EventController::class, 'update']); // update event (admin event / superadmin, permission Edit)
     });
 
     Route::middleware([EnsureEventAdminPermission::has(EventRole::Leader)])->group(function () {
@@ -38,5 +39,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/{id}/admins', [EventController::class, 'addAdmin']); // add admins to event (super admin only)
     Route::delete('/{id}/admins/{admin_id}', [EventController::class, 'removeAdmin']); // remove admins from event (super admin only)
     Route::patch('/{id}/admins/{admin_id}', [EventController::class, 'updateAdmin']); // update admins in event (super admin only)
-    Route::post('/{id}/categories', [EventController::class, 'addCategory']); // add categories to event (event admin only)
+    Route::post('/{id}/categories', [EventController::class, 'addCategory'])
+        ->middleware(EnsureEventAdminPermission::has(EventRole::Edit, EventRole::Leader)); // add categories to event (event admin only)
+    Route::get('/{id}/check-ins', [CheckInController::class, 'index'])
+        ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader)); // daftar tiket & status check-in peserta (event admin)
 });

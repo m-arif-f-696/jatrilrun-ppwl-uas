@@ -14,6 +14,12 @@ class CreateRequest extends AdminRequest
     {
         $user = $this->user();
         $organizerId = $this->input('organizer_id');
+
+        // Superadmin boleh membuat event untuk organizer mana pun (organizer divalidasi oleh rules).
+        if ($user?->role === UserRole::SuperAdmin->value) {
+            return is_string($organizerId);
+        }
+
         $permissions = once(fn () => OrganizerAdmin::query()
             ->where('organizer_id', $organizerId)
             ->where('admin_id', $user?->id)
@@ -70,20 +76,20 @@ class CreateRequest extends AdminRequest
             'categories.*.mandatory_gears.*.name' => 'nullable|string|max:255',
             'categories.*.mandatory_gears.*.is_required' => 'nullable|boolean',
             'categories.*.route' => 'nullable|array',
-            'categories.*.route.*.distance_km' => 'nullable|decimal:8,2',
+            'categories.*.route.*.distance_km' => 'nullable|numeric|min:0|max:999999.99',
             'categories.*.route.*.elevation_gain_m' => 'nullable|integer',
             'categories.*.route.*.elevation_loss_m' => 'nullable|integer',
             'categories.*.route.*.highest_point_m' => 'nullable|integer',
             'categories.*.route.*.gpx_file' => 'nullable|string|max:255',
             'categories.*.route.*.checkpoints' => 'nullable|array',
             'categories.*.route.*.checkpoints.*.name' => 'nullable|string|max:255',
-            'categories.*.route.*.checkpoints.*.km_location' => 'nullable|decimal:8,2',
+            'categories.*.route.*.checkpoints.*.km_location' => 'nullable|numeric|min:0|max:999999.99',
             'categories.*.route.*.checkpoints.*.type' => 'nullable|string|in:Start,Checkpoint,Aid_Station,Finish',
-            'categories.*.route.*.checkpoints.*.cut_off_time' => 'nullable|string',
+            'categories.*.route.*.checkpoints.*.cut_off_time' => ['nullable', 'string', 'regex:/^\d{1,3}:[0-5]\d:[0-5]\d$/'],
             'categories.*.route.*.checkpoints.*.notes' => 'nullable|string',
             'categories.*.route.*.checkpoints.*.elevation_m' => 'nullable|integer',
-            'categories.*.route.*.checkpoints.*.lat' => 'nullable|decimal:10,8',
-            'categories.*.route.*.checkpoints.*.long' => 'nullable|decimal:11,8',
+            'categories.*.route.*.checkpoints.*.lat' => 'nullable|numeric|between:-90,90',
+            'categories.*.route.*.checkpoints.*.long' => 'nullable|numeric|between:-180,180',
         ];
     }
 }

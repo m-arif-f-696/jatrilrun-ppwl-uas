@@ -3,12 +3,19 @@
 namespace App\Http\Requests\Event;
 
 use App\Http\Requests\AdminRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateRequest extends AdminRequest
 {
     public function rules(): array
     {
+        // Admin hanya boleh memindahkan event ke organizer yang dia ikuti; superadmin ke organizer mana pun.
+        $organizerRule = $this->user()?->hasRole('superadmin')
+            ? Rule::exists('organizers', 'id')
+            : Rule::exists('organizer_admins', 'organizer_id')->where('admin_id', $this->user()?->id);
+
         return [
+            'organizer_id' => ['sometimes', 'uuid', $organizerRule],
             'name' => ['sometimes', 'string', 'max:255'],
             'type' => ['sometimes', 'string', 'in:trail_run,run,virtual_challenge'],
             'start_date' => ['sometimes', 'date'],

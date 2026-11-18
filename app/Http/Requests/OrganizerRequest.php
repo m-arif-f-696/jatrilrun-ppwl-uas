@@ -18,6 +18,11 @@ class OrganizerRequest extends ApiRequest
         if (! $user) {
             return false;
         }
+        // Superadmin mengelola semua event; admin harus berasal dari organizer.
+        if ($user->role === UserRole::SuperAdmin->value) {
+            return true;
+        }
+
         // Evaluasi Role dan Session
         $isAdmin = $user->role === UserRole::Admin->value; // Menggunakan Strict Comparison (===)
         $isOrganizerAdmin = (bool) $this->session()->get('is_organizer_admin', false);
@@ -29,7 +34,7 @@ class OrganizerRequest extends ApiRequest
     protected function failedAuthorization()
     {
         throw new HttpResponseException(response()->json([
-            'message' => 'Akses ini diperuntukan untuk Admin dari Organizer',
+            'message' => 'Akses ini diperuntukan untuk Admin dari Organizer atau Super Admin',
         ], 403));
     }
 }

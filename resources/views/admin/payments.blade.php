@@ -39,7 +39,7 @@
             <div class="w-full max-w-full overflow-x-auto rounded-2xl border border-line bg-surface shadow-xs transition-opacity duration-200"
                 :class="loading ? 'opacity-60' : 'opacity-100'">
                 <div class="min-w-200">
-                    <div class="grid h-12 grid-cols-[1.2fr_1.5fr_0.9fr_1.3fr_0.9fr_1.1fr_1.2fr_1fr] items-center bg-transparent px-6 text-center text-caption text-ink-soft">
+                    <div class="grid h-12 grid-cols-[1.2fr_1.5fr_0.9fr_1.3fr_0.9fr_1.1fr_1.2fr_1fr] items-center  px-6 text-center text-caption text-ink-soft bg-surface-subtle">
                         <span class="text-left">Peserta</span>
                         <span>Event</span>
                         <span>Kategori</span>

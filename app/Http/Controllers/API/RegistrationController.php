@@ -4,8 +4,11 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Registration\CheckInRequest;
+use App\Http\Requests\Registration\IndexRegistrationRequest;
+use App\Http\Requests\Registration\StoreRegistrationRequest;
 use App\Http\Requests\Registration\UpdateRegistrationRequest;
 use App\Http\Requests\RunnerRequest;
+use App\Http\Resources\RegistrationListResource;
 use App\Http\Resources\RegistrationResource;
 use App\Http\Resources\TicketResource;
 use App\Services\Registration\RegistrationService;
@@ -15,6 +18,39 @@ use Illuminate\Http\Request;
 class RegistrationController extends Controller
 {
     public function __construct(private RegistrationService $registrationService) {}
+
+    public function index(IndexRegistrationRequest $request): JsonResponse
+    {
+        $filters = $request->validated();
+        $eventId = $filters['event_id'] ?? null;
+
+        $registrations = $this->registrationService->getRegistrationList(
+            $request->user(),
+            $eventId,
+            (int) ($filters['page'] ?? 1),
+            (int) ($filters['per_page'] ?? 10),
+            $filters
+        );
+
+        return RegistrationListResource::collection($registrations)->additional([
+            'message' => 'List registrasi berhasil diambil',
+            'counts' => $this->registrationService->getRegistrationCounts($request->user(), $eventId, $filters),
+        ])->response();
+    }
+
+    public function store(StoreRegistrationRequest $request): JsonResponse
+    {
+        $registration = $this->registrationService->createRegistration(
+            $request->user(),
+            $request->validated('event_id'),
+            $request->validated('category_id')
+        );
+
+        // refresh: status awal (WAITING_PAYMENT) berasal dari default database.
+        return (new RegistrationResource($registration->refresh()))->additional([
+            'message' => 'Registrasi berhasil dibuat',
+        ])->response()->setStatusCode(201);
+    }
 
     public function show(Request $request, string $id): JsonResponse
     {

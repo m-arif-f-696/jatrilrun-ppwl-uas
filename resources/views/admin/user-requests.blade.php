@@ -46,7 +46,7 @@
             <div class="w-full max-w-full overflow-x-auto rounded-2xl border border-line bg-surface shadow-xs transition-opacity duration-200"
                 :class="loading ? 'opacity-60' : 'opacity-100'">
                 <div class="min-w-200">
-                    <div class="grid h-12 items-center px-6 text-center text-caption text-ink-soft" :style="{ gridTemplateColumns: gridTemplate }">
+                    <div class="grid h-12 items-center px-6 text-center text-caption text-ink-soft bg-surface-subtle" :style="{ gridTemplateColumns: gridTemplate }">
                         <template x-for="(column, i) in columns" :key="column">
                             <span :class="i === 0 ? 'text-left' : ''" x-text="column"></span>
                         </template>

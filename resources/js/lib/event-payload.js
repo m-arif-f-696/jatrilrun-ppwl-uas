@@ -98,60 +98,72 @@ const compact = (object) => Object.fromEntries(
     Object.entries(object).filter(([, value]) => value !== null && value !== undefined && value !== ''),
 );
 
-const buildRoute = (category) => compact({
-    distance_km: toNumber(category.distance),
-    elevation_gain_m: toNumber(category.gain),
-    elevation_loss_m: toNumber(category.loss),
-    highest_point_m: toNumber(category.peak),
-    gpx_file_path: category.gpx_path,
-    checkpoints: category.points
+// Bentuk route sesuai CreateRequest: categories.*.route adalah array berisi satu profil rute;
+// cut-off time ikut di tiap checkpoint (HH:MM:SS).
+const buildRoute = (category) => {
+    const route = compact({
+        distance_km: toNumber(category.distance),
+        elevation_gain_m: toInteger(category.gain),
+        elevation_loss_m: toInteger(category.loss),
+        highest_point_m: toInteger(category.peak),
+        // Path file temp hasil unggah; backend memindahkan ke folder permanen & menghitung statistik GPX.
+        gpx_file: category.gpx_path,
+    });
+
+    const checkpoints = category.points
         .filter((point) => point.name.trim() && toNumber(point.km) !== null)
         .map((point) => compact({
-            name_checkpoint: point.name.trim(),
+            name: point.name.trim(),
             km_location: toNumber(point.km),
             type: checkpointTypes[point.type] ?? 'Checkpoint',
-            elevation_m: toNumber(point.elevation),
+            cut_off_time: toDuration(point.cutoff),
+            elevation_m: toInteger(point.elevation),
             lat: toCoordinate(point.lat),
             long: toCoordinate(point.lon),
-        })),
-    cut_off_times: category.points
-        .filter((point) => toDuration(point.cutoff) !== null && toNumber(point.km) !== null)
-        .map((point) => ({
-            label: point.name.trim(),
-            duration_limit: toDuration(point.cutoff),
-            km_location: toNumber(point.km),
-        })),
-});
+        }));
 
+    if (checkpoints.length) {
+        route.checkpoints = checkpoints;
+    }
+
+    return Object.keys(route).length ? [route] : null;
+};
+
+// Body POST /api/events (lihat CreateRequest): event + artikel + kategori (+ perlengkapan & rute) dalam satu payload.
 export function buildEventPayload(form, categories, bannerPath) {
-    const refundPercentage = toNumber(form.refund_percent);
+    const article = compact({
+        title: form.name.trim(),
+        rules_regulation: (form.rules_regulation ?? '').trim(),
+        schedule_description: (form.schedule_description ?? '').trim(),
+        accommodation_info: (form.accommodation_info ?? '').trim(),
+    });
 
     return compact({
         organizer_id: form.organizer_id,
-        name_event: form.name.trim(),
-        event_type: form.type,
+        name: form.name.trim(),
+        type: form.type,
+        status: form.status,
         start_date: toDateTime(form.start_date),
         end_date: toDateTime(form.end_date || form.start_date),
         start_location: form.location.trim(),
         latitude: toCoordinate(form.latitude),
         longitude: toCoordinate(form.longitude),
         description: form.description.trim(),
-        banner_image_path: bannerPath,
+        banner_image: bannerPath,
         refund_terms: form.refund_deadline.trim(),
-        refund_percentage: refundPercentage,
+        refund_percentage: toNumber(form.refund_percent),
         registration_open_at: toDateTime(form.registration_start),
         registration_close_at: toDateTime(form.registration_end),
+        article: [article],
         categories: categories.map((category) => compact({
             category_type_id: category.category_type_id,
             price: toPrice(category.price) ?? 0,
-            quota: toPrice(category.quota) ?? 0,
+            max_participant: toPrice(category.quota) ?? 0,
             route: buildRoute(category),
             mandatory_gears: category.mandatory_gears.map((gear) => ({
-                gear_name: gear.gear_name,
+                name: gear.gear_name,
                 is_required: gear.is_required,
             })),
         })),
-        // Artikel belum punya form sendiri: judul = nama event.
-        article: { title: form.name.trim() },
     });
 }
