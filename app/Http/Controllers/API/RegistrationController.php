@@ -8,21 +8,33 @@ use App\Http\Requests\Registration\IndexRegistrationRequest;
 use App\Http\Requests\Registration\StoreRegistrationRequest;
 use App\Http\Requests\Registration\UpdateRegistrationRequest;
 use App\Http\Requests\RunnerRequest;
+use App\Http\Resources\Event\EventResource;
 use App\Http\Resources\RegistrationListResource;
 use App\Http\Resources\RegistrationResource;
 use App\Http\Resources\TicketResource;
+use App\Services\Event\EventService;
 use App\Services\Registration\RegistrationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class RegistrationController extends Controller
 {
-    public function __construct(private RegistrationService $registrationService) {}
+    public function __construct(
+        private RegistrationService $registrationService,
+        private EventService $eventService
+    ) {}
 
     public function index(IndexRegistrationRequest $request): JsonResponse
     {
         $filters = $request->validated();
         $eventId = $filters['event_id'] ?? null;
+        $event = null;
+
+        // Jika slug diberikan, event (beserta kategori) diambil di request yang sama.
+        if (! empty($filters['slug'])) {
+            $event = $this->eventService->getDetailEvent($filters['slug'], $request->user());
+            $eventId = $event->id;
+        }
 
         $registrations = $this->registrationService->getRegistrationList(
             $request->user(),
@@ -32,10 +44,17 @@ class RegistrationController extends Controller
             $filters
         );
 
-        return RegistrationListResource::collection($registrations)->additional([
+        $additional = [
             'message' => 'List registrasi berhasil diambil',
             'counts' => $this->registrationService->getRegistrationCounts($request->user(), $eventId, $filters),
-        ])->response();
+        ];
+
+        if ($event) {
+            $additional['event'] = new EventResource($event);
+        }
+        
+
+        return RegistrationListResource::collection($registrations)->additional($additional)->response();
     }
 
     public function store(StoreRegistrationRequest $request): JsonResponse

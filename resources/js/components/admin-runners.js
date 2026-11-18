@@ -39,7 +39,7 @@ const formatDate = (value) => {
         : new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
 };
 
-// Daftar peserta (registrasi) satu event: GET /api/registrations?event_id=; detail di sidebar: GET /api/registrations/{id}.
+// Daftar peserta (registrasi) satu event: GET /api/registrations?slug= (sekaligus mengembalikan event); detail di sidebar: GET /api/registrations/{id}.
 // Filter, pencarian, hitungan, dan paginasi dilakukan di server.
 export default (config = {}) => ({
     slug: config.slug,
@@ -77,30 +77,16 @@ export default (config = {}) => ({
         this.$watch('filters.category_id', () => this.applyFilters());
         this.$watch('filters.status', () => this.applyFilters());
 
-        await this.loadEvent();
-
-        if (this.event) {
-            await this.load();
-        }
+        await this.load();
     },
 
-    // ---- event -------------------------------------------------------------
-
-    async loadEvent() {
-        this.loading = true;
-
-        try {
-            const { data } = await api.get(`/api/events/${encodeURIComponent(this.slug)}`);
-
-            this.event = data.data;
-            this.categories = (this.event.categories ?? []).map((category) => ({
-                id: category.id,
-                name: category.category_type?.name ?? category.name ?? dash,
-            }));
-        } catch (error) {
-            this.error = error.response?.status === 404 ? 'Event tidak ditemukan.' : parseHttpError(error).message;
-            this.loading = false;
-        }
+    // Event + kategori ikut dikembalikan oleh GET /api/registrations?slug= (satu request).
+    setEvent(event) {
+        this.event = event;
+        this.categories = (event.categories ?? []).map((category) => ({
+            id: category.id,
+            name: category.category_type?.name ?? category.name ?? dash,
+        }));
     },
 
     get categoryOptions() {
@@ -134,8 +120,6 @@ export default (config = {}) => ({
     },
 
     async applyFilters() {
-        if (!this.event) return;
-
         this.page = 1;
         this.syncQuery();
         await this.load();
@@ -151,7 +135,7 @@ export default (config = {}) => ({
         this.loading = true;
         this.error = null;
 
-        const params = { event_id: this.event.id, page: this.page, per_page: PER_PAGE };
+        const params = { slug: this.slug, page: this.page, per_page: PER_PAGE };
 
         if (this.filters.search.trim()) params.search = this.filters.search.trim();
         if (this.filters.category_id) params.category_id = this.filters.category_id;
@@ -161,6 +145,8 @@ export default (config = {}) => ({
             const { data } = await api.get('/api/registrations', { params });
 
             if (currentRequestId !== this.requestId) return;
+
+            if (data.event) this.setEvent(data.event);
 
             this.items = data.data ?? [];
             this.meta = data.meta ?? null;
@@ -175,7 +161,9 @@ export default (config = {}) => ({
             }
         } catch (error) {
             if (currentRequestId === this.requestId) {
-                this.error = parseHttpError(error).message;
+                this.error = error.response?.status === 404 && !this.event
+                    ? 'Event tidak ditemukan.'
+                    : parseHttpError(error).message;
             }
         } finally {
             if (currentRequestId === this.requestId) {
@@ -185,14 +173,7 @@ export default (config = {}) => ({
     },
 
     async retry() {
-        if (!this.event) {
-            this.error = null;
-            await this.loadEvent();
-        }
-
-        if (this.event) {
-            await this.load();
-        }
+        await this.load();
     },
 
     get hasFilters() {

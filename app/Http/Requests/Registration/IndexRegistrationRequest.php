@@ -16,6 +16,8 @@ class IndexRegistrationRequest extends ApiRequest
         return [
             // Wajib untuk admin/superadmin (daftar peserta satu event); opsional untuk runner.
             'event_id' => ['nullable', 'uuid'],
+            // Alternatif event_id: event di-resolve dari slug dan ikut dikembalikan di response.
+            'slug' => ['nullable', 'string', 'max:255'],
             'category_id' => ['nullable', 'uuid'],
             'status' => ['nullable', 'string', 'in:'.implode(',', array_column(RegistrationStatus::cases(), 'value'))],
             // Nama peserta, email, atau nomor BIB.
