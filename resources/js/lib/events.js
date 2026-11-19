@@ -31,7 +31,10 @@ export function formatDateRange(start, end, { long = false } = {}) {
 // Event dari GET /api/events -> bentuk yang dipakai kartu event.
 export function mapEvent(event, fallbackImage) {
     const type = TYPES[event.type] ?? TYPES.trail_run;
-    const distances = (event.categories ?? []).map((c) => c.category_type?.name).filter(Boolean);
+    // id dipakai untuk tautan ke halaman kategori (/events/{slug}/{id}); name untuk label.
+    const categories = (event.categories ?? [])
+        .filter((c) => c.category_type?.name)
+        .map((c) => ({ id: c.id, name: c.category_type.name }));
 
     return {
         id: event.id,
@@ -42,11 +45,25 @@ export function mapEvent(event, fallbackImage) {
         tone: type.tone,
         typeLabel: type.label,
         category: type.category,
-        distances,
+        categories,
         image: event.banner_image || fallbackImage,
         href: `/events/${event.slug}`,
         text: event.name.toLowerCase(),
     };
+}
+
+// Status pendaftaran sebuah event: 'open' | 'soon' | 'closed'.
+// Dipakai halaman kategori untuk menentukan tombol "Daftar".
+export function registrationState(event) {
+    if (event.status === 'cancelled' || event.phase === 'completed' || event.phase === 'ongoing') return 'closed';
+
+    const now = new Date();
+    const open = event.registration_open_at ? new Date(event.registration_open_at) : null;
+    const close = event.registration_close_at ? new Date(event.registration_close_at) : null;
+
+    if (close && now > close) return 'closed';
+    if (!open || now < open) return 'soon';
+    return 'open';
 }
 
 export async function fetchEvents(params = {}) {
@@ -103,7 +120,7 @@ export function mapEventDetail(event, fallbackImage) {
                 distance,
                 price: formatRupiah(category.price),
                 info: category.quota ? `Kuota ${category.quota} peserta` : 'Informasi kategori sedang disiapkan',
-                href: `/events/${event.slug}/${distance.toLowerCase()}`,
+                href: `/events/${event.slug}/${category.id}`,
             };
         }),
     };
