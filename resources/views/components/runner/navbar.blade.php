@@ -24,9 +24,12 @@
         <div class="flex-1"></div>
 
         <div class="relative flex items-center gap-2" x-data="{ panel: null }" @click.outside="panel = null" @keydown.escape.window="panel = null">
-            <button type="button" class="{{ $iconBtn }}" aria-label="Notifikasi" aria-haspopup="dialog"
-                @click="panel = panel === 'notif' ? null : 'notif'" :aria-expanded="panel === 'notif'">
+            <button type="button" class="{{ $iconBtn }} relative" aria-label="Notifikasi" aria-haspopup="dialog"
+                x-init="$store.notifications.load()"
+                @click="panel = panel === 'notif' ? null : 'notif'; if (panel === 'notif') $store.notifications.load()"
+                :aria-expanded="panel === 'notif'">
                 <x-runner.icon name="bell" class="size-[22px]" />
+                <span x-cloak x-show="$store.notifications.unread > 0" class="absolute right-2.5 top-2.5 size-2.5 rounded-full bg-brand" aria-hidden="true"></span>
             </button>
             <a href="{{ route('runner.profile') }}" class="{{ $iconBtn }} hidden sm:flex" aria-label="Pengaturan"
                 @if (request()->is('runner/profile*')) aria-current="page" @endif>
@@ -41,9 +44,28 @@
                 <x-runner.icon name="caret-down" class="size-4" />
             </button>
 
-            {{-- Card notifikasi (Figma 2026:10063) --}}
-            <x-runner.action-card open="panel === 'notif'" close="panel = null" icon="bell" title="Belum ada notifikasi baru"
+            {{-- Card notifikasi. Kosong = Figma 2026:10063; daftar belum ada di Figma (pakai pola card yang sama). --}}
+            <x-runner.action-card open="panel === 'notif'" close="panel = null" icon="bell" title="Notifikasi"
                 description="Pembaruan registrasi, pembayaran, dan tiket akan tampil di sini.">
+                <p x-cloak x-show="$store.notifications.loading && !$store.notifications.items.length" class="text-body-sm text-ink-soft">Memuat notifikasi…</p>
+                <p x-cloak x-show="$store.notifications.error" role="alert" class="text-body-sm text-error-text" x-text="$store.notifications.error"></p>
+                <p x-cloak x-show="!$store.notifications.loading && !$store.notifications.error && !$store.notifications.items.length" class="text-body-sm text-ink-soft">Belum ada notifikasi baru.</p>
+
+                <ul x-cloak x-show="$store.notifications.items.length" class="flex max-h-80 w-full flex-col overflow-y-auto">
+                    <template x-for="n in $store.notifications.items" :key="n.id">
+                        <li class="border-t border-line first:border-t-0">
+                            <button type="button" class="flex w-full flex-col items-start gap-1 py-3 text-left" @click="$store.notifications.markRead(n)">
+                                <span class="flex w-full items-start gap-2">
+                                    <span class="flex-1 text-label font-medium" x-text="n.title"></span>
+                                    <span x-show="!n.read_at" class="mt-1.5 size-2 shrink-0 rounded-full bg-brand" aria-label="Belum dibaca"></span>
+                                </span>
+                                <span class="text-body-sm text-ink-soft" x-text="n.message"></span>
+                                <span class="text-caption text-ink-soft" x-text="$store.notifications.timeText(n.created_at)"></span>
+                            </button>
+                        </li>
+                    </template>
+                </ul>
+
                 <x-slot:actions>
                     <x-runner.button variant="secondary" class="w-full" @click="panel = null">Tutup</x-runner.button>
                 </x-slot:actions>

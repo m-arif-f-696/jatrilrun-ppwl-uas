@@ -3,7 +3,16 @@
 @section('title', 'QR Ticket')
 
 @section('content')
-    <div x-data="ticketsPage()">
+    @php
+        $urls = [
+            'myEvents' => route('runner.events'),
+            'tickets' => route('runner.tickets'),
+            'show' => route('runner.events.show', ['id' => '__ID__']),
+        ];
+    @endphp
+    <div x-data="runnerTickets(@js($urls))">
+        <p x-show="loading" class="text-body text-ink-soft">Memuat tiket…</p>
+
         <template x-if="registration">
             <div class="flex flex-col gap-8">
                 <p class="text-caption text-ink-soft">Runner / QR Ticket</p>
@@ -20,7 +29,7 @@
                         <select id="event-select" x-on:change="go($event.target.value)"
                             class="h-13 w-full appearance-none rounded-control border border-line bg-surface px-4 pr-12 text-body-sm text-ink transition-colors duration-150 ease-out hover:border-ink-soft">
                             <template x-for="v in verified" :key="v.id">
-                                <option :value="v.id" :selected="v.id === registration.id" x-text="v.event + ' · ' + v.category"></option>
+                                <option :value="v.id" :selected="v.id === registration.id" x-text="v.name + ' · ' + v.distance"></option>
                             </template>
                         </select>
                         <x-runner.icon name="caret-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2" />
@@ -31,19 +40,33 @@
                     {{-- Tiket --}}
                     <section class="flex flex-col items-center gap-6 rounded-panel border border-line bg-surface p-8 text-center">
                         <span class="inline-flex h-7 min-w-30 items-center justify-center rounded-full bg-success-bg px-2 text-caption text-on-solid">Verified</span>
-                        <h2 class="text-section font-bold" x-text="registration.event"></h2>
-                        <p class="text-body-sm text-ink-soft" x-text="registration.date + ' · ' + registration.location"></p>
+                        <h2 class="text-section font-bold" x-text="registration.name"></h2>
+                        <p class="text-body-sm text-ink-soft" x-text="subtitle"></p>
 
                         <div class="h-px w-full bg-line"></div>
 
-                        <div class="rounded-control border border-line bg-surface p-6">
-                            <x-runner.icon name="qr-code" class="size-50!" />
+                        {{-- QR asli: isi "registration_id:token", dibuat dari GET /api/registrations/{id}/ticket --}}
+                        <div class="rounded-control border border-line bg-white p-6">
+                            <div x-cloak x-show="qrSrc" class="relative" :style="{ width: qrSize + 'px', height: qrSize + 'px' }">
+                                <img :src="qrSrc" alt="QR ticket" :width="qrSize" :height="qrSize" class="block">
+                                {{-- Logo di tengah QR: 20% lebar QR (diatur di logoSize). Jangan di atas ±25% supaya tetap terbaca. --}}
+                                <span class="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md bg-white p-1"
+                                    :style="{ width: logoSize + 'px', height: logoSize + 'px' }">
+                                    <img src="{{ asset('images/logo/logo-dark.svg') }}" alt="" class="max-h-full max-w-full object-contain"
+                                        x-on:error="$el.parentElement.style.display = 'none'">
+                                </span>
+                            </div>
+                            <div x-show="!qrSrc" class="flex size-50 items-center justify-center text-center">
+                                <p class="text-caption text-ink-soft" x-text="error || 'Membuat QR…'"></p>
+                            </div>
                         </div>
-                        {{-- QR placeholder seperti di Figma; QR asli menunggu data dari backend. --}}
-                        <p class="text-caption text-ink-soft">QR contoh · pratinjau desain</p>
 
-                        <p class="text-heading font-bold" x-text="registration.bib"></p>
-                        <p class="text-body" x-text="registration.participant + ' · ' + registration.category"></p>
+                        <template x-if="ticket">
+                            <div class="flex flex-col items-center gap-6">
+                                <p class="text-heading font-bold" x-text="ticket.bib"></p>
+                                <p class="text-body" x-text="ticket.participant + ' · ' + ticket.category"></p>
+                            </div>
+                        </template>
 
                         <div class="h-px w-full bg-line"></div>
 
@@ -82,36 +105,3 @@
         </template>
     </div>
 @endsection
-
-@push('scripts')
-<script>
-    function ticketsPage() {
-        const urls = {
-            myEvents: @json(route('runner.events')),
-            tickets: @json(route('runner.tickets')),
-            show: @json(route('runner.events.show', ['id' => '__ID__'])),
-        };
-
-        return {
-            registration: null,
-            verified: [],
-
-            // Guard sisi frontend: hanya event Verified. ?event= tidak valid / belum Verified → My Events.
-            init() {
-                this.verified = window.RunnerData.verified();
-                const param = new URLSearchParams(window.location.search).get('event');
-                const r = param === null ? this.verified[0] : this.verified.find((v) => String(v.id) === param);
-                if (!r) return window.location.replace(urls.myEvents);
-                this.registration = r;
-            },
-
-            get detailUrl() {
-                return urls.show.replace('__ID__', this.registration.id);
-            },
-            go(id) {
-                window.location.href = urls.tickets + '?event=' + id;
-            },
-        };
-    }
-</script>
-@endpush
