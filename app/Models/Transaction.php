@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\TransactionDirection;
 use App\Enums\TransactionType;
@@ -41,6 +42,7 @@ class Transaction extends Model
         'transaction_type' => TransactionType::class,
         'direction' => TransactionDirection::class,
         'payment_status' => PaymentStatus::class,
+        'payment_method' => PaymentMethod::class,
     ];
 
     public function registration(): BelongsTo

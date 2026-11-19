@@ -157,7 +157,11 @@ class CategoryService
 
         $category = $this->getCategoryById($categoryId);
 
-        $routeProfiles = $category->routeProfiles()->with('checkpoints')->get();
+        $routeProfiles = $category->routeProfiles()
+            ->with(['checkpoints' => function ($query) {
+                $query->orderBy('km_location', 'asc');
+            }])
+            ->get();
 
         Log::info('CategoryService: Route in category retrieved successfully', [
             'categoryId' => $categoryId,

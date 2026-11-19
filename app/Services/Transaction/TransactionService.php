@@ -4,6 +4,7 @@ namespace App\Services\Transaction;
 
 use App\Enums\CategoryChangeType;
 use App\Enums\NotificationType;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
@@ -153,32 +154,95 @@ class TransactionService
         return $expiredCount;
     }
 
-    public function getTransactionList(User $user, int $page = 1, int $perPage = 10): LengthAwarePaginator
-    {
-        $query = Transaction::query()
-            ->with('registration')
+    /**
+     * @return array{
+     *     transactions: LengthAwarePaginator,
+     *     counts: array{pending: int, approved: int, rejected: int}
+     * }
+     */
+    public function getTransactionList(
+        User $user,
+        int $page = 1,
+        int $perPage = 10,
+        ?string $paymentStatus = null,
+        ?string $search = null,
+        ?string $paymentMethod = null
+    ): array {
+        $query = $this->visibleTransactionQuery($user, $search);
+
+        $counts = (clone $query)
+            ->select('payment_status', DB::raw('COUNT(*) as aggregate'))
+            ->groupBy('payment_status')
+            ->pluck('aggregate', 'payment_status');
+
+        $transactions = (clone $query)
+            ->with([
+                'registration:id,runner_id,event_id,category_id',
+                'registration.runner:id,name',
+                'registration.event:id,name',
+                'registration.category:id,category_type_id',
+                'registration.category.categoryType:id,name',
+            ])
             ->latest('created_at')
             ->latest('id');
 
+        if ($paymentStatus !== null) {
+            $transactions->where('payment_status', $paymentStatus);
+        }
+
+        if ($paymentMethod !== null) {
+            $transactions->where('payment_method', $paymentMethod);
+        }
+
+        return [
+            'transactions' => $transactions->paginate($perPage, ['*'], 'page', $page),
+            'counts' => [
+                'pending' => (int) ($counts[PaymentStatus::PENDING->value] ?? 0),
+                'approved' => (int) ($counts[PaymentStatus::APPROVED->value] ?? 0),
+                'rejected' => (int) ($counts[PaymentStatus::REJECTED->value] ?? 0),
+            ],
+        ];
+    }
+
+    private function visibleTransactionQuery(User $user, ?string $search = null): Builder
+    {
+        $query = Transaction::query();
+
         if ($user->hasRole('runner')) {
-            $query->whereHas('registration', fn ($registrationQuery) => $registrationQuery
+            $query->whereHas('registration', fn (Builder $registrationQuery) => $registrationQuery
                 ->where('runner_id', $user->id));
         } elseif ($user->hasRole('admin')) {
-            $query->whereHas('registration.event', fn ($eventQuery) => $eventQuery
-                ->whereHas('admins', fn ($adminQuery) => $adminQuery->where('admin_id', $user->id)));
+            $query->whereHas('registration.event', fn (Builder $eventQuery) => $eventQuery
+                ->whereHas('admins', fn (Builder $adminQuery) => $adminQuery->where('admin_id', $user->id)));
         } elseif (! $user->hasRole('superadmin')) {
             throw new HttpResponseException(response()->json([
                 'message' => 'Akses transaksi tidak diizinkan.',
             ], 403));
         }
 
-        return $query->paginate($perPage, ['*'], 'page', $page);
+        if ($search !== null && $search !== '') {
+            $query->where(function (Builder $searchQuery) use ($search): void {
+                $searchQuery
+                    ->whereHas('registration.runner', fn (Builder $runnerQuery) => $runnerQuery
+                        ->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('registration.event', fn (Builder $eventQuery) => $eventQuery
+                        ->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        return $query;
     }
 
     public function getTransaction(string $transactionId, User $user): Transaction
     {
         $transaction = Transaction::query()
-            ->with('registration.event')
+            ->with([
+                'registration:id,runner_id,event_id,category_id,bib_number,status',
+                'registration.runner:id,name',
+                'registration.event:id,name',
+                'registration.category:id,category_type_id',
+                'registration.category.categoryType:id,name',
+            ])
             ->find($transactionId);
 
         if (! $transaction) {

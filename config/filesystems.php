@@ -59,6 +59,10 @@ return [
             'throw' => false,
             'report' => false,
         ],
+        'enum-js' => [
+            'driver' => 'local',
+            'root' => resource_path('js/enums'),
+        ],
 
     ],
 

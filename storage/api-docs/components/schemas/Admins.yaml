@@ -1,0 +1,101 @@
+Admin:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    email:
+      type: string
+      format: email
+    avatar:
+      type: string
+      nullable: true
+    phone_number:
+      type: string
+      nullable: true
+    profile_status:
+      type: boolean
+    email_verified_at:
+      type: string
+      format: date-time
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+
+AdminCreateRequest:
+  type: object
+  required: [name, email, password]
+  properties:
+    name:
+      type: string
+      maxLength: 255
+    email:
+      type: string
+      format: email
+      maxLength: 255
+    password:
+      type: string
+      minLength: 8
+
+AdminUpdateRequest:
+  type: object
+  properties:
+    name:
+      type: string
+      maxLength: 255
+    email:
+      type: string
+      format: email
+      maxLength: 255
+    password:
+      type: string
+      minLength: 8
+      nullable: true
+      description: Kosongkan / jangan kirim bila tidak ingin mengganti password
+
+AdminDetail:
+  type: object
+  properties:
+    user:
+      $ref: "#/Admin"
+    events:
+      type: array
+      description: Event yang dikelola admin beserta permission-nya
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          name:
+            type: string
+          slug:
+            type: string
+          organizer_id:
+            type: string
+          status:
+            type: string
+          start_date:
+            type: string
+            format: date-time
+            nullable: true
+          permission:
+            type: string
+            enum: [LEADER, EDIT, VIEW]
+    organizers:
+      type: array
+      description: Organizer tempat admin terdaftar beserta posisinya
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          name:
+            type: string
+          logo:
+            type: string
+            nullable: true
+          position:
+            type: string

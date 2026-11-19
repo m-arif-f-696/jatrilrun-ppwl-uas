@@ -40,6 +40,8 @@ paths:
     $ref: "/api-docs/paths/events.yaml#/event"
   /events/{id}/publish:
     $ref: "/api-docs/paths/events.yaml#/event_publish"
+  /events/{id}/cancel:
+    $ref: "/api-docs/paths/events.yaml#/event_cancel"
   /events/schedule:
     $ref: "/api-docs/paths/events.yaml#/event_schedule"
   /events/{id}/result:
@@ -71,6 +73,16 @@ paths:
     $ref: "/api-docs/paths/profiles.yaml#/profiles"
   /profiles/{id}:
     $ref: "/api-docs/paths/profiles.yaml#/profile"
+
+  # Admins
+  /admin:
+    $ref: "/api-docs/paths/admins.yaml#/admins"
+  /admin/{id}:
+    $ref: "/api-docs/paths/admins.yaml#/admin"
+  /admin/{id}/available-events:
+    $ref: "/api-docs/paths/admins.yaml#/admin_available_events"
+  /admin/{id}/available-organizers:
+    $ref: "/api-docs/paths/admins.yaml#/admin_available_organizers"
 
   # Organizers
   /organizers:
@@ -122,6 +134,8 @@ paths:
     $ref: "/api-docs/paths/notifications.yaml#/notifications"
   /notifications/{id}/read:
     $ref: "/api-docs/paths/notifications.yaml#/notification_read"
+  /registration-logs:
+    $ref: "/api-docs/paths/registration_logs.yaml#/registration_logs"
 
 components:
   securitySchemes:
@@ -140,9 +154,15 @@ components:
       $ref: "/api-docs/components/schemas/Profiles.yaml#/Profile"
     Organizer:
       $ref: "/api-docs/components/schemas/Organizers.yaml#/Organizer"
+    Admin:
+      $ref: "/api-docs/components/schemas/Admins.yaml#/Admin"
+    AdminDetail:
+      $ref: "/api-docs/components/schemas/Admins.yaml#/AdminDetail"
     Transaction:
       $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
     RefundRequest:
       $ref: "/api-docs/components/schemas/RefundRequests.yaml#/RefundRequest"
     Notification:
       $ref: "/api-docs/components/schemas/Notifications.yaml#/Notification"
+    RegistrationLogItem:
+      $ref: "/api-docs/components/schemas/RegistrationLogs.yaml#/RegistrationLogItem"

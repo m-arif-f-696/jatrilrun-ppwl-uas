@@ -1,0 +1,6 @@
+export const WAITING_PAYMENT = "WAITING_PAYMENT"
+export const WAITING_CONFIRMATION = "WAITING_CONFIRMATION"
+export const VERIFIED = "VERIFIED"
+export const REJECTED = "REJECTED"
+export const EXPIRED = "EXPIRED"
+export const CANCELLED = "CANCELLED"

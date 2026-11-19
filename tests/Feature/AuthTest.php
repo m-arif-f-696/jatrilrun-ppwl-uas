@@ -50,6 +50,26 @@ class AuthTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_user_can_login_with_remember_me(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'remember@example.com',
+            'password' => bcrypt('password123'),
+            'remember_token' => null,
+        ]);
+
+        $response = $this->withHeaders(['Referer' => 'http://localhost:8000'])
+            ->postJson('/api/auth/signin', [
+                'email' => 'remember@example.com',
+                'password' => 'password123',
+                'remember' => true,
+            ]);
+
+        $response->assertStatus(200);
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh()->remember_token);
+    }
+
     public function test_user_can_access_session_with_stateful_auth(): void
     {
         $user = User::factory()->create();
@@ -100,12 +120,10 @@ class AuthTest extends TestCase
 
         Socialite::shouldReceive('driver->user')->andReturn($googleUser);
 
-        $response = $this->getJson('/api/auth/google/callback');
+        $response = $this->get('/api/auth/google/callback');
 
-        $response->assertStatus(200)
-            ->assertJson([
-                'message' => 'Google login successful',
-            ]);
+        $response->assertRedirect(route('runner'))
+            ->assertSessionHas('message', 'Google login successful');
 
         $this->assertDatabaseHas('users', [
             'email' => 'google@example.com',
@@ -134,9 +152,10 @@ class AuthTest extends TestCase
 
         Socialite::shouldReceive('driver->user')->andReturn($googleUser);
 
-        $response = $this->getJson('/api/auth/google/callback');
+        $response = $this->get('/api/auth/google/callback');
 
-        $response->assertStatus(200);
+        $response->assertRedirect(route('runner'))
+            ->assertSessionHas('message', 'Google login successful');
 
         $this->assertDatabaseHas('accounts', [
             'user_id' => $existingUser->id,

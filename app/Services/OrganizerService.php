@@ -28,7 +28,16 @@ class OrganizerService
         $query = Organizer::query();
 
         if (isset($filters['search'])) {
-            $query->where('name', 'like', "%{$filters['search']}%");
+            $query->where(function ($searchQuery) use ($filters) {
+                $searchQuery->where('name', 'like', "%{$filters['search']}%")
+                    ->orWhere('email', 'like', "%{$filters['search']}%");
+            });
+        }
+
+        if (isset($filters['adminId'])) {
+            $query->whereHas('admins', function ($adminQuery) use ($filters) {
+                $adminQuery->where('admin_id', $filters['adminId']);
+            });
         }
 
         $query->select(
@@ -42,13 +51,26 @@ class OrganizerService
             'created_at',
         );
 
-        return $query->latest()->paginate($perPage);
+        return $query->withCount(['admins', 'events'])->latest()->paginate($perPage);
     }
 
-    public function getDetailOrganizer(string $id): Organizer
+    /**
+     * Detail organizer. Data pengelolaan (admin & event) hanya dimuat bila $withManagement true
+     * (superadmin), karena endpoint ini publik dan memuat email admin.
+     */
+    public function getDetailOrganizer(string $id, bool $withManagement = false): Organizer
     {
         Log::info('OrganizerService: Fetching organizer details', ['id' => $id]);
-        $organizer = Organizer::where('id', $id)->first();
+        $organizer = Organizer::where('id', $id)
+            ->when($withManagement, fn ($query) => $query
+                ->withCount(['admins', 'events'])
+                ->with([
+                    'admins.user:id,name,email',
+                    'events' => fn ($events) => $events
+                        ->select('id', 'organizer_id', 'name', 'slug', 'start_date', 'end_date', 'start_location', 'status')
+                        ->orderBy('start_date'),
+                ]))
+            ->first();
         if (! $organizer) {
             Log::warning('OrganizerService: Organizer not found', ['id' => $id]);
             throw new HttpResponseException(response()->json([
@@ -80,7 +102,7 @@ class OrganizerService
         $organizer = $this->getDetailOrganizer($id);
         if ($photo) {
             if ($organizer->logo) {
-                Storage::delete($organizer->logo);
+                Storage::disk('public')->delete($organizer->logo);
                 Log::info('OrganizerService: Old logo deleted', ['userId' => $userId, 'id' => $id]);
             }
             $data['logo'] = $photo->store('organizer', 'public');
@@ -98,7 +120,7 @@ class OrganizerService
         Log::info('OrganizerService: Deleting organizer', ['userId' => $userId, 'id' => $id]);
         $organizer = $this->getDetailOrganizer($id);
         if ($organizer->logo) {
-            Storage::delete($organizer->logo);
+            Storage::disk('public')->delete($organizer->logo);
             Log::info('OrganizerService: Old logo deleted', ['userId' => $userId, 'id' => $id]);
         }
         $organizer->delete();

@@ -1,0 +1,3 @@
+export const REGISTRATION = "REGISTRATION"
+export const CATEGORY_CHANGE = "CATEGORY_CHANGE"
+export const REFUND = "REFUND"

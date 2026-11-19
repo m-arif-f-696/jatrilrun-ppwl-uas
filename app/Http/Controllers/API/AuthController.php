@@ -80,19 +80,17 @@ class AuthController extends Controller
         return Socialite::driver('google')->redirect();
     }
 
-    public function handleGoogleCallback(): JsonResponse
+    public function handleGoogleCallback()
     {
         try {
             $user = $this->authService->handleGoogleCallback();
 
-            return (new AuthResource($user))->additional([
-                'message' => 'Google login successful',
-            ])->response()->setStatusCode(200);
+            // return (new AuthResource($user))->additional([
+            //     'message' => 'Google login successful',
+            // ])->response()->setStatusCode(200);
+            return redirect()->route('runner')->with('message', 'Google login successful');
         } catch (Exception $e) {
-            return response()->json([
-                'message' => 'Google login failed',
-                'error' => $e->getMessage(),
-            ], 500);
+            return redirect()->route('login')->with('error', 'Google login failed: '.$e->getMessage());
         }
     }
 

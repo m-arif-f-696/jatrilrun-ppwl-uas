@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\ErrorHandlerMiddleware;
+use App\Http\Middleware\web\RedirectIfAuthenticated;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -28,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         $middleware->alias([
             'error.handler' => ErrorHandlerMiddleware::class,
+            'guest.redirect' => RedirectIfAuthenticated::class,
+            'role' => EnsureUserHasRole::class,
         ]);
 
         // Exclude route API dari verifikasi CSRF (memudahkan testing Postman)

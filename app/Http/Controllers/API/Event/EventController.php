@@ -93,7 +93,8 @@ class EventController extends Controller implements HasMiddleware
 
         $data = $request->validated();
         $events = $this->eventService->getListEventAdmin(
-            (string) $request->user()->id,
+            // Superadmin melihat semua event; admin hanya event yang dikelolanya.
+            $request->user()->hasRole('superadmin') ? null : (string) $request->user()->id,
             $data,
             (int) ($data['per_page'] ?? 10)
         );
@@ -117,7 +118,8 @@ class EventController extends Controller implements HasMiddleware
         $event = $this->eventService->createEvent(
             (string) $organizerId,
             (string) $request->user()->id,
-            $data
+            $data,
+            ! $request->user()->hasRole('superadmin')
         );
 
         return (new EventResource($event))->additional([
@@ -151,6 +153,20 @@ class EventController extends Controller implements HasMiddleware
 
         return (new EventResource($event))->additional([
             'message' => 'Event berhasil dipublish',
+        ])->response()->setStatusCode(200);
+    }
+
+    public function cancel(OrganizerRequest $request, string $id): JsonResponse
+    {
+        Log::info('EventController: Cancel event', [
+            'event_id' => $id,
+            'admin_id' => $request->user()->id,
+        ]);
+
+        $event = $this->eventService->cancelEvent($id, (string) $request->user()->id);
+
+        return (new EventResource($event))->additional([
+            'message' => 'Event berhasil dibatalkan',
         ])->response()->setStatusCode(200);
     }
 

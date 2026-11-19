@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d1985ce9ba1bcc18e5a49edd31c8fbb4",
+    "content-hash": "ba59d814d3ab7930ed452b650333917f",
     "packages": [
         {
             "name": "beste/clock",
@@ -3675,6 +3675,64 @@
                 }
             ],
             "time": "2026-11-04T12:45:07+00:00"
+        },
+        {
+            "name": "modstore/laravel-enum-js",
+            "version": "1.0.13",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/modstore/laravel-enum-js.git",
+                "reference": "03254fdd09b20ccca5cab50b853c4ed83c1c5c58"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/modstore/laravel-enum-js/zipball/03254fdd09b20ccca5cab50b853c4ed83c1c5c58",
+                "reference": "03254fdd09b20ccca5cab50b853c4ed83c1c5c58",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/support": ">=6.0",
+                "php": "^8.0|^8.1"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^4.0|^6.24|^7.6",
+                "phpunit/phpunit": "^8.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modstore\\LaravelEnumJs\\LaravelEnumJsServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modstore\\LaravelEnumJs\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Mark Whitney",
+                    "email": "mark@priceguard.com.au",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Package to generate javascript versions of your PHP enum files to be used in your js builds etc.",
+            "homepage": "https://github.com/modstore/laravel-enum-js",
+            "keywords": [
+                "laravel-enum-js",
+                "modstore"
+            ],
+            "support": {
+                "issues": "https://github.com/modstore/laravel-enum-js/issues",
+                "source": "https://github.com/modstore/laravel-enum-js/tree/1.0.13"
+            },
+            "time": "2026-09-11T05:14:02+00:00"
         },
         {
             "name": "monolog/monolog",

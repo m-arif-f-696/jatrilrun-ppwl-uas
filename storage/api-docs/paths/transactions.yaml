@@ -19,11 +19,21 @@ list_transactions:
         schema:
           type: string
           enum: [PENDING, APPROVED, REJECTED, EXPIRED]
+      - name: search
+        in: query
+        description: Cari berdasarkan nama runner atau nama event
+        schema:
+          type: string
       - name: page
         in: query
         schema:
           type: integer
           default: 1
+      - name: payment_method
+        in: query
+        schema:
+          type: string
+          enum: [QRIS, TRANSFER_BANK]
     responses:
       "200":
         description: Daftar transaksi
@@ -37,7 +47,16 @@ list_transactions:
                 data:
                   type: array
                   items:
-                    $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
+                    $ref: "/api-docs/components/schemas/Transactions.yaml#/TransactionListItem"
+                counts:
+                  type: object
+                  properties:
+                    pending:
+                      type: integer
+                    approved:
+                      type: integer
+                    rejected:
+                      type: integer
       "401":
         description: Unauthenticated
 
@@ -63,6 +82,7 @@ create_transaction:
               properties:
                 message:
                   type: string
+                  enum: [QRIS, TRANSFER_BANK]
                 data:
                   $ref: "/api-docs/components/schemas/Transactions.yaml#/Transaction"
       "401":

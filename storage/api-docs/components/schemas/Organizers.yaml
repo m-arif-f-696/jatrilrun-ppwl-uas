@@ -3,23 +3,72 @@ Organizer:
   properties:
     id:
       type: string
-    organizer_name:
+    name:
       type: string
-    logo_path:
+    logo:
       type: string
       nullable: true
     description:
       type: string
       nullable: true
-    contact_email:
+    email:
       type: string
       nullable: true
-    contact_phone:
+    phone_number:
       type: string
       nullable: true
     created_at:
       type: string
       format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    admins_count:
+      type: integer
+      description: Muncul di list organizer dan detail (superadmin)
+    events_count:
+      type: integer
+      description: Muncul di list organizer dan detail (superadmin)
+    admins:
+      type: array
+      description: Hanya di detail organizer jika diakses Super Admin
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            format: uuid
+          name:
+            type: string
+          email:
+            type: string
+          position:
+            type: string
+    events:
+      type: array
+      description: Hanya di detail organizer jika diakses Super Admin
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          name:
+            type: string
+          slug:
+            type: string
+          status:
+            type: string
+          start_date:
+            type: string
+            format: date-time
+            nullable: true
+          end_date:
+            type: string
+            format: date-time
+            nullable: true
+          start_location:
+            type: string
+            nullable: true
 
 OrganizerCreateRequest:
   type: object
