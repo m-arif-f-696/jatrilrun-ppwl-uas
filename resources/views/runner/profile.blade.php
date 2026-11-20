@@ -30,19 +30,25 @@
 
                             {{-- Gender: backend hanya menerima male / female --}}
                             <template x-if="f.key === 'gender'">
-                                <div class="relative">
-                                    <select :id="'pf-' + f.key" x-model="form.gender"
-                                        class="h-13 w-full cursor-pointer appearance-none rounded-control border border-line bg-surface pl-4 pr-10 text-body-sm text-ink transition-colors hover:border-line-strong focus:border-brand focus:outline-none">
-                                        <option value="" disabled>Pilih gender</option>
-                                        <option value="male">Laki-laki</option>
-                                        <option value="female">Perempuan</option>
-                                    </select>
-                                    <x-runner.icon name="caret-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2" />
-                                </div>
+                                <x-ui.select label="Gender" name="pf-gender" hideLabel placeholder="Pilih gender"
+                                    :syncQuery="false"
+                                    :options="['male' => 'Laki-laki', 'female' => 'Perempuan']"
+                                    x-model="form.gender" />
                             </template>
 
                                                         {{-- Kolom biasa: bisa diedit --}}
-                            <template x-if="f.key !== 'gender' && !f.readonly">
+                            {{-- Tanggal lahir: kalender yang sama dengan halaman lain (x-datepicker) --}}
+                            <template x-if="f.type === 'date'">
+                                <div class="relative">
+                                    <input id="pf-birth_date" name="birth_date" type="text" x-datepicker autocomplete="off"
+                                        placeholder="Pilih tanggal" data-max-date="{{ now()->format('Y-m-d') }}"
+                                        x-model="form.birth_date"
+                                        class="h-13 w-full cursor-pointer rounded-control border border-line bg-surface pl-4 pr-12 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none">
+                                    <x-ui.icon name="calendar-blank" class="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-ink-soft" />
+                                </div>
+                            </template>
+
+                            <template x-if="f.key !== 'gender' && f.type !== 'date' && !f.readonly">
                                 <input :id="'pf-' + f.key" :type="f.type || 'text'" x-model="form[f.key]"
                                     class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors hover:border-line-strong focus:border-brand focus:outline-none">
                             </template>
@@ -55,18 +61,10 @@
                         </div>
                     </template>
 
-                    <div class="flex flex-col gap-2">
-                        <label for="pf-blood" class="text-label font-medium">Golongan darah</label>
-                        <div class="relative">
-                            <select id="pf-blood" x-model="form.blood_type"
-                                class="h-13 w-full cursor-pointer appearance-none rounded-control border border-line bg-surface pl-4 pr-10 text-body-sm text-ink transition-colors hover:border-line-strong focus:border-brand focus:outline-none">
-                                <template x-for="b in ['A', 'B', 'AB', 'O']" :key="b">
-                                    <option :value="b" x-text="b"></option>
-                                </template>
-                            </select>
-                            <x-runner.icon name="caret-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2" />
-                        </div>
-                    </div>
+                    <x-ui.select label="Golongan darah" name="pf-blood" placeholder="Pilih golongan darah"
+                        :syncQuery="false"
+                        :options="['A' => 'A', 'B' => 'B', 'AB' => 'AB', 'O' => 'O']"
+                        x-model="form.blood_type" />
                 </div>
 
                 <div class="h-px bg-line"></div>
