@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Event;
 
-use App\Http\Requests\AdminRequest;
+use App\Http\Requests\AdminSuperAdminRequest;
 
-class CategoryTypeStoreRequest extends AdminRequest
+class CategoryTypeStoreRequest extends AdminSuperAdminRequest
 {
     public function rules(): array
     {

@@ -210,15 +210,22 @@
             @keydown.escape.window="closeModal()" @keydown.enter="if ($event.target.tagName === 'INPUT') $event.preventDefault()">
             <div class="fixed inset-0 bg-inverse/50" @click="closeModal()"></div>
 
-            {{-- Tambah kategori --}}
-            <div x-show="modal === 'category'" x-data="categoryTypeOptions()" class="relative my-auto flex w-full max-w-140 flex-col gap-6 rounded-panel border border-line bg-surface p-6 sm:p-8">
+            {{-- Tambah kategori (+ buat tipe kategori) --}}
+            <div class="contents" x-data="categoryTypeOptions()" @category-type-created.window="types.push($event.detail)">
+            <div x-show="modal === 'category'" class="relative my-auto flex w-full max-w-140 flex-col gap-6 rounded-panel border border-line bg-surface p-6 sm:p-8">
                 <x-runner.icon name="ticket" class="size-8" />
                 <div class="flex flex-col gap-2">
                     <h2 id="modal-title-category" class="text-title font-bold" x-text="editIndex === null ? 'Tambah kategori' : 'Edit kategori'">Tambah kategori</h2>
                     <p class="text-body-sm text-ink-soft">Tentukan nama, biaya, dan kuota kategori.</p>
                 </div>
                 <x-ui.select label="Nama kategori" name="modal_category_type" placeholder="Pilih kategori" x-model="draftCategory.category_type_id" :sync-query="false" options-from="selectOptions" error="modalErrors.name"
-                    x-on:change="pickCategoryType(findType($event.detail.value))" />
+                    x-on:change="pickCategoryType(findType($event.detail.value))">
+                    <x-slot:footer>
+                        <button type="button" class="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-left text-body-sm font-medium text-accent transition-colors hover:bg-surface-subtle" @click="open = false; openTypeModal()">
+                            <x-ui.icon name="plus" class="size-4" /> Buat tipe kategori
+                        </button>
+                    </x-slot:footer>
+                </x-ui.select>
                 <x-ui.input label="Harga (Rp)" name="modal_category_price" placeholder="750000" x-model="draftCategory.price" />
                 <x-ui.input label="Kuota" name="modal_category_quota" placeholder="200" x-model="draftCategory.quota" />
                 <div class="flex flex-col gap-2">
@@ -256,6 +263,22 @@
                     <x-runner.button class="w-full" @click="saveCategory()" x-bind:disabled="uploading || isSaving"><span x-text="isSaving ? 'Menyimpan…' : 'Simpan kategori'">Simpan kategori</span></x-runner.button>
                     <x-runner.button variant="ghost" class="w-full !justify-start" @click="closeModal()">Batal</x-runner.button>
                 </div>
+            </div>
+
+            {{-- Buat tipe kategori --}}
+            <div x-show="modal === 'categoryType'" class="relative my-auto flex w-full max-w-140 flex-col gap-6 rounded-panel border border-line bg-surface p-6 sm:p-8">
+                <x-runner.icon name="ticket" class="size-8" />
+                <div class="flex flex-col gap-2">
+                    <h2 id="modal-title-categoryType" class="text-title font-bold">Buat tipe kategori</h2>
+                    <p class="text-body-sm text-ink-soft">Tentukan nama dan jarak tipe kategori baru.</p>
+                </div>
+                <x-ui.input label="Nama tipe kategori" name="modal_type_name" placeholder="10K" x-model="draftType.name" error="typeErrors.name" />
+                <x-ui.input label="Jarak (km)" name="modal_type_distance" placeholder="10" x-model="draftType.distance_km" error="typeErrors.distance_km" />
+                <div class="flex flex-col gap-2">
+                    <x-runner.button class="w-full" @click="saveType()" x-bind:disabled="isSaving"><span x-text="isSaving ? 'Menyimpan…' : 'Simpan tipe kategori'">Simpan tipe kategori</span></x-runner.button>
+                    <x-runner.button variant="ghost" class="w-full !justify-start" @click="closeTypeModal()">Batal</x-runner.button>
+                </div>
+            </div>
             </div>
 
             {{-- Tambah checkpoint --}}
@@ -413,6 +436,40 @@
                 this.modal = name;
             },
             closeModal() { this.modal = null; this.editIndex = null; },
+            draftType: { name: '', distance_km: '' },
+            typeErrors: {},
+            // Buat tipe kategori dari dropdown kategori; draft kategori tetap tersimpan.
+            openTypeModal() {
+                this.draftType = { name: '', distance_km: '' };
+                this.typeErrors = {};
+                this.modal = 'categoryType';
+            },
+            closeTypeModal() { this.modal = 'category'; },
+            async saveType() {
+                const name = String(this.draftType.name).trim();
+                const distance = String(this.draftType.distance_km).trim();
+                this.typeErrors = {};
+                if (!name) this.typeErrors.name = 'Nama tipe kategori wajib diisi.';
+                if (distance === '' || !Number.isInteger(Number(distance)) || Number(distance) < 0) this.typeErrors.distance_km = 'Jarak harus berupa angka bulat (km).';
+                if (Object.keys(this.typeErrors).length) return;
+
+                this.isSaving = true;
+                try {
+                    const { data: response } = await window.axios.post('/api/categories-type', { name, distance_km: Number(distance) });
+                    const type = response.data;
+                    window.dispatchEvent(new CustomEvent('category-type-created', { detail: type }));
+                    this.draftCategory.category_type_id = type.id;
+                    this.pickCategoryType(type);
+                    this.notify('Tipe kategori berhasil dibuat');
+                    this.modal = 'category';
+                } catch (error) {
+                    const { errors, message } = window.parseHttpError(error);
+                    this.typeErrors = { name: errors?.name?.[0] ?? errors?.name, distance_km: errors?.distance_km?.[0] ?? errors?.distance_km };
+                    if (!this.typeErrors.name && !this.typeErrors.distance_km) this.notify(message || 'Gagal membuat tipe kategori.', 'error');
+                } finally {
+                    this.isSaving = false;
+                }
+            },
             addGear() {
                 const name = this.gearName.trim();
                 if (!name) { this.modalErrors = { ...this.modalErrors, gear: 'Nama perlengkapan wajib diisi.' }; return; }

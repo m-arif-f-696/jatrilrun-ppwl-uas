@@ -79,6 +79,7 @@ Route::prefix('admin')
         // Check-in
         Route::view('/check-in', 'admin.check-in')->name('check-in');
         Route::view('/check-in/log', 'admin.check-in-log')->name('check-in.log');
+        Route::view('/check-in/archive', 'admin.check-in-archive')->name('check-in.archive');
     });
 
 // Superadmin (memakai ulang view admin + 5 halaman khusus superadmin)
@@ -107,6 +108,7 @@ Route::prefix('superadmin')
         // Check-in
         Route::view('/check-in', 'admin.check-in')->name('check-in');
         Route::view('/check-in/log', 'admin.check-in-log')->name('check-in.log');
+        Route::view('/check-in/archive', 'admin.check-in-archive')->name('check-in.archive');
 
         // Manajemen Admin & Organizer
         Route::view('/admins', 'superadmin.admins')->name('admins');

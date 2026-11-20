@@ -1,9 +1,9 @@
-{{-- Tab Check-in. Prop: $active (live|log). "Arsip" belum ada halamannya. --}}
+{{-- Tab Check-in. Prop: $active (live|log|archive). --}}
 @php
     $tabs = [
         'live' => ['Live QR', url('/'.request()->segment(1).'/check-in')],
         'log' => ['Log hari ini', url('/'.request()->segment(1).'/check-in/log')],
-        'archive' => ['Arsip', '#'],
+        'archive' => ['Arsip', url('/'.request()->segment(1).'/check-in/archive')],
     ];
 @endphp
 <nav class="flex flex-wrap gap-2" aria-label="Check-in">

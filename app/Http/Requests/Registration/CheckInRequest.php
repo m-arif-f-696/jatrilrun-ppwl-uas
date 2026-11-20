@@ -2,14 +2,15 @@
 
 namespace App\Http\Requests\Registration;
 
-use App\Http\Requests\AdminRequest;
+use App\Http\Requests\AdminSuperAdminRequest;
 
-class CheckInRequest extends AdminRequest
+class CheckInRequest extends AdminSuperAdminRequest
 {
     public function rules(): array
     {
         return [
-            'token' => ['required', 'string', 'max:255'],
+            // Wajib untuk scan QR; dikosongkan saat check-in manual oleh petugas.
+            'token' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

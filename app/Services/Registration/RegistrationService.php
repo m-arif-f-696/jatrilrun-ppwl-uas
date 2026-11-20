@@ -327,7 +327,7 @@ class RegistrationService
         return $registration->fresh(['event', 'category']);
     }
 
-    public function checkIn(string $registrationId, User $admin, string $token): Registration
+    public function checkIn(string $registrationId, User $admin, ?string $token = null): Registration
     {
         $registration = Registration::query()
             ->with(['event', 'ticket'])
@@ -345,7 +345,7 @@ class RegistrationService
             ], 409));
         }
 
-        if (! $registration->ticket || ! hash_equals($registration->ticket->token, $token)) {
+        if (! $registration->ticket || ($token !== null && ! hash_equals($registration->ticket->token, $token))) {
             throw new HttpResponseException(response()->json([
                 'message' => 'Token tiket tidak valid.',
             ], 422));

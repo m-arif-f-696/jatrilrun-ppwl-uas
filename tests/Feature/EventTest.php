@@ -105,7 +105,7 @@ class EventTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->postJson('/api/events', ['organizer_id' => $organizer->id]);
+            ->postJson('/api/events', ['name' => 'test','organizer_id' => $organizer->id]);
 
         $response->assertCreated()
             ->assertJsonPath('message', 'Event berhasil dibuat')
@@ -116,7 +116,7 @@ class EventTest extends TestCase
         $this->assertDatabaseHas('events', [
             'id' => $eventId,
             'organizer_id' => $organizer->id,
-            'name' => null,
+            'name' => 'test',
             'type' => null,
             'status' => 'draft',
         ]);

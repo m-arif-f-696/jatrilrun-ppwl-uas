@@ -25,13 +25,17 @@ class CheckInListService
             ], 404));
         }
 
-        $query = $this->baseQuery($eventId, $filters['search'] ?? null);
+        $query = $this->baseQuery($eventId, $filters['search'] ?? null, $filters['registration_id'] ?? null);
+        $date = $filters['date'] ?? null;
 
         $counts = [
             'total' => (clone $query)->count(),
-            'checked_in' => (clone $query)->whereNotNull('tickets.checked_in')->count(),
+            'checked_in' => (clone $query)
+                ->whereNotNull('tickets.checked_in')
+                ->when($date, fn (Builder $builder) => $builder->whereDate('tickets.checked_in', $date))
+                ->count(),
         ];
-        $counts['pending'] = $counts['total'] - $counts['checked_in'];
+        $counts['pending'] = $counts['total'] - (clone $query)->whereNotNull('tickets.checked_in')->count();
 
         $tickets = (clone $query)
             ->with([
@@ -43,6 +47,7 @@ class CheckInListService
             ])
             ->when(($filters['status'] ?? null) === 'checked_in', fn (Builder $builder) => $builder->whereNotNull('tickets.checked_in'))
             ->when(($filters['status'] ?? null) === 'pending', fn (Builder $builder) => $builder->whereNull('tickets.checked_in'))
+            ->when($date, fn (Builder $builder) => $builder->whereDate('tickets.checked_in', $date))
             // Yang sudah check-in tampil lebih dulu (terbaru di atas), sisanya menyusul.
             ->orderByRaw('CASE WHEN tickets.checked_in IS NULL THEN 1 ELSE 0 END')
             ->orderByDesc('tickets.checked_in')
@@ -63,13 +68,14 @@ class CheckInListService
      *
      * @return Builder<Ticket>
      */
-    private function baseQuery(string $eventId, ?string $search): Builder
+    private function baseQuery(string $eventId, ?string $search, ?string $registrationIdPrefix = null): Builder
     {
         return Ticket::query()
-            ->whereHas('registration', function (Builder $registrationQuery) use ($eventId, $search): void {
+            ->whereHas('registration', function (Builder $registrationQuery) use ($eventId, $search, $registrationIdPrefix): void {
                 $registrationQuery
                     ->where('event_id', $eventId)
                     ->where('status', RegistrationStatus::VERIFIED->value)
+                    ->when($registrationIdPrefix, fn (Builder $idQuery) => $idQuery->where('id', 'like', strtolower($registrationIdPrefix).'%'))
                     ->when($search !== null && $search !== '', function (Builder $searchQuery) use ($search): void {
                         $searchQuery->where(function (Builder $nested) use ($search): void {
                             $nested->where('bib_number', 'like', "%{$search}%")

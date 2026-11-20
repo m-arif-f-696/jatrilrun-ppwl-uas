@@ -59,7 +59,7 @@ class CategoryTypeTest extends TestCase
             ]);
 
         $response->assertForbidden()
-            ->assertJsonPath('message', 'Akses ini diperuntukan untuk Admin');
+            ->assertJsonPath('message', 'Akses ini diperuntukan untuk Super Admin dan Admin');
     }
 
     public function test_admin_can_update_category_type(): void
