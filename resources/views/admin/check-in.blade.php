@@ -32,8 +32,8 @@
 
             <section class="flex flex-col gap-4 rounded-panel border border-line bg-surface p-6">
                 <h2 class="text-section font-bold">Cari peserta manual</h2>
-                <p class="text-body-sm text-ink-soft">Gunakan UUID registrasi (minimal 8 karakter) saat kamera atau QR tidak dapat digunakan.</p>
-                <x-ui.input label="UUID registrasi" name="registration_id" placeholder="3f2b9c1e" x-model="manualId" @keydown.enter.prevent="find()" autocomplete="off" />
+                <p class="text-body-sm text-ink-soft">Gunakan nomor BIB (pada event yang dipilih) saat kamera atau QR tidak dapat digunakan.</p>
+                <x-ui.input label="Nomor BIB" name="bib" placeholder="JR-105" x-model="manualId" @keydown.enter.prevent="find()" autocomplete="off" />
                 <x-runner.button variant="secondary" class="w-full" @click="find()" x-bind:disabled="searching">
                     <span x-text="searching ? 'Mencari…' : 'Cari peserta'">Cari peserta</span>
                 </x-runner.button>

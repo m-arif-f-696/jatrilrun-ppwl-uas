@@ -11,7 +11,7 @@ import {
     todayDate,
 } from '../lib/checkin';
 
-const MIN_MANUAL_LENGTH = 8;
+
 
 // Halaman check-in live: scan QR ("registration_id:token") + cari manual lewat awalan UUID registrasi.
 export default () => ({
@@ -178,9 +178,9 @@ export default () => ({
         }
     },
 
-    // ---- Cari manual ----
+    // ---- Cari manual (nomor BIB, unik per event) ----
     async find() {
-        const prefix = this.manualId.trim().toLowerCase();
+        const bib = this.manualId.trim();
         this.manualMessage = '';
 
         if (!this.eventId) {
@@ -188,26 +188,24 @@ export default () => ({
 
             return;
         }
-        if (prefix.length < MIN_MANUAL_LENGTH) {
-            this.manualMessage = `Masukkan minimal ${MIN_MANUAL_LENGTH} karakter UUID registrasi.`;
-
-            return;
-        }
-        if (!/^[0-9a-f-]+$/.test(prefix)) {
-            this.manualMessage = 'UUID hanya berisi huruf a-f, angka, dan tanda hubung.';
+        if (!bib) {
+            this.manualMessage = 'Masukkan nomor BIB terlebih dahulu.';
 
             return;
         }
 
         this.searching = true;
         try {
-            const response = await fetchCheckIns(this.eventId, { registration_id: prefix, per_page: 5 });
-            const rows = response.data ?? [];
+            const response = await fetchCheckIns(this.eventId, { search: bib, per_page: 10 });
+            const matches = response.data ?? [];
+            // Pencarian bersifat "mengandung" (BIB 10 cocok dengan 105): utamakan BIB yang persis sama.
+            const exact = matches.filter((row) => String(row.bib_number ?? '').toLowerCase() === bib.toLowerCase());
+            const rows = exact.length ? exact : matches;
 
             if (rows.length === 0) {
-                this.manualMessage = 'Peserta tidak ditemukan pada event ini.';
+                this.manualMessage = `Peserta dengan BIB ${bib} tidak ditemukan pada event ini.`;
             } else if (rows.length > 1) {
-                this.manualMessage = `Ditemukan ${response.meta?.total ?? rows.length} peserta dengan awalan tersebut. Tulis lebih banyak karakter UUID agar unik.`;
+                this.manualMessage = `Ditemukan ${response.meta?.total ?? rows.length} peserta yang cocok. Tulis nomor BIB lengkap agar unik.`;
             } else if (rows[0].status === 'checked_in') {
                 this.manualMessage = `${rows[0].runner_name} · BIB ${rows[0].bib_number} sudah check-in pukul ${formatTime(rows[0].checked_in)}.`;
             } else {
