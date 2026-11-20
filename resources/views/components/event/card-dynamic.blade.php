@@ -1,7 +1,8 @@
 {{-- Kartu event untuk data dari API (render lewat Alpine).
      Struktur dan tampilannya identik dengan x-event.card.
-     `items` = nama variabel/ekspresi Alpine berisi daftar event (default: 'filtered'). --}}
-@props(['items' => 'filtered'])
+     `items` = nama variabel/ekspresi Alpine berisi daftar event (default: 'filtered').
+     `cta` = teks tombol (default: 'Lihat event'). --}}
+@props(['items' => 'filtered', 'cta' => 'Lihat event'])
 
 <template x-for="event in {{ $items }}" :key="event.id">
     <article class="group/card flex flex-col overflow-hidden rounded-control border border-line bg-surface transition-colors duration-220 ease-out hover:border-brand active:border-brand-pressed">
@@ -28,17 +29,17 @@
                     x-text="event.typeLabel"></span>
 
                 <div class="flex gap-3">
-                    <template x-for="distance in event.distances" :key="distance">
-                        <a x-bind:href="event.href + '/' + distance.toLowerCase()"
+                    <template x-for="c in event.categories" :key="c.id">
+                        <a x-bind:href="event.href + '/' + c.id"
                             class="flex h-7 w-12 items-center justify-center rounded-full p-1 text-label font-medium text-accent transition-colors hover:bg-surface-subtle active:bg-brand-soft"
-                            x-text="distance"></a>
+                            x-text="c.name"></a>
                     </template>
                 </div>
             </div>
 
             <div class="pt-4">
-                <x-ui.button variant="inverse" size="cta" href="#" x-bind:href="event.href" class="w-full" x-bind:aria-label="'Lihat event ' + event.title">
-                    Lihat event
+                <x-ui.button variant="inverse" size="cta" href="#" x-bind:href="event.href" class="w-full" x-bind:aria-label="'{{ $cta }} ' + event.title">
+                    {{ $cta }}
                     <span class="flex size-6 items-center justify-center">
                         <x-ui.icon name="arrow-right" class="size-5 transition-transform duration-220 ease-out group-hover/card:translate-x-1 motion-reduce:transform-none" />
                     </span>

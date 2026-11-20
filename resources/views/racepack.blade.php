@@ -44,8 +44,7 @@
                         </dl>
                     </div>
 
-                    {{-- TODO: arahkan ke halaman QR ticket (belum ada desainnya di slicing ini) --}}
-                    <x-ui.button size="cta" class="w-full md:w-60" href="#">Buka QR ticket</x-ui.button>
+                    <x-ui.button size="cta" class="w-full md:w-60" :href="url('/runner/tickets')">Buka QR ticket</x-ui.button>
                 </li>
             @endforeach
         </ul>

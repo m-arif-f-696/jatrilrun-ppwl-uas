@@ -27,7 +27,7 @@
 
             <div class="flex flex-wrap gap-3">
                 <x-ui.button size="lg" icon="arrow-right" :href="url('/events')" class="min-w-54">Jelajahi event</x-ui.button>
-                <x-ui.button variant="secondary" size="lg" :href="url('/events')" class="min-w-46">Lihat jadwal</x-ui.button>
+                <x-ui.button variant="secondary" size="lg" :href="url('/schedule')" class="min-w-46">Lihat jadwal</x-ui.button>
             </div>
         </div>
     </div>

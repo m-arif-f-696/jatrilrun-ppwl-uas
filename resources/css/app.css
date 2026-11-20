@@ -114,4 +114,10 @@
     [x-cloak] {
         display: none !important;
     }
+
+    /* Edge menambah ikon mata bawaan; sembunyikan karena sudah ada tombol sendiri */
+    input[type='password']::-ms-reveal,
+    input[type='password']::-ms-clear {
+        display: none;
+    }
 }
