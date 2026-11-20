@@ -45,6 +45,7 @@ import runnerRefund from './components/runner-refund';
 import runnerOverview from './components/runner-overview';
 import runnerEventDetail from './components/runner-event-detail';
 import runnerTickets from './components/runner-tickets';
+import { initNotificationStore } from './stores/notification-store';
 
 
 
@@ -108,5 +109,6 @@ Alpine.store('socialNotice', {
 });
 
 initUserStore(Alpine);
+initNotificationStore(Alpine);
 
 Alpine.start();

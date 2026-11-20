@@ -46,18 +46,10 @@
 
             <div x-cloak x-show="events.length" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
                 <section class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6">
-                    <div class="flex flex-col gap-2">
-                        <label for="rf-event" class="text-label font-medium">Event</label>
-                        <div class="relative">
-                            <select id="rf-event" x-model="regId" x-on:change="onEventChange()"
-                                class="h-13 w-full cursor-pointer appearance-none rounded-control border border-line bg-surface pl-4 pr-10 text-body-sm text-ink transition-colors hover:border-line-strong focus:border-brand focus:outline-none">
-                                <template x-for="r in events" :key="r.id">
-                                    <option :value="r.id" x-text="r.name + ' · ' + r.distance"></option>
-                                </template>
-                            </select>
-                            <x-runner.icon name="caret-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2" />
-                        </div>
-                    </div>
+                    <x-ui.select label="Event" name="rf-event" placeholder="Pilih event"
+                        :syncQuery="false"
+                        optionsFrom="events.map(r => ({ value: r.id, label: r.name + ' · ' + r.distance }))"
+                        x-model="regId" x-on:change="onEventChange()" />
 
                     {{-- Tujuan pengembalian dana: wajib di backend (provider dan no_rekening). Belum ada di Figma. --}}
                     <div class="grid gap-6 md:grid-cols-2">

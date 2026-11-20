@@ -6,6 +6,7 @@ export default (urls) => ({
     urls,
     verified: [], // registrasi Verified milik runner
     registration: null, // yang sedang ditampilkan
+    selectedId: '', // id registrasi yang dipilih di dropdown
     ticket: null,
     qrSrc: '',
     qrSize: 200, // ukuran tampil (CSS px), dihitung dari jumlah modul QR
@@ -22,6 +23,7 @@ export default (urls) => ({
             if (!pick) return window.location.replace(this.urls.myEvents);
 
             this.registration = pick;
+            this.selectedId = pick.id;
             await this.loadTicket();
         } catch (e) {
             if (e.response?.status === 401) return window.location.replace('/login');
@@ -61,7 +63,7 @@ export default (urls) => ({
         }
     },
 
-    get logoSize() { return Math.round(this.qrSize * 0.2); }, // jaga ≤ 25% lebar QR agar tetap terbaca
+    get logoSize() { return Math.round(this.qrSize * 0.26); },  // ±26% lebar QR (lingkaran menutup ±5% area): aman untuk level Q, jangan di atas ±30%
 
     get subtitle() {
         const r = this.registration;
@@ -70,6 +72,7 @@ export default (urls) => ({
     get detailUrl() { return this.urls.show.replace('__ID__', encodeURIComponent(this.registration.id)); },
 
     go(id) {
+        if (String(id) === String(this.registration.id)) return; // event yang sama: tidak perlu muat ulang
         window.location.href = `${this.urls.tickets}?event=${encodeURIComponent(id)}`;
     },
 });

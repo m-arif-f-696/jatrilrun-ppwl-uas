@@ -23,18 +23,10 @@
                 </div>
 
                 {{-- Pilih event (hanya event Verified) --}}
-                <div class="flex flex-col gap-2">
-                    <label for="event-select" class="text-label font-medium">Pilih event</label>
-                    <div class="relative">
-                        <select id="event-select" x-on:change="go($event.target.value)"
-                            class="h-13 w-full appearance-none rounded-control border border-line bg-surface px-4 pr-12 text-body-sm text-ink transition-colors duration-150 ease-out hover:border-ink-soft">
-                            <template x-for="v in verified" :key="v.id">
-                                <option :value="v.id" :selected="v.id === registration.id" x-text="v.name + ' · ' + v.distance"></option>
-                            </template>
-                        </select>
-                        <x-runner.icon name="caret-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2" />
-                    </div>
-                </div>
+                <x-ui.select label="Pilih event" name="event-select" placeholder="Pilih event"
+                    :syncQuery="false"
+                    optionsFrom="verified.map(v => ({ value: v.id, label: v.name + ' · ' + v.distance }))"
+                    x-model="selectedId" x-on:change="go($event.detail.value)" />
 
                 <div class="grid items-start gap-10 lg:grid-cols-[520px_minmax(0,1fr)]">
                     {{-- Tiket --}}
@@ -49,10 +41,10 @@
                         <div class="rounded-control border border-line bg-white p-6">
                             <div x-cloak x-show="qrSrc" class="relative" :style="{ width: qrSize + 'px', height: qrSize + 'px' }">
                                 <img :src="qrSrc" alt="QR ticket" :width="qrSize" :height="qrSize" class="block">
-                                {{-- Logo di tengah QR: 20% lebar QR (diatur di logoSize). Jangan di atas ±25% supaya tetap terbaca. --}}
-                                <span class="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md bg-white p-1"
+                                {{-- Logo di tengah QR: lingkaran favicon. Lebarnya 20% lebar QR (diatur di logoSize); jangan di atas ±25% supaya tetap terbaca. --}}
+                                <span class="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white p-[3px]"
                                     :style="{ width: logoSize + 'px', height: logoSize + 'px' }">
-                                    <img src="{{ asset('images/logo/logo-dark.svg') }}" alt="" class="max-h-full max-w-full object-contain"
+                                    <img src="{{ asset('android-chrome-192x192.png') }}" alt="" class="size-full rounded-full object-cover"
                                         x-on:error="$el.parentElement.style.display = 'none'">
                                 </span>
                             </div>

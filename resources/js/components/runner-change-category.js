@@ -52,8 +52,13 @@ export default () => ({
 
     get reg() { return this.events.find((r) => String(r.id) === String(this.regId)) ?? null; },
     get current() { return this.cats.find((c) => c.id === this.reg?.categoryId) ?? null; },
-    get options() { return this.cats.filter((c) => c.id !== this.reg?.categoryId); },
-    get chosen() { return this.options.find((c) => c.id === this.target) ?? null; },
+    get categoryOptions() { return this.cats.filter((c) => c.id !== this.reg?.categoryId); },
+    // PENTING: jangan menamai data halaman ini `options`, `selected`, `open`, atau `select`.
+    // Komponen x-ui.select memakai nama-nama itu untuk data internalnya; nama yang sama membuat
+    // dropdown membaca data milik komponen (kosong) sehingga tampak nonaktif.
+    // Daftar kategori halaman ini bernama `categoryOptions`; `targetItems` adalah versi untuk dropdown.
+    get targetItems() { return this.categoryOptions.map((o) => ({ value: o.id, label: this.optionLabel(o) })); },
+    get chosen() { return this.categoryOptions.find((c) => c.id === this.target) ?? null; },
 
     // Upgrade = jarak lebih jauh (sama seperti perbandingan di backend); jika jarak tidak ada, memakai harga.
     isUpgrade(option) {
