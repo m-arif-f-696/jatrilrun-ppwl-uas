@@ -3,7 +3,22 @@
 @section('title', 'Pembayaran')
 
 @section('content')
-    <div x-data="paymentPage(@js(request()->route('id')))">
+    @php
+        $urls = [
+            'myEvents' => route('runner.events'),
+            'show' => route('runner.events.show', ['id' => '__ID__']),
+            'waiting' => route('runner.events.waiting', ['id' => '__ID__']),
+        ];
+    @endphp
+    <div x-data="runnerPayment(@js(request()->route('id')), @js($urls))">
+        <p x-show="loading" class="text-body text-ink-soft">Memuat pembayaran…</p>
+
+        {{-- Gagal memuat / transaksi tidak bisa dibayar (ditolak, kedaluwarsa, dibatalkan) --}}
+        <div x-cloak x-show="!loading && !registration && error" class="flex flex-col items-start gap-6">
+            <p role="alert" class="text-body text-error-text" x-text="error"></p>
+            <x-runner.button :href="route('runner.events')" variant="secondary">Kembali ke My Events</x-runner.button>
+        </div>
+
         <template x-if="registration">
             <div class="flex flex-col gap-8">
                 <p class="text-caption text-ink-soft">Runner / My Events</p>
@@ -66,7 +81,7 @@
 
                         <div x-show="method === 'qris'" class="h-px bg-line"></div>
 
-                        {{-- Upload bukti (simulasi frontend, belum ada endpoint) --}}
+                        {{-- Upload bukti: POST /api/media/upload, lalu POST /api/transactions/{id}/pay --}}
                         <h3 x-show="method === 'qris'" class="text-title font-bold">Bukti pembayaran</h3>
 
                         <input type="file" accept="image/jpeg,image/png" class="sr-only" tabindex="-1" x-ref="file"
@@ -86,9 +101,11 @@
                                 x-text="file ? formatSize(file.size) + ' · klik untuk mengganti' : 'JPG atau PNG · Maksimal 5 MB'">JPG atau PNG · Maksimal 5 MB</span>
                         </button>
 
-                        <p x-show="error" x-cloak role="alert" class="text-body-sm text-[var(--color-error-text,#b52424)]" x-text="error"></p>
+                        <p x-show="error" x-cloak role="alert" class="text-body-sm text-error-text" x-text="error"></p>
 
-                        <x-runner.button x-on:click="submit()" class="w-full">Kirim bukti pembayaran</x-runner.button>
+                        <x-runner.button x-on:click="submit()" x-bind:disabled="submitting" class="w-full disabled:cursor-not-allowed disabled:opacity-60">
+                            <span x-text="submitting ? 'Mengirim…' : 'Kirim bukti pembayaran'">Kirim bukti pembayaran</span>
+                        </x-runner.button>
                     </section>
 
                     {{-- Ringkasan --}}
@@ -125,81 +142,3 @@
         </template>
     </div>
 @endsection
-
-@push('scripts')
-<script>
-    function paymentPage(id) {
-        const urls = {
-            myEvents: @json(route('runner.events')),
-            show: @json(route('runner.events.show', ['id' => '__ID__'])),
-            waiting: @json(route('runner.events.waiting', ['id' => '__ID__'])),
-        };
-
-        return {
-            id,
-            urls,
-            registration: null,
-            method: 'qris',
-            file: null,
-            error: '',
-            dragging: false,
-            // ?resume=1 dari My Events/Overview → judul "Lanjutkan registrasi" (Figma 90:6784).
-            resume: new URLSearchParams(window.location.search).get('resume') === '1',
-
-            // Guard sisi frontend: id tidak ada → My Events; sudah Verified → Detail Registrasi.
-            init() {
-                const r = window.RunnerData.find(this.id);
-                if (!r) return window.location.replace(urls.myEvents);
-                if (r.status === 'verified') return window.location.replace(urls.show.replace('__ID__', r.id));
-                if (window.RunnerData.isWaiting(r.id)) return window.location.replace(urls.waiting.replace('__ID__', r.id));
-                this.registration = r;
-            },
-
-            get totalText() {
-                return window.RunnerData.total(this.registration);
-            },
-            get title() {
-                if (this.method === 'bank') return 'Pembayaran via transfer';
-                return this.resume ? 'Lanjutkan registrasi' : 'Pembayaran registrasi';
-            },
-            get subtitle() {
-                return this.method === 'qris'
-                    ? 'Selesaikan pembayaran, lalu unggah bukti untuk ditinjau admin.'
-                    : 'Periksa tujuan dan nominal pembayaran sebelum mengirim dana.';
-            },
-
-            formatSize(bytes) {
-                return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
-            },
-
-            // Validasi tampilan saja (JPG/PNG, maks 5 MB). Batas resmi menunggu konfirmasi backend.
-            pick(f) {
-                this.error = '';
-                if (!f) return;
-                if (!['image/jpeg', 'image/png'].includes(f.type)) {
-                    this.file = null;
-                    this.error = 'Format file harus JPG atau PNG.';
-                    return;
-                }
-                if (f.size > 5 * 1024 * 1024) {
-                    this.file = null;
-                    this.error = 'Ukuran file maksimal 5 MB.';
-                    return;
-                }
-                this.file = f;
-            },
-
-            // SIMULASI: belum ada endpoint. Ganti dengan axios POST ke endpoint upload bukti saat tersedia.
-            // Setelah bukti dikirim, langsung ke halaman "Pembayaran sedang ditinjau" (bukan kembali ke form).
-            submit() {
-                if (!this.file) {
-                    this.error = 'Pilih file bukti pembayaran terlebih dahulu.';
-                    return;
-                }
-                window.RunnerData.markWaiting(this.id);
-                window.location.href = urls.waiting.replace('__ID__', this.id);
-            },
-        };
-    }
-</script>
-@endpush

@@ -3,7 +3,21 @@
 @section('title', 'Pembayaran sedang ditinjau')
 
 @section('content')
-    <div x-data="waitingPage(@js(request()->route('id')))">
+    @php
+        $urls = [
+            'myEvents' => route('runner.events'),
+            'show' => route('runner.events.show', ['id' => '__ID__']),
+            'payment' => route('runner.events.payment', ['id' => '__ID__']),
+        ];
+    @endphp
+    <div x-data="runnerWaiting(@js(request()->route('id')), @js($urls))">
+        <p x-show="loading" class="text-body text-ink-soft">Memuat status pembayaran…</p>
+
+        <div x-cloak x-show="!loading && !registration && error" class="flex flex-col items-start gap-6">
+            <p role="alert" class="text-body text-error-text" x-text="error"></p>
+            <x-runner.button :href="route('runner.events')" variant="secondary">Kembali ke My Events</x-runner.button>
+        </div>
+
         <template x-if="registration">
             <div class="flex flex-col gap-8">
                 <p class="text-caption text-ink-soft">Runner / My Events</p>
@@ -22,36 +36,8 @@
                     <p class="max-w-200 text-body text-ink-soft">Kamu tidak perlu mengirim pembayaran ulang. Status dan QR ticket akan diperbarui setelah admin menyetujui pembayaran.</p>
                     <x-runner.button :href="route('runner.events')" class="w-full sm:w-70">Kembali ke My Events</x-runner.button>
                     <p class="text-body-sm text-ink-soft" x-text="registration.event + ' · ' + registration.category + ' · ' + totalText"></p>
-                    {{-- TODO: hapus catatan simulasi setelah status pembayaran datang dari API. --}}
-                    <p class="text-caption text-ink-soft">Mode simulasi frontend: status ini hanya tersimpan selama sesi browser.</p>
                 </section>
             </div>
         </template>
     </div>
 @endsection
-
-@push('scripts')
-<script>
-    function waitingPage(id) {
-        const urls = {
-            myEvents: @json(route('runner.events')),
-            show: @json(route('runner.events.show', ['id' => '__ID__'])),
-            payment: @json(route('runner.events.payment', ['id' => '__ID__'])),
-        };
-        return {
-            id,
-            registration: null,
-
-            // Guard sisi frontend: id tidak ada → My Events; Verified → Detail; belum kirim bukti → Pembayaran.
-            init() {
-                const r = window.RunnerData.find(this.id);
-                if (!r) return window.location.replace(urls.myEvents);
-                if (r.status === 'verified') return window.location.replace(urls.show.replace('__ID__', r.id));
-                if (!window.RunnerData.isWaiting(r.id)) return window.location.replace(urls.payment.replace('__ID__', r.id));
-                this.registration = r;
-            },
-            get totalText() { return window.RunnerData.total(this.registration); },
-        };
-    }
-</script>
-@endpush

@@ -10,15 +10,12 @@ Route::view('/register', 'auth.register')->middleware('guest.redirect')->name('r
 Route::view('/complete-profile', 'auth.complete-profile')->middleware('auth');
 
 Route::view('/events', 'events.index')->name('events');
+Route::view('/reset-password', 'auth.reset-password')->name('password.reset');
 Route::get('/events/{slug}', function ($slug) {
     return view('events.show', ['slug' => $slug]);
 })->name('events.show');
 Route::get('/events/{slug}/{categorySlug}', function (string $slug, string $categorySlug) {
-    $view = ($slug === 'bali-trail-run-2026' && $categorySlug === '30k')
-        ? 'events.category'
-        : 'events.category-pending';
-
-    return view($view, compact('slug', 'categorySlug'));
+    return view('events.category', compact('slug', 'categorySlug'));
 })->name('events.category');
 
 Route::view('/results', 'results.index');
@@ -42,7 +39,7 @@ Route::middleware(['auth', 'role:runner'])->group(function () {
     Route::view('/runner', 'runner.overview')->name('runner');
     Route::view('/runner/events', 'runner.my-events')->name('runner.events');
     Route::view('/runner/events/{id}', 'runner.event-detail')->name('runner.events.show');
-    Route::view('/runner/events/{id}/confirm', 'runner.confirm')->name('runner.events.confirm');
+    Route::view('/runner/events/{slug}/confirm', 'runner.confirm')->name('runner.events.confirm');
     Route::view('/runner/events/{id}/payment', 'runner.payment')->name('runner.events.payment');
     Route::view('/runner/events/{id}/waiting', 'runner.waiting')->name('runner.events.waiting');
     Route::view('/runner/change-category', 'runner.change-category')->name('runner.change-category');

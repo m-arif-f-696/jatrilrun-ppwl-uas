@@ -42,8 +42,12 @@
 
             <div class="flex flex-wrap gap-4">
                 <x-ui.button size="cta" class="w-46" :href="url('/events')">Jelajahi event</x-ui.button>
-                {{-- TODO: arahkan ke dashboard runner (belum ada halamannya) --}}
-                <x-ui.button variant="secondary" size="cta" class="w-56" href="#">Dashboard runner</x-ui.button>
+                @php
+                    $dashboard = auth()->check()
+                        ? url(match (auth()->user()->role) { 'superadmin' => '/superadmin', 'admin' => '/admin', default => '/runner' })
+                        : url('/login');
+                @endphp
+                <x-ui.button variant="secondary" size="cta" class="w-56" :href="$dashboard">Dashboard runner</x-ui.button>
             </div>
         </section>
     </div>
