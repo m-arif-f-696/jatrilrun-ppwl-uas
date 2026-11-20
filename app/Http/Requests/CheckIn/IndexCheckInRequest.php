@@ -19,6 +19,10 @@ class IndexCheckInRequest extends AdminRequest
             'status' => ['nullable', 'string', 'in:checked_in,pending'],
             // Nama peserta atau nomor BIB.
             'search' => ['nullable', 'string', 'max:255'],
+            // Awalan registration_id (UUID), minimal 8 karakter, untuk pencarian manual di lokasi.
+            'registration_id' => ['nullable', 'string', 'min:8', 'max:36', 'regex:/^[0-9a-fA-F-]+$/'],
+            // Filter tanggal check-in (Y-m-d), dipakai untuk log hari ini / arsip.
+            'date' => ['nullable', 'date_format:Y-m-d'],
         ];
     }
 }

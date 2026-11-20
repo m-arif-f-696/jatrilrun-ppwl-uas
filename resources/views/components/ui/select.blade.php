@@ -131,7 +131,7 @@
         x-transition:leave="transition ease-in duration-75"
         x-transition:leave-start="scale-100 opacity-100"
         x-transition:leave-end="scale-95 opacity-0"
-        class="absolute left-0 top-full z-50 mt-2 max-h-60 w-full overflow-y-auto rounded-control border border-line bg-surface py-1 shadow-lg"
+        class="absolute left-0 top-full z-50 mt-2 max-h-60 w-full overflow-y-auto rounded-control border border-line bg-surface {{ isset($footer) ? 'pt-1' : 'py-1' }} shadow-lg"
     >
         <template x-for="option in options" :key="option.value">
             <button
@@ -154,6 +154,12 @@
         </template>
 
         <p x-show="!options.length" class="px-4 py-3 text-body-sm text-ink-soft">Tidak ada opsi tersedia.</p>
+
+        @isset($footer)
+            <div {{ $footer->attributes->class(['sticky bottom-0 mt-1 border-t border-line bg-surface']) }}>
+                {{ $footer }}
+            </div>
+        @endisset
     </div>
 
     @if ($error)

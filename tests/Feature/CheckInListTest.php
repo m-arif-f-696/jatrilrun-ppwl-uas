@@ -104,6 +104,60 @@ class CheckInListTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_registration_id_prefix_requires_at_least_eight_characters(): void
+    {
+        [$admin, $event, $category] = $this->createEventWithAdmin();
+        $ticket = $this->createTicket($event, $category, 'Nadia Putri', 'A1024');
+        $prefix = substr($ticket->registration_id, 0, 8);
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/events/{$event->id}/check-ins?registration_id={$prefix}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.registration_id', $ticket->registration_id);
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/events/{$event->id}/check-ins?registration_id=".substr($prefix, 0, 7))
+            ->assertStatus(422);
+    }
+
+    public function test_date_filter_only_returns_check_ins_on_that_day(): void
+    {
+        [$admin, $event, $category] = $this->createEventWithAdmin();
+        $today = $this->createTicket($event, $category, 'Hari Ini', 'A1', checkedBy: $admin, checkedInAt: now());
+        $this->createTicket($event, $category, 'Kemarin', 'A2', checkedBy: $admin, checkedInAt: now()->subDay());
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/events/{$event->id}/check-ins?status=checked_in&date=".now()->toDateString())
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $today->id)
+            ->assertJsonPath('counts.checked_in', 1);
+    }
+
+    public function test_manual_check_in_without_token_and_qr_check_in_with_token(): void
+    {
+        [$admin, $event, $category] = $this->createEventWithAdmin();
+        EventAdmin::query()->where('admin_id', $admin->id)->update(['permission' => EventRole::Edit->value]);
+        $manual = $this->createTicket($event, $category, 'Manual', 'A1');
+        $qr = $this->createTicket($event, $category, 'Scan QR', 'A2');
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/registrations/{$manual->registration_id}/check-in")
+            ->assertOk();
+        $this->assertNotNull($manual->fresh()->checked_in);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/registrations/{$qr->registration_id}/check-in", ['token' => 'salah'])
+            ->assertStatus(422);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/registrations/{$qr->registration_id}/check-in", ['token' => $qr->token])
+            ->assertOk()
+            ->assertJsonPath('data.runner.name', 'Scan QR')
+            ->assertJsonPath('data.bib_number', 'A2');
+    }
+
     /**
      * @return array{0: User, 1: Event, 2: Category}
      */

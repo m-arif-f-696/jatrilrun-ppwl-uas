@@ -27,6 +27,7 @@ import organizerOptions from './components/organizer-options';
 import categoryTypeOptions from './components/category-type-options';
 import routePreview from './components/route-preview';
 import qrScanner from './components/qr-scanner';
+import checkInLog from './components/check-in-log';
 import { registerDatepicker } from './components/datepicker';
 import './runner-data';
 import { initUserStore } from './stores/user-store';
@@ -78,6 +79,7 @@ Alpine.data('organizerOptions', organizerOptions);
 Alpine.data('categoryTypeOptions', categoryTypeOptions);
 Alpine.data('routePreview', routePreview);
 Alpine.data('qrScanner', qrScanner);
+Alpine.data('checkInLog', checkInLog);
 Alpine.plugin(intersect);
 registerDatepicker(Alpine);
 
