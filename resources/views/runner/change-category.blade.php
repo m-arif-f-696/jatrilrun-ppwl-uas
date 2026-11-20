@@ -3,13 +3,21 @@
 @section('title', 'Change Category')
 
 @section('content')
-    <div x-data="changeCategoryPage()">
+    <div x-data="runnerChangeCategory">
         <div class="flex flex-col gap-8">
             <p class="text-caption text-ink-soft">Runner / Change Category</p>
 
             <div class="flex flex-col gap-2">
                 <h1 class="text-heading font-bold">Change Category</h1>
                 <p class="text-body text-ink-soft">Tinjau kategori tujuan dan selisih biaya sebelum mengirim permintaan.</p>
+            </div>
+
+            <p x-show="loading" class="text-body text-ink-soft">Memuat registrasi…</p>
+
+            {{-- Kosong: belum ada registrasi Verified (belum ada di Figma) --}}
+            <div x-cloak x-show="!loading && !events.length" class="flex flex-col items-start gap-6">
+                <p class="text-body text-ink-soft">Ganti kategori hanya bisa untuk registrasi yang sudah terverifikasi.</p>
+                <x-runner.button :href="route('runner.events')" variant="secondary" class="w-full sm:w-56">Buka My Events</x-runner.button>
             </div>
 
             {{-- Card hasil (Figma 2026:9886) --}}
@@ -21,40 +29,26 @@
                 </x-slot:actions>
             </x-runner.action-card>
 
-            <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <div x-cloak x-show="events.length" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
                 <section class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6">
-                    <div class="flex flex-col gap-2">
-                        <label for="cc-event" class="text-label font-medium">Event</label>
-                        <div class="relative">
-                            <select id="cc-event" x-model="eventId" x-on:change="target = ''"
-                                class="h-13 w-full cursor-pointer appearance-none rounded-control border border-line bg-surface pl-4 pr-10 text-body-sm text-ink transition-colors hover:border-line-strong focus:border-brand focus:outline-none">
-                                <template x-for="r in events" :key="r.id">
-                                    <option :value="r.id" x-text="r.event"></option>
-                                </template>
-                            </select>
-                            <x-runner.icon name="caret-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2" />
-                        </div>
-                    </div>
+                    <x-ui.select label="Event" name="cc-event" placeholder="Pilih event"
+                        :syncQuery="false"
+                        optionsFrom="events.map(r => ({ value: r.id, label: r.name }))"
+                        x-model="regId" x-on:change="onEventChange()" />
 
                     <div class="flex flex-col gap-2">
                         <label for="cc-current" class="text-label font-medium">Kategori saat ini</label>
-                        <input id="cc-current" type="text" disabled :value="current ? current.code : ''"
+                        <input id="cc-current" type="text" disabled :value="reg ? reg.distance : ''"
                             class="h-13 w-full rounded-control border border-line bg-surface-subtle px-4 text-body-sm text-ink opacity-50">
                     </div>
 
                     <div class="flex flex-col gap-2">
-                        <label for="cc-target" class="text-label font-medium">Kategori tujuan</label>
-                        <div class="relative">
-                            <select id="cc-target" x-model="target" :disabled="!options.length"
-                                class="h-13 w-full cursor-pointer appearance-none rounded-control border border-line bg-surface pl-4 pr-10 text-body-sm text-ink transition-colors hover:border-line-strong focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-50">
-                                <option value="">Pilih kategori tujuan</option>
-                                <template x-for="o in options" :key="o.code">
-                                    <option :value="o.code" x-text="o.code + ' · ' + (o.price > current.price ? 'Upgrade' : 'Downgrade')"></option>
-                                </template>
-                            </select>
-                            <x-runner.icon name="caret-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2" />
-                        </div>
-                        <p x-show="!options.length" x-cloak class="text-caption text-ink-soft">Kategori lain untuk event ini belum tersedia.</p>
+                        <x-ui.select label="Kategori tujuan" name="cc-target" placeholder="Pilih kategori tujuan"
+                            :syncQuery="false"
+                            optionsFrom="targetItems"
+                            x-model="target" ::disabled="!targetItems.length || loadingCats"
+                            class="disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-50" />
+                        <p x-show="!loadingCats && !categoryOptions.length" x-cloak class="text-caption text-ink-soft">Kategori lain untuk event ini belum tersedia.</p>
                     </div>
 
                     <div class="flex flex-col gap-2">
@@ -74,7 +68,9 @@
 
                     <p x-show="error" x-cloak role="alert" class="text-body-sm text-error-text" x-text="error"></p>
 
-                    <x-runner.button x-on:click="submit()" class="w-full">Kirim permintaan</x-runner.button>
+                    <x-runner.button x-on:click="submit()" x-bind:disabled="submitting" class="w-full disabled:cursor-not-allowed disabled:opacity-60">
+                        <span x-text="submitting ? 'Mengirim…' : 'Kirim permintaan'">Kirim permintaan</span>
+                    </x-runner.button>
                 </section>
 
                 <aside class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6">
@@ -96,56 +92,3 @@
         </div>
     </div>
 @endsection
-
-@push('scripts')
-<script>
-    function changeCategoryPage() {
-        const D = window.RunnerData;
-        return {
-            events: D.registrations.filter((r) => D.categories(r).length),
-            eventId: '',
-            target: '',
-            reason: '',
-            error: '',
-            submitted: false,
-
-            init() {
-                // Event dipilih dari ?event= (jika valid), selain itu event pertama yang punya kategori.
-                const p = new URLSearchParams(window.location.search).get('event');
-                const pick = this.events.find((r) => String(r.id) === p) ?? this.events[0];
-                this.eventId = pick ? pick.id : '';
-            },
-
-            get reg() { return this.events.find((r) => String(r.id) === String(this.eventId)) ?? null; },
-            get cats() { return this.reg ? D.categories(this.reg) : []; },
-            get current() { return this.cats.find((c) => c.code === this.reg?.category) ?? null; },
-            get options() { return this.cats.filter((c) => c.code !== this.reg?.category); },
-            get chosen() { return this.options.find((c) => c.code === this.target) ?? null; },
-
-            get fromText() { return this.current ? this.current.code + ' · ' + D.rupiah(this.current.price) : '—'; },
-            get toText() { return this.chosen ? this.chosen.code + ' · ' + D.rupiah(this.chosen.price) : '—'; },
-            get diffText() {
-                if (!this.chosen || !this.current) return '—';
-                const diff = this.chosen.price - this.current.price;
-                return (diff < 0 ? '−' : '') + D.rupiah(Math.abs(diff));
-            },
-            get summaryText() {
-                return this.reg ? this.reg.event + ' · ' + this.fromText + ' → ' + this.toText + '. Admin akan meninjau permintaanmu.' : '';
-            },
-
-            // SIMULASI: belum ada endpoint. Ganti dengan axios POST saat tersedia.
-            submit() {
-                if (!this.chosen) { this.error = 'Pilih kategori tujuan terlebih dahulu.'; return; }
-                if (!this.reason.trim()) { this.error = 'Isi alasan perubahan kategori.'; return; }
-                this.error = '';
-                this.submitted = true;
-            },
-            closeResult() {
-                this.submitted = false;
-                this.target = '';
-                this.reason = '';
-            },
-        };
-    }
-</script>
-@endpush

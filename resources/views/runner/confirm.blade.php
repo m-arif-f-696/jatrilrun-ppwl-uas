@@ -3,7 +3,21 @@
 @section('title', 'Konfirmasi registrasi')
 
 @section('content')
-    <div x-data="confirmPage(@js(request()->route('id')))">
+    @php
+        $urls = [
+            'myEvents' => route('runner.events'),
+            'payment' => route('runner.events.payment', ['id' => '__ID__']),
+        ];
+    @endphp
+    <div x-data="runnerConfirm(@js(request()->route('slug')), @js(request('category')), @js($urls))">
+        <p x-show="loading" class="text-body text-ink-soft">Memuat data registrasi…</p>
+
+        {{-- Gagal memuat (event/kategori tidak ditemukan, dll) --}}
+        <div x-cloak x-show="!loading && !registration && error" class="flex flex-col items-start gap-6">
+            <p role="alert" class="text-body text-error-text" x-text="error"></p>
+            <x-runner.button :href="url('/events')" variant="secondary">Kembali ke daftar event</x-runner.button>
+        </div>
+
         <template x-if="registration">
             <div class="flex flex-col gap-8">
                 <p class="text-caption text-ink-soft">Runner / My Events</p>
@@ -63,7 +77,9 @@
 
                         <p class="text-section font-bold" x-text="'Total ' + totalText"></p>
 
-                        <x-runner.button x-on:click="submit()" class="w-full">Konfirmasi registrasi</x-runner.button>
+                        <x-runner.button x-on:click="submit()" x-bind:disabled="submitting" class="w-full disabled:cursor-not-allowed disabled:opacity-60">
+                            <span x-text="submitting ? 'Memproses…' : 'Konfirmasi registrasi'">Konfirmasi registrasi</span>
+                        </x-runner.button>
 
                         <p class="text-caption text-ink-soft">Selesaikan pembayaran dalam 1×24 jam setelah registrasi.</p>
                     </aside>
@@ -80,55 +96,3 @@
         </template>
     </div>
 @endsection
-
-@push('scripts')
-<script>
-    function confirmPage(id) {
-        const urls = {
-            myEvents: @json(route('runner.events')),
-            show: @json(route('runner.events.show', ['id' => '__ID__'])),
-            payment: @json(route('runner.events.payment', ['id' => '__ID__'])),
-        };
-
-        return {
-            id,
-            registration: null,
-            profile: window.RunnerData.profile,
-            agreeRules: false,
-            agreeData: false,
-            terms: false,
-            error: '',
-
-            // Guard sisi frontend: id tidak ada → My Events; sudah Verified → Detail Registrasi.
-            init() {
-                const r = window.RunnerData.find(this.id);
-                if (!r) return window.location.replace(urls.myEvents);
-                if (r.status === 'verified') return window.location.replace(urls.show.replace('__ID__', r.id));
-                this.registration = r;
-            },
-
-            get fields() {
-                return [
-                    { label: 'Nama lengkap', value: this.profile.name },
-                    { label: 'Tanggal lahir', value: this.profile.birth_date },
-                    { label: 'Email', value: this.profile.email },
-                    { label: 'Gender', value: this.profile.gender },
-                ];
-            },
-            get totalText() {
-                return window.RunnerData.total(this.registration);
-            },
-
-            // SIMULASI: belum ada endpoint registrasi. Ganti dengan axios POST saat tersedia, lalu redirect ke pembayaran.
-            submit() {
-                if (!this.agreeRules || !this.agreeData) {
-                    this.error = 'Setujui kedua pernyataan di atas untuk melanjutkan.';
-                    return;
-                }
-                this.error = '';
-                window.location.href = urls.payment.replace('__ID__', this.registration.id);
-            },
-        };
-    }
-</script>
-@endpush

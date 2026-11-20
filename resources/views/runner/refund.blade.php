@@ -3,7 +3,7 @@
 @section('title', 'Refund Request')
 
 @section('content')
-    <div x-data="refundPage()">
+    <div x-data="runnerRefund">
         <div class="flex flex-col gap-8">
             <p class="text-caption text-ink-soft">Runner / Refund Request</p>
 
@@ -15,12 +15,14 @@
             {{-- Card konfirmasi (Figma 2026:9895) --}}
             <x-runner.action-card open="confirming" icon="receipt" title="Ajukan refund?">
                 <p class="text-body-sm text-ink-soft"
-                    x-text="(reg ? reg.event + ' · ' + reg.category + '. ' : '') + 'Estimasi refund ' + estimateText + '. Permintaan akan ditinjau berdasarkan ketentuan event.'"></p>
+                    x-text="(reg ? reg.name + ' · ' + reg.distance + '. ' : '') + 'Estimasi refund ' + estimateText + '. Permintaan akan ditinjau berdasarkan ketentuan event.'"></p>
                 <x-runner.notice title="Tinjau sebelum mengirim" class="w-full">
                     Pastikan alasan dan data yang kamu masukkan sudah benar.
                 </x-runner.notice>
                 <x-slot:actions>
-                    <x-runner.button variant="danger" x-on:click="confirmSubmit()" class="w-full">Ya, ajukan refund</x-runner.button>
+                    <x-runner.button variant="danger" x-on:click="confirmSubmit()" x-bind:disabled="submitting" class="w-full disabled:cursor-not-allowed disabled:opacity-60">
+                        <span x-text="submitting ? 'Mengirim…' : 'Ya, ajukan refund'">Ya, ajukan refund</span>
+                    </x-runner.button>
                     <x-runner.button variant="secondary" x-on:click="confirming = false" class="w-full">Kembali periksa data</x-runner.button>
                 </x-slot:actions>
             </x-runner.action-card>
@@ -34,18 +36,32 @@
                 </x-slot:actions>
             </x-runner.action-card>
 
-            <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <p x-show="loading" class="text-body text-ink-soft">Memuat registrasi…</p>
+
+            {{-- Kosong: belum ada registrasi Verified (belum ada di Figma) --}}
+            <div x-cloak x-show="!loading && !events.length" class="flex flex-col items-start gap-6">
+                <p class="text-body text-ink-soft">Refund hanya bisa diajukan untuk registrasi yang sudah terverifikasi dan dibayar.</p>
+                <x-runner.button :href="route('runner.events')" variant="secondary" class="w-full sm:w-56">Buka My Events</x-runner.button>
+            </div>
+
+            <div x-cloak x-show="events.length" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
                 <section class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6">
-                    <div class="flex flex-col gap-2">
-                        <label for="rf-event" class="text-label font-medium">Event</label>
-                        <div class="relative">
-                            <select id="rf-event" x-model="eventId"
-                                class="h-13 w-full cursor-pointer appearance-none rounded-control border border-line bg-surface pl-4 pr-10 text-body-sm text-ink transition-colors hover:border-line-strong focus:border-brand focus:outline-none">
-                                <template x-for="r in events" :key="r.id">
-                                    <option :value="r.id" x-text="r.event + ' · ' + r.category"></option>
-                                </template>
-                            </select>
-                            <x-runner.icon name="caret-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2" />
+                    <x-ui.select label="Event" name="rf-event" placeholder="Pilih event"
+                        :syncQuery="false"
+                        optionsFrom="events.map(r => ({ value: r.id, label: r.name + ' · ' + r.distance }))"
+                        x-model="regId" x-on:change="onEventChange()" />
+
+                    {{-- Tujuan pengembalian dana: wajib di backend (provider dan no_rekening). Belum ada di Figma. --}}
+                    <div class="grid gap-6 md:grid-cols-2">
+                        <div class="flex flex-col gap-2">
+                            <label for="rf-provider" class="text-label font-medium">Bank / e-wallet</label>
+                            <input id="rf-provider" type="text" x-model="provider" maxlength="100" placeholder="Contoh: BCA"
+                                class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none">
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <label for="rf-account" class="text-label font-medium">Nomor rekening</label>
+                            <input id="rf-account" type="text" inputmode="numeric" x-model="account" maxlength="100" placeholder="Nomor rekening atau e-wallet"
+                                class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none">
                         </div>
                     </div>
 
@@ -56,7 +72,7 @@
                     </div>
 
                     <x-runner.notice title="Kebijakan refund event">
-                        Pengajuan maksimal H-14. Nilai akhir dan persetujuan ditentukan admin berdasarkan kebijakan event.
+                        <span x-text="policyText"></span>
                     </x-runner.notice>
 
                     <x-ui.checkbox name="agree_refund" x-model="agree" label="Saya memahami kebijakan pengembalian dana." />
@@ -79,7 +95,7 @@
                     </div>
                     <div class="flex flex-col gap-1.5">
                         <p class="text-caption text-ink-soft">Persentase refund</p>
-                        <p class="text-label font-medium" x-text="percent + '%'"></p>
+                        <p class="text-label font-medium" x-text="percentText"></p>
                     </div>
                     <div class="h-px bg-line"></div>
                     <p class="text-heading font-bold" x-text="estimateText"></p>
@@ -89,52 +105,3 @@
         </div>
     </div>
 @endsection
-
-@push('scripts')
-<script>
-    function refundPage() {
-        const D = window.RunnerData;
-        return {
-            events: D.registrations,
-            eventId: '',
-            reason: '',
-            agree: false,
-            error: '',
-            confirming: false,
-            submitted: false,
-            percent: 80, // DUMMY sesuai Figma; kebijakan resmi menunggu data event.
-
-            init() {
-                const p = new URLSearchParams(window.location.search).get('event');
-                const pick = this.events.find((r) => String(r.id) === p) ?? this.events[0];
-                this.eventId = pick ? pick.id : '';
-            },
-
-            get reg() { return this.events.find((r) => String(r.id) === String(this.eventId)) ?? null; },
-            get amount() { return this.reg ? this.reg.total_value ?? this.parse(this.reg.total) : null; },
-            get paidText() { return this.reg ? D.total(this.reg) : '—'; },
-            get estimateText() { return this.amount === null ? 'Belum tersedia' : D.rupiah(Math.round(this.amount * this.percent / 100)); },
-
-            parse(t) { return t ? Number(String(t).replace(/\D/g, '')) : null; },
-
-            // Validasi dulu, lalu tampilkan card konfirmasi "Ajukan refund?".
-            submit() {
-                if (!this.agree) { this.error = 'Setujui kebijakan pengembalian dana untuk melanjutkan.'; return; }
-                if (!this.reason.trim()) { this.error = 'Isi alasan refund.'; return; }
-                this.error = '';
-                this.confirming = true;
-            },
-            // SIMULASI: belum ada endpoint refund. Ganti dengan axios POST saat tersedia.
-            confirmSubmit() {
-                this.confirming = false;
-                this.submitted = true;
-            },
-            closeResult() {
-                this.submitted = false;
-                this.reason = '';
-                this.agree = false;
-            },
-        };
-    }
-</script>
-@endpush

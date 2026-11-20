@@ -39,6 +39,18 @@ import { uploadMedia } from './lib/media-upload';
 import { parseGpx } from './lib/gpx-parser';
 import { buildEventPayload, buildCategoryPayload, buildRouteUpdatePayload, formCheckpointType, formatDuration } from './lib/event-payload';
 import { parseHttpError } from './lib/http-error';
+import myEvents from './components/my-events';
+import runnerPayment from './components/runner-payment';
+import runnerWaiting from './components/runner-waiting';
+import runnerConfirm from './components/runner-confirm';
+import runnerChangeCategory from './components/runner-change-category';
+import runnerRefund from './components/runner-refund';
+import runnerOverview from './components/runner-overview';
+import runnerEventDetail from './components/runner-event-detail';
+import runnerTickets from './components/runner-tickets';
+import { initNotificationStore } from './stores/notification-store';
+
+
 
 window.uploadMedia = uploadMedia;
 window.parseGpx = parseGpx;
@@ -84,6 +96,15 @@ Alpine.data('organizerOptions', organizerOptions);
 Alpine.data('categoryTypeOptions', categoryTypeOptions);
 Alpine.data('routePreview', routePreview);
 Alpine.data('qrScanner', qrScanner);
+Alpine.data('myEvents', myEvents);
+Alpine.data('runnerPayment', runnerPayment);
+Alpine.data('runnerWaiting', runnerWaiting);
+Alpine.data('runnerConfirm', runnerConfirm);
+Alpine.data('runnerChangeCategory', runnerChangeCategory);
+Alpine.data('runnerRefund', runnerRefund);
+Alpine.data('runnerEventDetail', runnerEventDetail);
+Alpine.data('runnerOverview', runnerOverview);
+Alpine.data('runnerTickets', runnerTickets);
 Alpine.plugin(intersect);
 registerDatepicker(Alpine);
 
@@ -94,5 +115,6 @@ Alpine.store('socialNotice', {
 });
 
 initUserStore(Alpine);
+initNotificationStore(Alpine);
 
 Alpine.start();
