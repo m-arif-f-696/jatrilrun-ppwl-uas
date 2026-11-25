@@ -2,7 +2,7 @@ import { gpx } from '@tmcw/togeojson';
 
 // Baca file GPX di browser (@tmcw/togeojson -> GeoJSON) dan hitung profil rute.
 const EARTH_RADIUS_KM = 6371.0088;
-const ELEVATION_THRESHOLD_M = 3; // abaikan naik/turun kecil agar noise GPS tidak menambah gain/loss
+const ELEVATION_THRESHOLD_M = 0; // jumlahkan semua naik/turun antar titik (sama dengan GPX viewer umum); naikkan nilainya untuk meredam noise GPS
 const MAX_PREVIEW_POINTS = 500;
 
 const toRad = (deg) => (deg * Math.PI) / 180;

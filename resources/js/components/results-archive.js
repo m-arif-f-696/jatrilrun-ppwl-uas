@@ -4,7 +4,7 @@ import { parseHttpError } from '../lib/http-error';
 const blank = () => ({ q: '', from: '', to: '' });
 const day = (value) => String(value ?? '').slice(0, 10); // ISO -> YYYY-MM-DD
 
-// Arsip hasil: event yang sudah selesai dari GET /api/events?phase=completed.
+// Arsip hasil: event berstatus completed (race result sudah diunggah) dari GET /api/events?status=completed.
 // Filter, urutan, dan halaman dikerjakan di sisi klien (sama seperti daftar event).
 export default ({ fallbackImage, perPage = 9 }) => ({
     events: [],
@@ -19,7 +19,7 @@ export default ({ fallbackImage, perPage = 9 }) => ({
         this.$watch('sort', () => { this.page = 1; });
 
         try {
-            const list = await fetchEvents({ phase: 'completed', per_page: 100 });
+            const list = await fetchEvents({ status: 'completed', per_page: 100 });
             this.events = list.map((event) => ({
                 ...mapEvent(event, fallbackImage),
                 href: `/results/${event.slug}`,

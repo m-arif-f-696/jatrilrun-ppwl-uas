@@ -18,11 +18,24 @@ class RouteGeoJsonService
         return "routes/geojson/{$route->id}.geojson";
     }
 
+    /**
+     * GeoJSON rute terbaru: garis dari GPX asli + checkpoint langsung dari database.
+     * Dipakai file GeoJSON publik dan ekspor GPX, jadi checkpoint selalu mengikuti editan admin.
+     *
+     * @return array{type: string, features: list<array<string, mixed>>}
+     */
+    public function featureCollection(RouteProfile $route): array
+    {
+        $line = $route->gpx_file ? $this->readLine($route->gpx_file) : null;
+
+        return ['type' => 'FeatureCollection', 'features' => $this->buildFeatures($route, $line)];
+    }
+
     /** Bangun ulang file GeoJSON dari GPX + checkpoint di database. Aman dipanggil berulang. */
     public function sync(RouteProfile $route): void
     {
-        $line = $route->gpx_file ? $this->readLine($route->gpx_file) : null;
-        $features = $this->buildFeatures($route, $line);
+        $collection = $this->featureCollection($route);
+        $features = $collection['features'];
 
         // tidak ada yang bisa digambar → hapus file lama kalau ada
         if (empty($features)) {
@@ -33,7 +46,7 @@ class RouteGeoJsonService
         }
 
         $payload = json_encode(
-            ['type' => 'FeatureCollection', 'features' => $features],
+            $collection,
             JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
         );
 

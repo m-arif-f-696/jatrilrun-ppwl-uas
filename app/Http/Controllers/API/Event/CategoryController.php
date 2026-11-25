@@ -7,15 +7,21 @@ use App\Http\Requests\Event\CategoryStoreRequest;
 use App\Http\Requests\Event\CategoryTypeStoreRequest;
 use App\Http\Requests\Event\CategoryTypeUpdateRequest;
 use App\Http\Requests\Event\CategoryUpdateRequest;
+use App\Http\Requests\Event\DownloadRouteGpxRequest;
 use App\Http\Requests\Event\UpdateRouteRequest;
 use App\Http\Requests\SuperAdminRequest;
 use App\Http\Resources\Event\CategoryResource;
 use App\Http\Resources\Event\CategoryTypeCollection;
 use App\Http\Resources\Event\CategoryTypeResource;
 use App\Services\Event\CategoryService;
+use App\Services\Event\RouteGeoJsonService;
+use App\Services\Event\RouteGpxExportService;
 use App\Services\Event\RouteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class CategoryController extends Controller
 {
@@ -33,6 +39,36 @@ class CategoryController extends Controller
         return (new CategoryResource($category))->additional([
             'message' => 'Detail kategori berhasil diambil',
         ])->response()->setStatusCode(200);
+    }
+
+    /**
+     * Unduh GPX rute kategori. Default: GPX hasil konversi GeoJSON terbaru (checkpoint sesuai editan admin);
+     * `?source=original` mengunduh file GPX asli unggahan admin.
+     */
+    public function gpx(DownloadRouteGpxRequest $request, string $id, RouteGeoJsonService $geoJsonService, RouteGpxExportService $gpxExportService): SymfonyResponse
+    {
+        $category = $this->categoryService->getCategoriesById($id, $request->user());
+        $route = $category->routeProfiles->first();
+        $baseName = Str::slug($category->event->name.' '.($category->categoryType?->name ?? 'rute'));
+
+        if ($request->validated('source') === 'original') {
+            if ($route === null || ! $route->gpx_file || ! Storage::disk('public')->exists($route->gpx_file)) {
+                return response()->json(['message' => 'File GPX asli belum tersedia.'], 404);
+            }
+
+            return Storage::disk('public')->download($route->gpx_file, "{$baseName}-original.gpx", ['Content-Type' => 'application/gpx+xml']);
+        }
+
+        $collection = $route ? $geoJsonService->featureCollection($route) : ['features' => []];
+
+        if ($collection['features'] === []) {
+            return response()->json(['message' => 'Rute kategori ini belum tersedia.'], 404);
+        }
+
+        return response($gpxExportService->fromFeatureCollection($collection, $category->event->name.' '.$category->categoryType?->name), 200, [
+            'Content-Type' => 'application/gpx+xml',
+            'Content-Disposition' => "attachment; filename=\"{$baseName}.gpx\"",
+        ]);
     }
 
     public function store(CategoryStoreRequest $request): JsonResponse

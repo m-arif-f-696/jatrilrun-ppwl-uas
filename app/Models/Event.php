@@ -38,9 +38,12 @@ class Event extends Model
             }
         }
 
+        // bulan pelaksanaan (1-12) dari tanggal mulai
+        $query->when($filters['month'] ?? null, fn ($q, $month) => $q->whereMonth('start_date', $month));
+
         // fase pelaksanaan, dihitung dari tanggal
         $query->when($filters['phase'] ?? null, function ($q, $phase) {
-            $q->where('status', 'published');
+            $q->whereIn('status', ['published', 'completed']);
 
             match ($phase) {
                 'upcoming' => $q->where('start_date', '>', now()),
@@ -60,7 +63,7 @@ class Event extends Model
         }
 
         return $query->where(function ($q) use ($user) {
-            $q->where('status', 'published');
+            $q->whereIn('status', ['published', 'completed']);
 
             if ($user?->role === UserRole::Admin->value) {
                 $q->orWhereHas('admins', function ($q) use ($user) {
@@ -85,6 +88,15 @@ class Event extends Model
         }
         if ($this->status === 'draft') {
             return 'draft';
+        }
+
+        if ($this->status === 'completed') {
+            return 'completed';
+        }
+
+        // tanggal belum diisi (event parsial): anggap belum dimulai
+        if ($this->start_date === null || $this->end_date === null) {
+            return 'upcoming';
         }
 
         return match (true) {

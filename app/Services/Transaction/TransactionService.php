@@ -3,6 +3,7 @@
 namespace App\Services\Transaction;
 
 use App\Enums\CategoryChangeType;
+use App\Enums\EventRole;
 use App\Enums\NotificationType;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
@@ -212,8 +213,9 @@ class TransactionService
             $query->whereHas('registration', fn (Builder $registrationQuery) => $registrationQuery
                 ->where('runner_id', $user->id));
         } elseif ($user->hasRole('admin')) {
+            // Admin hanya bisa melihat transaksi untuk event yang dia kelola edit dan leader
             $query->whereHas('registration.event', fn (Builder $eventQuery) => $eventQuery
-                ->whereHas('admins', fn (Builder $adminQuery) => $adminQuery->where('admin_id', $user->id)));
+                ->whereHas('admins', fn (Builder $adminQuery) => $adminQuery->where('admin_id', $user->id)->whereIn('permission', [EventRole::Edit->value, EventRole::Leader->value])));
         } elseif (! $user->hasRole('superadmin')) {
             throw new HttpResponseException(response()->json([
                 'message' => 'Akses transaksi tidak diizinkan.',

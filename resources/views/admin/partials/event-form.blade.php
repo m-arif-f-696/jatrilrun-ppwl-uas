@@ -158,6 +158,9 @@
 
         <div class="flex flex-wrap gap-4">
             <x-runner.button type="submit" class="w-full sm:w-56" x-cloak x-show="canEdit" x-bind:disabled="isSubmitting">{{ $isEdit ? 'Simpan perubahan' : 'Buat event' }}</x-runner.button>
+            @if ($isEdit && $canDelete)
+                <x-runner.button class="w-full sm:w-56" x-cloak x-show="!loading && isLeader && form.status === 'draft'" x-bind:disabled="isChangingStatus" @click="confirmPublish = true">Publish event</x-runner.button>
+            @endif
             <x-runner.button :href="$listUrl" variant="secondary" class="w-full sm:w-30">Batal</x-runner.button>
             @if ($isEdit && $canDelete)
                 {{-- Draft: bisa dihapus. Sudah publish: tidak bisa dihapus, hanya dibatalkan (lihat di bawah). --}}
@@ -170,36 +173,23 @@
         </div>
 
         @if ($isEdit && $canDelete)
-            {{-- Event draft: tombol publish di bawah tombol simpan. --}}
-            <div x-cloak x-show="!loading && isLeader && form.status === 'draft'" class="flex flex-col gap-2">
-                <x-runner.button class="w-full sm:w-56" x-bind:disabled="isChangingStatus" @click="publish()"><span x-text="isChangingStatus ? 'Memproses…' : 'Publish event'">Publish event</span></x-runner.button>
-                <p class="text-caption text-ink-soft">Event berstatus draft belum tampil ke pelari. Publish setelah data lengkap.</p>
-            </div>
+            <p x-cloak x-show="!loading && isLeader && form.status === 'draft'" class="text-caption text-ink-soft">Event berstatus draft belum tampil ke pelari. Publish setelah data lengkap.</p>
+
+            {{-- Konfirmasi publish event --}}
+            <x-ui.confirm-modal show="confirmPublish" title="Publish event?" description="Event akan tampil ke pelari." icon="check-circle"
+                on-confirm="publish()" loading="isChangingStatus" confirm-label="Publish event" cancel-label="Kembali" />
 
             {{-- Konfirmasi batalkan event --}}
-            <div x-cloak x-show="confirmCancel" class="fixed inset-0 z-60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-title" @keydown.escape.window="confirmCancel = false">
-                <div class="absolute inset-0 bg-inverse/50" @click="confirmCancel = false"></div>
-                <div class="relative flex w-full max-w-md flex-col gap-4 rounded-panel border border-line bg-surface p-6">
-                    <h2 id="cancel-title" class="text-title font-bold">Batalkan event?</h2>
-                    <p class="text-body-sm text-ink-soft">Event <span class="font-medium text-ink" x-text="form.name"></span> akan dibatalkan dan tidak bisa dipublish kembali.</p>
-                    <div class="flex flex-wrap gap-3">
-                        <x-runner.button variant="danger" class="flex-1" x-bind:disabled="isChangingStatus" @click="cancelEvent()"><span x-text="isChangingStatus ? 'Memproses…' : 'Batalkan event'">Batalkan event</span></x-runner.button>
-                        <x-runner.button variant="secondary" class="flex-1" @click="confirmCancel = false">Kembali</x-runner.button>
-                    </div>
-                </div>
-            </div>
+            <x-ui.confirm-modal show="confirmCancel" title="Batalkan event?" icon="trash" variant="danger"
+                on-confirm="cancelEvent()" loading="isChangingStatus" confirm-label="Batalkan event" cancel-label="Kembali">
+                <p class="text-body-sm text-ink-soft">Event <span class="font-medium text-ink" x-text="form.name"></span> akan dibatalkan dan tidak bisa dipublish kembali.</p>
+            </x-ui.confirm-modal>
+
             {{-- Konfirmasi hapus (wajib sebelum menghapus) --}}
-            <div x-cloak x-show="confirmDelete" class="fixed inset-0 z-60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-title" @keydown.escape.window="confirmDelete = false">
-                <div class="absolute inset-0 bg-inverse/50" @click="confirmDelete = false"></div>
-                <div class="relative flex w-full max-w-md flex-col gap-4 rounded-panel border border-line bg-surface p-6">
-                    <h2 id="delete-title" class="text-title font-bold">Hapus event?</h2>
-                    <p class="text-body-sm text-ink-soft">Event <span class="font-medium text-ink" x-text="form.name">{{ $event['name'] ?? '' }}</span> akan dihapus dan tidak bisa dikembalikan.</p>
-                    <div class="flex flex-wrap gap-3">
-                        <x-runner.button variant="danger" class="flex-1" @click="remove()">Hapus event</x-runner.button>
-                        <x-runner.button variant="secondary" class="flex-1" @click="confirmDelete = false">Batal</x-runner.button>
-                    </div>
-                </div>
-            </div>
+            <x-ui.confirm-modal show="confirmDelete" title="Hapus event?" icon="trash" variant="danger"
+                on-confirm="remove()" loading="isDeleting" confirm-label="Hapus event" cancel-label="Batal">
+                <p class="text-body-sm text-ink-soft">Event <span class="font-medium text-ink" x-text="form.name">{{ $event['name'] ?? '' }}</span> akan dihapus dan tidak bisa dikembalikan.</p>
+            </x-ui.confirm-modal>
         @endif
 
         {{-- Modal: tambah kategori / tambah checkpoint / ganti banner --}}
@@ -382,6 +372,8 @@
             errors: {},
             confirmDelete: false,
             confirmCancel: false,
+            confirmPublish: false,
+            isDeleting: false,
             isChangingStatus: false,
             loading: cfg.mode === 'edit',
             eventId: null,
@@ -724,17 +716,18 @@
                 }
             },
             async publish() {
-                if (!window.confirm('Publish event ini? Event akan tampil ke pelari.')) return;
-                await this.changeStatus('publish', 'published', 'Event berhasil dipublish');
+                if (await this.changeStatus('publish', 'published', 'Event berhasil dipublish')) this.confirmPublish = false;
             },
             async cancelEvent() {
                 if (await this.changeStatus('cancel', 'cancelled', 'Event berhasil dibatalkan')) this.confirmCancel = false;
             },
             async remove() {
+                this.isDeleting = true;
                 try {
                     await window.axios.delete('/api/events/' + this.eventId);
                     window.location.href = cfg.listUrl;
                 } catch (error) {
+                    this.isDeleting = false;
                     this.confirmDelete = false;
                     this.errors = { form: window.parseHttpError(error).message || 'Event gagal dihapus.' };
                 }

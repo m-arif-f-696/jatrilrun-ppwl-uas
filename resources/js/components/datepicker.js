@@ -112,7 +112,8 @@ export function registerDatepicker(Alpine) {
             const getModel = Alpine.evaluateLater(el, modelExpr);
             Alpine.effect(() => {
                 getModel((val) => {
-                    const currentVal = el.value || '';
+                    const selected = fp.selectedDates[0];
+                    const currentVal = selected ? fp.formatDate(selected, dateFormat) : '';
                     const nextVal = val ?? '';
                     if (nextVal !== currentVal) {
                         fp.setDate(nextVal, false);

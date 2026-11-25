@@ -18,10 +18,15 @@
                 <p class="text-body text-ink-soft"><span x-text="event?.name ?? 'Memuat event…'"></span> · Kelola data dan status peserta.</p>
             </div>
 
-            <div class="grid gap-6 md:grid-cols-[1fr_252px_252px]">
+            <div class="grid gap-6 md:grid-cols-[1fr_252px_252px_auto]">
                 <x-ui.input label="Cari peserta" name="q" placeholder="Nama, email, atau nomor BIB" x-model="filters.search" />
                 <x-ui.select label="Kategori" name="category" x-model="filters.category_id" :sync-query="false" options-from="categoryOptions" placeholder="Semua kategori" />
                 <x-ui.select label="Status" name="status" x-model="filters.status" :sync-query="false" options-from="statusOptions" placeholder="Semua status" />
+                {{-- Template hasil lomba (.xlsx) untuk satu event: GET /api/events/{id}/race-results/export (auth via session cookie). --}}
+                <div class="flex items-end">
+                    <x-ui.button variant="primary" href="#" download x-bind:href="exportUrl" x-bind:aria-disabled="!event"
+                        x-bind:class="!event && 'pointer-events-none opacity-55'" class="w-full">Export Excel</x-ui.button>
+                </div>
             </div>
 
             {{-- Error --}}

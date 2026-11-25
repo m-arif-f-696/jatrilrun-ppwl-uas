@@ -47,7 +47,7 @@ class RegistrationService
                 'runner:id,name,email',
                 'category:id,event_id,category_type_id,price',
                 'category.categoryType:id,name',
-                'event:id,name,start_date,end_date',
+                'event:id,name,start_date,end_date,banner_image',
                 'ticket:id,registration_id,checked_in',
             ]);
 

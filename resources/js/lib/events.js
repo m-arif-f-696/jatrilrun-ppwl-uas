@@ -71,6 +71,12 @@ export async function fetchEvents(params = {}) {
     return data?.data ?? [];
 }
 
+// Satu halaman event beserta meta paginasi server ({ current_page, last_page, total, ... }).
+export async function fetchEventPage(params = {}) {
+    const { data } = await api.get('/api/events', { params });
+    return { items: data?.data ?? [], meta: data?.meta ?? null };
+}
+
 export async function fetchEvent(slug) {
     const { data } = await api.get(`/api/events/${encodeURIComponent(slug)}`);
     return data?.data;

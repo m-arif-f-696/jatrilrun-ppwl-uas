@@ -9,7 +9,7 @@
 @endphp
 
 @section('content')
-<section data-surface="light" x-data="exploreEvents({ fallbackImage: @js(asset('images/events/merapi-run.jpg')) })" class="bg-surface px-6 pb-20 pt-38 lg:px-20">
+<section data-surface="light" x-data="exploreEvents({ fallbackImage: @js(asset('images/events/merapi-run.jpg')) })" @page-change.window="load($event.detail)" class="bg-surface px-6 pb-20 pt-38 lg:px-20">
     <div class="mx-auto flex max-w-[1280px] flex-col gap-10">
 
         <p class="text-label font-medium text-accent">FIND YOUR NEXT CHALLENGE</p>
@@ -51,14 +51,17 @@
 
         {{-- Daftar event --}}
         <h2 class="sr-only">Daftar event</h2>
-        <div class="grid gap-10 lg:grid-cols-3">
-            <x-event.card-dynamic items="filtered" />
+        <div class="grid gap-10 transition-opacity duration-200 lg:grid-cols-3" :class="loading ? 'opacity-60' : 'opacity-100'" :aria-busy="loading">
+            <x-event.card-dynamic items="events" />
         </div>
 
         <p x-cloak x-show="error" x-text="error" class="text-body-sm text-error-text"></p>
-        <p x-cloak x-show="!loading && !error && !filtered.length" class="text-body text-ink-soft">
+        <p x-cloak x-show="!loading && !error && !events.length" class="text-body text-ink-soft">
             Belum ada event yang cocok.
         </p>
+
+        {{-- Pagination (server) --}}
+        <x-ui.pagination meta="meta" label="event" />
 
         <x-ui.notice title="Belum menemukan event yang cocok?">Cek jadwal untuk merencanakan race dan pengambilan racepack berikutnya.</x-ui.notice>
 

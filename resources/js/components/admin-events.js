@@ -36,6 +36,7 @@ const eventStatus = {
     published: { label: 'Published', className: 'bg-success-bg text-on-solid' },
     draft: { label: 'Draft', className: 'bg-surface-subtle text-ink-soft' },
     cancelled: { label: 'Cancelled', className: 'bg-error-bg text-error-text' },
+    completed: { label: 'Selesai', className: 'bg-inverse text-on-solid' },
 };
 
 export default (config = {}) => ({
@@ -49,6 +50,9 @@ export default (config = {}) => ({
     loading: false,
     error: null,
     requestId: 0,
+
+    // Modal upload race result (preview dulu, lalu simpan + tandai event selesai).
+    raceResult: { open: false, event: null, file: null, previewing: false, submitting: false, preview: null, error: null, done: false },
 
     init() {
         this.readFiltersFromQuery();
@@ -162,6 +166,94 @@ export default (config = {}) => ({
 
     statusClass(status) {
         return eventStatus[status]?.className ?? 'bg-surface-subtle text-ink-soft';
+    },
+
+    // ---- race result ----------------------------------------------------------
+
+    canManageRaceResult(event) {
+        return event.canEdit && ['published', 'completed'].includes(event.status);
+    },
+
+    get raceResultIsUpdate() {
+        return this.raceResult.event?.status === 'completed';
+    },
+
+    get raceResultTemplateUrl() {
+        return this.raceResult.event ? `/api/events/${this.raceResult.event.id}/race-results/export` : '#';
+    },
+
+    get canSubmitRaceResult() {
+        const { file, preview, previewing, submitting } = this.raceResult;
+
+        return Boolean(file && preview?.valid && !previewing && !submitting);
+    },
+
+    openRaceResult(event) {
+        this.raceResult = { open: true, event, file: null, previewing: false, submitting: false, preview: null, error: null, done: false };
+    },
+
+    closeRaceResult() {
+        if (this.raceResult.submitting) return;
+
+        this.raceResult.open = false;
+    },
+
+    async chooseRaceResultFile(changeEvent) {
+        const file = changeEvent.target.files?.[0];
+        changeEvent.target.value = '';
+
+        if (!file) return;
+
+        this.raceResult.file = file;
+        this.raceResult.preview = null;
+        this.raceResult.error = null;
+        this.raceResult.previewing = true;
+
+        try {
+            const { data } = await api.post(this.raceResultUrl('/preview'), this.raceResultForm(file));
+
+            if (this.raceResult.file === file) this.raceResult.preview = data.data;
+        } catch (error) {
+            if (this.raceResult.file === file) this.raceResult.error = parseHttpError(error).message;
+        } finally {
+            if (this.raceResult.file === file) this.raceResult.previewing = false;
+        }
+    },
+
+    async submitRaceResult() {
+        if (!this.canSubmitRaceResult) return;
+
+        const { file, event } = this.raceResult;
+        this.raceResult.submitting = true;
+        this.raceResult.error = null;
+
+        try {
+            await api.post(this.raceResultUrl(''), this.raceResultForm(file));
+
+            this.raceResult.done = true;
+            this.events = this.events.map((item) => (item.id === event.id ? { ...item, status: 'completed' } : item));
+        } catch (error) {
+            const payload = error.response?.data?.data;
+
+            if (payload) {
+                this.raceResult.preview = payload;
+            } else {
+                this.raceResult.error = parseHttpError(error).message;
+            }
+        } finally {
+            this.raceResult.submitting = false;
+        }
+    },
+
+    raceResultUrl(suffix) {
+        return `/api/events/${encodeURIComponent(this.raceResult.event.id)}/race-results${suffix}`;
+    },
+
+    raceResultForm(file) {
+        const form = new FormData();
+        form.append('file', file);
+
+        return form;
     },
 
     retry() {
