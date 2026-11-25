@@ -120,7 +120,6 @@ class EventTest extends TestCase
             'type' => null,
             'status' => 'draft',
         ]);
-        $this->assertDatabaseMissing('event_articles', ['event_id' => $eventId]);
         $this->assertDatabaseMissing('categories', ['event_id' => $eventId]);
     }
 

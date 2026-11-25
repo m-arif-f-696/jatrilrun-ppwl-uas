@@ -129,15 +129,8 @@ const buildRoute = (category) => {
     return Object.keys(route).length ? [route] : null;
 };
 
-// Body POST /api/events (lihat CreateRequest): event + artikel + kategori (+ perlengkapan & rute) dalam satu payload.
+// Body POST /api/events (lihat CreateRequest): event + kategori (+ perlengkapan & rute) dalam satu payload.
 export function buildEventPayload(form, categories, bannerPath) {
-    const article = compact({
-        title: form.name.trim(),
-        rules_regulation: (form.rules_regulation ?? '').trim(),
-        schedule_description: (form.schedule_description ?? '').trim(),
-        accommodation_info: (form.accommodation_info ?? '').trim(),
-    });
-
     return compact({
         organizer_id: form.organizer_id,
         name: form.name.trim(),
@@ -154,7 +147,6 @@ export function buildEventPayload(form, categories, bannerPath) {
         refund_percentage: toNumber(form.refund_percent),
         registration_open_at: toDateTime(form.registration_start),
         registration_close_at: toDateTime(form.registration_end),
-        article: [article],
         categories: categories.map((category) => compact({
             category_type_id: category.category_type_id,
             price: toPrice(category.price) ?? 0,

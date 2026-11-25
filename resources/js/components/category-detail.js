@@ -12,15 +12,6 @@ const DEFAULT_RULES = [
     'Detail fasilitas, drop bag, serta ketentuan teknis tambahan menunggu pengumuman resmi.',
 ];
 
-// Aturan dari event.article.rules_regulation (teks, satu aturan per baris). Kosong -> teks bawaan.
-const mapRules = (article) => {
-    const lines = String(article?.rules_regulation ?? '')
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean);
-
-    return lines.length ? lines : DEFAULT_RULES;
-};
 
 // Event (GET /api/events/{slug}) + kategori (GET /api/categories/{id}) -> bentuk yang dipakai halaman.
 function mapCategory(event, summary, detail) {
@@ -57,7 +48,7 @@ function mapCategory(event, summary, detail) {
             limit: point.cut_off_time || DASH,
         })),
         gear: (detail.mandatory_gears ?? []).filter((gear) => gear.is_required !== false).map((gear) => gear.gear_name),
-        rules: mapRules(event.article),
+        rules: DEFAULT_RULES,
         badge: { label: `${distance} · ${type.label}`, tone: type.tone },
         price: rupiah(summary.price),
         facts: [

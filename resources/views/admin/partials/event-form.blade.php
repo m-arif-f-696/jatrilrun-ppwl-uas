@@ -687,13 +687,13 @@
                 this.isSubmitting = true;
                 try {
                     if (cfg.mode === 'create') {
-                        // Kirim ke POST /api/events (event + kategori + rute + artikel dalam satu payload).
+                        // Kirim ke POST /api/events (event + kategori + rute dalam satu payload).
                         await window.axios.post('/api/events', window.buildEventPayload(this.form, this.categories, this.bannerPath));
                         sessionStorage.removeItem(draftKey);
                     } else {
                         // Edit: hanya 1 request untuk data utama (informasi umum & kebijakan refund).
                         // Kategori, rute & checkpoint sudah tersimpan langsung saat aksinya dilakukan.
-                        const { categories, article, ...payload } = window.buildEventPayload(this.form, this.categories, this.bannerPath);
+                        const { categories, ...payload } = window.buildEventPayload(this.form, this.categories, this.bannerPath);
                         // PUT /api/events/{id} memakai nama field name, type, banner_image; organizer_id ikut agar organizer bisa diganti.
                         const { name_event, event_type, banner_image_path, ...rest } = payload;
                         const base = { ...rest, name: name_event, type: event_type, ...(banner_image_path ? { banner_image: banner_image_path } : {}) };

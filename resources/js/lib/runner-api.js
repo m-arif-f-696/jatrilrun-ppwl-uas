@@ -64,12 +64,17 @@ function startTime(iso) {
 export async function fetchRegistration(id) {
     const { data } = await api.get(`/api/registrations/${encodeURIComponent(id)}`);
     const r = data?.data ?? data;
+    const base = mapRegistration(r);
 
     return {
-        ...mapRegistration(r),
+        ...base,
         participant: r.runner?.name ?? '',
         categoryId: r.category_id,
         start: startTime(r.event?.start_date),
+        startDate: r.event?.start_date ?? null,
+        endDate: r.event?.end_date ?? null,
+        description: r.event?.description ?? '',
+        location: base.location || r.event?.start_location || '',
     };
 }
 

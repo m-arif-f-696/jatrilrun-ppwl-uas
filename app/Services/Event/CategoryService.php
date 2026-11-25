@@ -15,7 +15,7 @@ class CategoryService
      * Create a new class instance.
      */
     public function __construct(
-        protected EventArticleService $gearService,
+        protected MandatoryGearService $gearService,
         protected RouteService $routeService
     ) {
         //

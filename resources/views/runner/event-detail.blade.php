@@ -61,9 +61,24 @@
                             </template>
                         </div>
 
-                        <x-runner.button href="#" x-bind:href="categoryUrl" variant="secondary" class="w-full sm:w-62 sm:self-start">
-                            Detail kategori &amp; rute
-                        </x-runner.button>
+                        <div class="flex flex-wrap gap-3">
+                            <x-runner.button
+                                href="#"
+                                x-bind:href="googleCalendarUrl"
+                                x-show="googleCalendarUrl !== '#'"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                variant="primary"
+                                class="w-full sm:w-62"
+                            >
+                                Add to Google Calendar
+                            </x-runner.button>
+
+                            <x-runner.button href="#" x-bind:href="categoryUrl" variant="secondary" class="w-full sm:w-62">
+                                Detail kategori &amp; rute
+                            </x-runner.button>
+
+                        </div>
                     </section>
 
                     {{-- Akses tiket --}}

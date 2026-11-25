@@ -34,7 +34,7 @@ paths:
 
   /events:
     $ref: "/api-docs/paths/events.yaml#/events"
-  /events/my-event:
+  /events/my-events:
     $ref: "/api-docs/paths/events.yaml#/my_event"
   /events/{id}:
     $ref: "/api-docs/paths/events.yaml#/event"

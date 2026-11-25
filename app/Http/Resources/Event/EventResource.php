@@ -36,7 +36,6 @@ class EventResource extends JsonResource
             'registration_open_at' => $this->whenHas('registration_open_at', fn () => $this->registration_open_at?->toIso8601String()),
             'registration_close_at' => $this->whenHas('registration_close_at', fn () => $this->registration_close_at?->toIso8601String()),
             'categories' => $this->whenLoaded('categories'),
-            'article' => $this->whenLoaded('article'),
             'created_at' => $this->whenHas('created_at', fn () => $this->created_at?->toIso8601String()),
             'updated_at' => $this->whenHas('updated_at', fn () => $this->updated_at?->toIso8601String()),
         ];

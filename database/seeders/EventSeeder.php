@@ -148,17 +148,6 @@ class EventSeeder extends Seeder
             ]);
         }
 
-        for ($a = 1; $a <= ($index % 2) + 1; $a++) {
-            DB::table('event_articles')->insert([
-                'id' => (string) Str::uuid(), 'event_id' => $eventId,
-                'title' => $a === 1 ? 'Panduan Peserta '.$d['name'] : 'Informasi Tambahan '.$d['name'],
-                'rules_regulation' => 'Peserta wajib mengikuti arahan panitia, membawa perlengkapan wajib, dan menjaga kebersihan jalur.',
-                'schedule_description' => 'Registrasi ulang pukul 04.30, briefing 05.30, start pukul 06.00.',
-                'accommodation_info' => 'Area parkir, toilet, dan penginapan terdekat tersedia di sekitar '.$d['location'].'.',
-                'created_at' => $now, 'updated_at' => $now,
-            ]);
-        }
-
         $isTrail = in_array($d['type'], ['trail_run'], true);
         foreach ($set as [$distance, $price, $quota]) {
             $categoryId = (string) Str::uuid();
