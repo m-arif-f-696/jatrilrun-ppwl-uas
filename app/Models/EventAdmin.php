@@ -22,8 +22,8 @@ class EventAdmin extends Model
     {
         $query->when(($filter['search'] ?? null), function ($query) use ($filter) {
             $query->whereHas('admin', function ($query) use ($filter) {
-                $query->where('name', 'like', '%'.$filter['search'].'%');
-                $query->orWhere('email', 'like', '%'.$filter['search'].'%');
+                $query->whereLike('name', '%'.$filter['search'].'%');
+                $query->orWhereLike('email', '%'.$filter['search'].'%');
             });
         });
 

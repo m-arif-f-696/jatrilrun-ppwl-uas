@@ -157,9 +157,9 @@ class RefundRequestService
             $query->where(function (Builder $searchQuery) use ($search): void {
                 $searchQuery
                     ->whereHas('registration.runner', fn (Builder $runnerQuery) => $runnerQuery
-                        ->where('name', 'like', "%{$search}%"))
+                        ->whereLike('name', "%{$search}%"))
                     ->orWhereHas('registration.event', fn (Builder $eventQuery) => $eventQuery
-                        ->where('name', 'like', "%{$search}%"));
+                        ->whereLike('name', "%{$search}%"));
             });
         }
 

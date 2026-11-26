@@ -29,7 +29,7 @@ class Event extends Model
 
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        $query->when($filters['search'] ?? null, fn ($q, $s) => $q->where('name', 'like', "%{$s}%")
+        $query->when($filters['search'] ?? null, fn ($q, $s) => $q->whereLike('name', "%{$s}%")
         );
 
         foreach ($this->filterable as $column) {

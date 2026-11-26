@@ -29,8 +29,8 @@ class OrganizerService
 
         if (isset($filters['search'])) {
             $query->where(function ($searchQuery) use ($filters) {
-                $searchQuery->where('name', 'like', "%{$filters['search']}%")
-                    ->orWhere('email', 'like', "%{$filters['search']}%");
+                $searchQuery->whereLike('name', "%{$filters['search']}%")
+                    ->orWhereLike('email', "%{$filters['search']}%");
             });
         }
 

@@ -8,6 +8,7 @@ use App\Models\Ticket;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class CheckInListService
 {
@@ -75,12 +76,12 @@ class CheckInListService
                 $registrationQuery
                     ->where('event_id', $eventId)
                     ->where('status', RegistrationStatus::VERIFIED->value)
-                    ->when($registrationIdPrefix, fn (Builder $idQuery) => $idQuery->where('id', 'like', strtolower($registrationIdPrefix).'%'))
+                    ->when($registrationIdPrefix, fn (Builder $idQuery) => $idQuery->whereRaw(DB::getDriverName() === 'pgsql' ? 'registrations.id::text like ?' : 'registrations.id like ?', [strtolower($registrationIdPrefix).'%']))
                     ->when($search !== null && $search !== '', function (Builder $searchQuery) use ($search): void {
                         $searchQuery->where(function (Builder $nested) use ($search): void {
-                            $nested->where('bib_number', 'like', "%{$search}%")
+                            $nested->whereLike('bib_number', "%{$search}%")
                                 ->orWhereHas('runner', fn (Builder $runnerQuery) => $runnerQuery
-                                    ->where('name', 'like', "%{$search}%"));
+                                    ->whereLike('name', "%{$search}%"));
                         });
                     });
             });

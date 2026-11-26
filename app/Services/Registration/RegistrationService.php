@@ -126,10 +126,10 @@ class RegistrationService
         if (! empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(function (Builder $searchQuery) use ($search): void {
-                $searchQuery->where('bib_number', 'like', "%{$search}%")
+                $searchQuery->whereLike('bib_number', "%{$search}%")
                     ->orWhereHas('runner', fn (Builder $runnerQuery) => $runnerQuery
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%"));
+                        ->whereLike('name', "%{$search}%")
+                        ->orWhereLike('email', "%{$search}%"));
             });
         }
 

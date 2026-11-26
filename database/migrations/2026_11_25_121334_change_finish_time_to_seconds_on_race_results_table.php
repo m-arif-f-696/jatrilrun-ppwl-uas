@@ -21,6 +21,10 @@ return new class extends Migration
             DB::statement('UPDATE race_results SET finish_time_seconds = TIME_TO_SEC(finish_time) WHERE finish_time IS NOT NULL');
         }
 
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('UPDATE race_results SET finish_time_seconds = EXTRACT(EPOCH FROM finish_time)::integer WHERE finish_time IS NOT NULL');
+        }
+
         Schema::table('race_results', function (Blueprint $table) {
             $table->dropColumn('finish_time');
             $table->unique('registration_id', 'race_results_registration_id_unique');
@@ -36,6 +40,10 @@ return new class extends Migration
 
         if (DB::getDriverName() === 'mysql') {
             DB::statement('UPDATE race_results SET finish_time = SEC_TO_TIME(LEAST(finish_time_seconds, 86399)) WHERE finish_time_seconds IS NOT NULL');
+        }
+
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('UPDATE race_results SET finish_time = make_interval(secs => LEAST(finish_time_seconds, 86399))::time WHERE finish_time_seconds IS NOT NULL');
         }
 
         Schema::table('race_results', function (Blueprint $table) {

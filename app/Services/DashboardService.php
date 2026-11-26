@@ -38,7 +38,7 @@ class DashboardService
 
     public function getSuperAdminStatistics(): array
     {
-        // Cukup 2 query efisien ke MySQL
+        // Cukup 2 query efisien ke database
 
         // Query 1: Hitung Total & Waiting sekaligus pakai Conditional Aggregation
         $stats = Registration::query()
