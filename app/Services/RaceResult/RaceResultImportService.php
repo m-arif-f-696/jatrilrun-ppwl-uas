@@ -80,6 +80,12 @@ class RaceResultImportService
                 'message' => 'Race result hanya dapat diunggah untuk event yang sudah dipublish.',
             ], 422));
         }
+
+        if ($event->start_date !== null && now()->lt($event->start_date)) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'Race result baru dapat diunggah setelah event dimulai.',
+            ], 422));
+        }
     }
 
     /**

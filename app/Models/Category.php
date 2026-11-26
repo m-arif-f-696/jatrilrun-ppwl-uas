@@ -23,6 +23,7 @@ class Category extends Model
         'price',
         'quota',
         'max_participant',
+        'bib_last_number',
     ];
 
     protected $casts = [

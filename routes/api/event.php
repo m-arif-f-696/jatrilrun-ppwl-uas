@@ -3,6 +3,7 @@
 use App\Enums\EventRole;
 use App\Http\Controllers\API\CategoryChangeController;
 use App\Http\Controllers\API\CheckInController;
+use App\Http\Controllers\API\Event\CategoryController;
 use App\Http\Controllers\API\Event\EventController;
 use App\Http\Controllers\API\RaceResultController;
 use App\Http\Middleware\EnsureEventAdminPermission;
@@ -41,7 +42,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/{id}/admins', [EventController::class, 'addAdmin']); // add admins to event (super admin only)
     Route::delete('/{id}/admins/{admin_id}', [EventController::class, 'removeAdmin']); // remove admins from event (super admin only)
     Route::patch('/{id}/admins/{admin_id}', [EventController::class, 'updateAdmin']); // update admins in event (super admin only)
-    Route::post('/{id}/categories', [EventController::class, 'addCategory'])
+    Route::post('/{id}/categories', [CategoryController::class, 'store'])
         ->middleware(EnsureEventAdminPermission::has(EventRole::Edit, EventRole::Leader)); // add categories to event (event admin only)
     Route::get('/{event_id}/race-results/export', [RaceResultController::class, 'export'])
         ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader)); // unduh template hasil lomba .xlsx (event admin)

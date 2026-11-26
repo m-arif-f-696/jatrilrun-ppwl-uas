@@ -173,13 +173,6 @@ class RefundRequestService
             throw $this->error('Refund request tidak ditemukan.', 404);
         }
 
-        $this->domainNotifier->refundReviewed($refund, match ($refund->status) {
-            RefundStatus::APPROVED => NotificationType::REFUND_APPROVED,
-            RefundStatus::REJECTED => NotificationType::REFUND_REJECTED,
-            RefundStatus::REFUNDED => NotificationType::REFUND_TRANSFERRED,
-            default => NotificationType::REFUND_REJECTED,
-        }, $reason);
-
         return $refund;
     }
 
@@ -243,6 +236,12 @@ class RefundRequestService
 
                 return $refund->fresh(['registration', 'transaction']);
             });
+
+            $this->domainNotifier->refundReviewed($refund, match ($refund->status) {
+                RefundStatus::APPROVED => NotificationType::REFUND_APPROVED,
+                RefundStatus::REFUNDED => NotificationType::REFUND_TRANSFERRED,
+                default => NotificationType::REFUND_REJECTED,
+            }, $reason);
 
             return $refund;
         } catch (\Throwable $exception) {

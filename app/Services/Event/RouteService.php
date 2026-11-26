@@ -36,6 +36,7 @@ class RouteService
 
         if (isset($routeData['gpx_file']) && ! empty($routeData['gpx_file'])) {
             $temporaryPath = $routeData['gpx_file'];
+            $this->fileUploadService->assertTemporaryPath($temporaryPath);
             $statistics = $this->calculateGPXstatistics(
                 Storage::disk('public')->path($temporaryPath)
             );
@@ -129,6 +130,7 @@ class RouteService
         try {
             if (array_key_exists('gpx_file', $routeData) && ! empty($routeData['gpx_file'])) {
                 $temporaryPath = $routeData['gpx_file'];
+                $this->fileUploadService->assertTemporaryPath($temporaryPath);
                 $statistics = $this->calculateGPXstatistics(
                     Storage::disk('public')->path($temporaryPath)
                 );

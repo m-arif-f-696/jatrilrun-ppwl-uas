@@ -24,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
             ->dailyAt(config('notifications.event_reminder_send_time'))
             ->withoutOverlapping()
             ->onOneServer();
+        $schedule->command('app:clean-temp-uploads')
+            ->daily()
+            ->withoutOverlapping()
+            ->onOneServer();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         // stateful middleware untuk request API dari domain frontend
@@ -32,12 +36,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'error.handler' => ErrorHandlerMiddleware::class,
             'guest.redirect' => RedirectIfAuthenticated::class,
             'role' => EnsureUserHasRole::class,
-        ]);
-
-        // Exclude route API dari verifikasi CSRF (memudahkan testing Postman)
-        // Harus dihapus saat production
-        $middleware->validateCsrfTokens(except: [
-            'api/*',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

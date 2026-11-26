@@ -59,7 +59,7 @@ class UpdateRouteRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'gpx_file' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'gpx_file' => ['sometimes', 'nullable', 'string', 'starts_with:temp/', 'max:255'],
             'distance_km' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
             'elevation_gain_m' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'elevation_loss_m' => ['sometimes', 'nullable', 'integer', 'min:0'],

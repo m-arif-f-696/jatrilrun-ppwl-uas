@@ -6,6 +6,16 @@ use App\Http\Requests\ApiRequest;
 
 class CategoryStoreRequest extends ApiRequest
 {
+    /**
+     * Untuk route POST /events/{id}/categories, event diambil dari path (bukan body).
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->route('id') !== null) {
+            $this->merge(['event_id' => $this->route('id')]);
+        }
+    }
+
     public function rules(): array
     {
         return [

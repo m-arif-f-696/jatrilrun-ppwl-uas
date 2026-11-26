@@ -5,7 +5,6 @@ namespace App\Services\Transaction;
 use App\Enums\CategoryChangeType;
 use App\Enums\EventRole;
 use App\Enums\NotificationType;
-use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
@@ -97,10 +96,7 @@ class TransactionService
                 $query->where('expired', '<=', $expirationTime)
                     ->orWhereHas('registration', function (Builder $registrationQuery) use ($expirationTime): void {
                         $registrationQuery
-                            ->whereIn('status', [
-                                RegistrationStatus::WAITING_PAYMENT->value,
-                                RegistrationStatus::WAITING_CONFIRMATION->value,
-                            ])
+                            ->where('status', RegistrationStatus::WAITING_PAYMENT->value)
                             ->where('slot_reserved_until', '<=', $expirationTime);
                     });
             })
@@ -115,10 +111,7 @@ class TransactionService
                         if (! $lockedTransaction
                             || $lockedTransaction->payment_status !== PaymentStatus::PENDING
                             || ! $lockedTransaction->registration
-                            || ! in_array($lockedTransaction->registration->status, [
-                                RegistrationStatus::WAITING_PAYMENT,
-                                RegistrationStatus::WAITING_CONFIRMATION,
-                            ], true)) {
+                            || $lockedTransaction->registration->status !== RegistrationStatus::WAITING_PAYMENT) {
                             return false;
                         }
 
@@ -391,26 +384,7 @@ class TransactionService
                 ], 404));
             }
 
-            if ($transaction->payment_status === PaymentStatus::PENDING
-                && $transaction->registration?->status === RegistrationStatus::WAITING_CONFIRMATION
-                && ($transaction->expired?->isPast()
-                    || $transaction->registration?->slot_reserved_until?->isPast())) {
-                Log::warning('TransactionService: Payment review rejected because transaction expired', [
-                    'transaction_id' => $transaction->id,
-                    'registration_id' => $transaction->registration_id,
-                    'admin_id' => $admin->id,
-                    'transaction_expired_at' => $transaction->expired?->toIso8601String(),
-                    'slot_reserved_until' => $transaction->registration->slot_reserved_until?->toIso8601String(),
-                ]);
-
-                $transaction->update(['payment_status' => PaymentStatus::EXPIRED->value]);
-                $transaction->registration->update([
-                    'status' => RegistrationStatus::EXPIRED->value,
-                ]);
-
-                return $transaction->fresh('registration');
-            }
-
+            // Pembayaran yang sudah dikirim (WAITING_CONFIRMATION) tidak kedaluwarsa; admin tetap bisa mereview.
             if ($transaction->payment_status !== PaymentStatus::PENDING
                 || $transaction->registration?->status !== RegistrationStatus::WAITING_CONFIRMATION) {
                 throw new HttpResponseException(response()->json([
@@ -446,19 +420,6 @@ class TransactionService
 
             return $transaction->fresh('registration');
         });
-
-        if ($transaction->payment_status === PaymentStatus::EXPIRED) {
-            $this->domainNotifier->transactionExpired($transaction);
-            Log::warning('TransactionService: Payment review rejected because transaction expired', [
-                'transaction_id' => $transaction->id,
-                'registration_id' => $transaction->registration_id,
-                'admin_id' => $admin->id,
-            ]);
-
-            throw new HttpResponseException(response()->json([
-                'message' => 'Batas waktu pembayaran telah berakhir.',
-            ], 422));
-        }
 
         $this->domainNotifier->paymentReviewed(
             $transaction,

@@ -6,8 +6,11 @@ use App\Enums\CategoryChangeStatus;
 use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
 use App\Enums\UserRole;
+use App\Models\Category;
+use App\Models\Event;
 use App\Models\EventAdmin;
 use App\Models\Registration;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Event\CategoryService;
 use App\Services\Transaction\TransactionService;
@@ -151,7 +154,28 @@ class RegistrationService
         6. (opsional) kurangi atau sync kolom quota kategori di tabel categories, tapi ini bisa dilakukan di event listener ketika status registrasi berubah menjadi verified
         */
 
+        try {
+            return $this->createRegistrationInTransaction($runner, $eventId, $categoryId);
+        } catch (QueryException $exception) {
+            // Request paralel dari runner yang sama melanggar unique (runner_id, event_id).
+            if ($exception->getCode() === '23000') {
+                throw new HttpResponseException(response([
+                    'message' => 'Pelari sudah terdaftar di event ini.',
+                ], 400));
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function createRegistrationInTransaction(User $runner, string $eventId, string $categoryId): Registration
+    {
         return DB::transaction(function () use ($runner, $eventId, $categoryId) {
+            $this->assertEventAcceptsRegistration($eventId);
+
+            // Kunci baris kategori agar pengecekan kuota → insert tidak balapan antar request.
+            Category::query()->whereKey($categoryId)->lockForUpdate()->value('id');
+
             // get category price, max_quota from category service
             $category = $this->categoryService->getCategoryById($categoryId);
             $categoryMaxQuota = $category->max_participant;
@@ -173,7 +197,12 @@ class RegistrationService
                 ->where('event_id', $eventId)
                 ->first();
 
-            if ($existingRegistration) {
+            $reusableStatuses = [
+                RegistrationStatus::EXPIRED,
+                RegistrationStatus::REJECTED,
+            ];
+
+            if ($existingRegistration && ! in_array($existingRegistration->status, $reusableStatuses, true)) {
                 Log::warning('Runner already registered in this event', [
                     'runner_id' => $runner->id,
                     'event_id' => $eventId,
@@ -183,30 +212,34 @@ class RegistrationService
                 ], 400));
             }
 
-            // create new registration with status waiting payment
-            $registration = Registration::create([
-                'runner_id' => $runner->id,
-                'event_id' => $eventId,
-                'category_id' => $categoryId,
-                'slot_reserved_until' => now()->addHours(config('duration.slot_reserved_duration')), // set slot reserved until 24 hours from now
-            ]);
+            $slotReservedUntil = now()->addHours((int) config('duration.slot_reserved_duration'));
+
+            if ($existingRegistration) {
+                // Pendaftaran lama sudah tidak aktif: pakai ulang barisnya (unique runner+event) sebagai pendaftaran baru.
+                $existingRegistration->ticket()->delete();
+                $existingRegistration->update([
+                    'category_id' => $categoryId,
+                    'bib_number' => null,
+                    'status' => RegistrationStatus::WAITING_PAYMENT->value,
+                    'slot_reserved_until' => $slotReservedUntil,
+                ]);
+                $registration = $existingRegistration;
+            } else {
+                $registration = Registration::create([
+                    'runner_id' => $runner->id,
+                    'event_id' => $eventId,
+                    'category_id' => $categoryId,
+                    'slot_reserved_until' => $slotReservedUntil,
+                ]);
+            }
 
             // create transaction for this registration
-
             $basePrice = $category->price ?? 0;
-            $distance = $category->categoryType->distance ?? 0;
 
-            // Ambil 3 digit terakhir dari jarak (di-scale ke satuan ribuan) agar aman jika jarak ribuan
-            // Contoh: jarak 1250 -> di-modulus 1000 jadi 250
-            $uniqueCode = (int) fmod($distance * 1000, 1000);
-
-            if ($basePrice > 0) {
-                // Jika ada harga dasar (misal 123.000), tambahkan kode unik (misal + 456 => 123.456)
-                $finalPrice = $basePrice + $uniqueCode;
-            } else {
-                // Jika harga 0 / null
-                $finalPrice = 0; // Atau pakaikan kode unik saja jika memang berbayar
-            }
+            // Kode unik 1-999 per transaksi agar nominal transfer tiap peserta berbeda dan mudah dicocokkan.
+            $finalPrice = $basePrice > 0
+                ? $basePrice + $this->generateUniquePaymentCode($basePrice)
+                : 0;
 
             $transaction = $this->transactionService->createTransactionForRegistration(
                 $registration->id,
@@ -236,6 +269,48 @@ class RegistrationService
 
             return $registration;
         });
+    }
+
+    /**
+     * Event harus published dan berada dalam jendela pendaftaran.
+     */
+    private function assertEventAcceptsRegistration(string $eventId): void
+    {
+        $event = Event::query()->find($eventId);
+
+        $message = match ($event?->registration_phase) {
+            'open' => null,
+            'not_open' => $event->status === 'published' ? 'Pendaftaran belum dibuka.' : 'Event tidak menerima pendaftaran.',
+            default => 'Pendaftaran sudah ditutup.',
+        };
+
+        if ($message !== null) {
+            throw new HttpResponseException(response()->json(['message' => $message], 422));
+        }
+    }
+
+    /**
+     * Cari kode unik (1-999) yang belum dipakai transaksi PENDING lain dengan nominal yang sama.
+     */
+    private function generateUniquePaymentCode(int|float $basePrice): int
+    {
+        $code = random_int(1, 999);
+
+        for ($attempt = 0; $attempt < 50; $attempt++) {
+            $isTaken = Transaction::query()
+                ->where('payment_status', 'PENDING')
+                ->where('direction', 'IN')
+                ->where('amount', $basePrice + $code)
+                ->exists();
+
+            if (! $isTaken) {
+                return $code;
+            }
+
+            $code = $code % 999 + 1;
+        }
+
+        return $code;
     }
 
     public function getQuotaFromCategory(string $categoryId): int

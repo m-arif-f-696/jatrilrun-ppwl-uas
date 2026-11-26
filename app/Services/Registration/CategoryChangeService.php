@@ -249,6 +249,7 @@ class CategoryChangeService
                 if ($request->type === CategoryChangeType::UPGRADE) {
                     $request->registration->update([
                         'status' => RegistrationStatus::WAITING_PAYMENT->value,
+                        'slot_reserved_until' => now()->addHours((int) config('duration.slot_reserved_duration')),
                     ]);
                 }
                 $action = RegistrationAction::CATEGORY_CHANGE_APPROVED;

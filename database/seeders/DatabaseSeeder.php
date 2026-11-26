@@ -7,13 +7,17 @@ use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * RegistrationSeeder (data acak dalam jumlah besar, untuk uji performa) tidak ikut dijalankan secara default:
+     * php artisan db:seed --class=RegistrationSeeder (setelah seeder lain), lalu NotificationSeeder.
+     */
     public function run(): void
     {
         DB::transaction(function (): void {
             $this->call([
                 UserSeeder::class,
                 EventSeeder::class,
-                RegistrationSeeder::class,
+                ScenarioSeeder::class,
                 NotificationSeeder::class,
             ]);
         });

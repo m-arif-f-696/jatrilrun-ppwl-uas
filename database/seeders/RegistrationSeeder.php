@@ -46,7 +46,7 @@ class RegistrationSeeder extends Seeder
         $this->adminIds = DB::table('users')->where('role', 'admin')->orderBy('email')->pluck('id')->all();
         $demoRunnerId = $runnerIds['runner@example.com'];
 
-        $events = DB::table('events')->where('status', '!=', 'draft')->orderBy('start_date')->get();
+        $events = DB::table('events')->where('status', '!=', 'draft')->where('slug', 'not like', 'qa-%')->orderBy('start_date')->get();
 
         foreach ($events as $event) {
             $this->buffer = [];
@@ -127,7 +127,7 @@ class RegistrationSeeder extends Seeder
 
             $this->buffer['registrations'][] = [
                 'id' => $registrationId, 'runner_id' => $runnerId, 'event_id' => $event->id, 'category_id' => $finalCategoryId,
-                'bib_number' => $hasBib ? 'JR-'.$bib : null, 'bib_last_number' => $hasBib ? $bib : 0, 'status' => $status,
+                'bib_number' => $hasBib ? 'JR-'.$bib : null, 'status' => $status,
                 'slot_reserved_until' => in_array($status, [RegistrationStatus::VERIFIED->value, RegistrationStatus::CANCELLED->value], true)
                     ? $start : $reservedUntil,
                 'created_at' => $createdAt, 'updated_at' => $createdAt,
@@ -188,7 +188,6 @@ class RegistrationSeeder extends Seeder
         }
 
         $this->rankFinishers($finishers);
-        DB::table('events')->where('id', $event->id)->update(['bib_last_number' => $bibCounter]);
     }
 
     /**
@@ -232,7 +231,7 @@ class RegistrationSeeder extends Seeder
         $finishers[] = [
             'id' => (string) Str::uuid(), 'registration_id' => $registrationId, 'status' => $resultStatus,
             'seconds' => $seconds, 'category_id' => $category->id,
-            'finish_time' => $seconds === null ? null : sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60),
+
             'created_at' => $start->copy()->addHours(12), 'updated_at' => $start->copy()->addHours(12),
         ];
     }
@@ -256,7 +255,7 @@ class RegistrationSeeder extends Seeder
         foreach ($finishers as $row) {
             $this->buffer['race_results'][] = [
                 'id' => $row['id'], 'registration_id' => $row['registration_id'], 'status' => $row['status'],
-                'finish_time' => $row['finish_time'],
+                'finish_time_seconds' => $row['status'] === RaceResultStatus::DNF->value ? null : $row['seconds'],
                 'overall_rank' => $overall[$row['id']] ?? null, 'category_rank' => $categoryRank[$row['id']] ?? null,
                 'created_at' => $row['created_at'], 'updated_at' => $row['updated_at'],
             ];

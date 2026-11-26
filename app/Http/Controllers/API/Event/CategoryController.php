@@ -71,7 +71,7 @@ class CategoryController extends Controller
         ]);
     }
 
-    public function store(CategoryStoreRequest $request): JsonResponse
+    public function store(CategoryStoreRequest $request, ?string $id = null): JsonResponse
     {
         Log::info('CategoryController: Create category', [
             'event_id' => $request->validated('event_id'),

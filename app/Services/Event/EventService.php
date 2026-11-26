@@ -95,15 +95,15 @@ class EventService
         ]);
 
         $event = Event::visibleTo($user)
-    ->where('slug', $slug)
-    ->with([
-        'categories' => function ($query) {
-            $query->select('categories.*')
-                ->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
-                ->orderBy('category_types.distance_km', 'asc');
-        },
-        'categories.categoryType',
-    ])->first();
+            ->where('slug', $slug)
+            ->with([
+                'categories' => function ($query) {
+                    $query->select('categories.*')
+                        ->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
+                        ->orderBy('category_types.distance_km', 'asc');
+                },
+                'categories.categoryType',
+            ])->first();
 
         if (! $event) {
             Log::warning('EventService: Event not found', [
@@ -331,7 +331,7 @@ class EventService
 
         $event = $this->findEventById($eventId);
         $attributes = $data;
-        unset($attributes['banner_image']);
+        unset($attributes['banner_image'], $attributes['status']);
 
         if ($banner !== null && $banner !== '') {
             $attributes['banner_image'] = $this->fileUploadService->moveToPermanent(
@@ -358,6 +358,11 @@ class EventService
 
         // Load relasi & hitung kondisinya sekaligus dalam 1 query
         $event = $this->findEventById($eventId);
+
+        if ($event->status !== 'draft') {
+            $this->throwPublishError($eventId, 'Cannot publish non-draft event', 'Hanya event berstatus draft yang dapat dipublish');
+        }
+
         $event->loadCount([
             'categories',
             'categories as categories_without_route_count' => function ($query) {

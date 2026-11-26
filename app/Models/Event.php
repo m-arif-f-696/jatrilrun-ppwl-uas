@@ -144,7 +144,6 @@ class Event extends Model
         'banner_image',
         'refund_terms',
         'refund_percentage',
-        'bib_last_number',
         'status',
         'created_by',
         'registration_open_at',
@@ -157,7 +156,6 @@ class Event extends Model
         'refund_percentage' => 'decimal:2',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
-        'bib_last_number' => 'integer',
         'registration_open_at' => 'datetime',
         'registration_close_at' => 'datetime',
     ];
