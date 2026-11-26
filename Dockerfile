@@ -33,7 +33,6 @@ RUN composer dump-autoload --optimize --no-dev --no-scripts 2>/dev/null || true 
     && mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
-USER www-data
 
 
 # Nginx image ini mendengarkan port 8080. Set variable PORT=8080 di service web Railway.
