@@ -37,7 +37,6 @@ COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/app-entrypoint
 ENTRYPOINT ["/usr/local/bin/app-entrypoint"]
 CMD []
 
-USER www-data
 
 # Nginx image ini mendengarkan port 8080. Set variable PORT=8080 di service web Railway.
 EXPOSE 8080
