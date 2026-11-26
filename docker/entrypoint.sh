@@ -5,10 +5,10 @@ set -e
 # 'exec' dipakai agar proses tetap menjadi PID 1 (syarat s6-overlay milik image serversideup).
 case "${APP_ROLE:-web}" in
     worker)
-        exec php artisan queue:work --tries=3 --timeout=120 --max-time=3600 --sleep=3
+        exec su -s /bin/sh www-data -c "exec php artisan queue:work --tries=3 --timeout=120 --max-time=3600 --sleep=3"
         ;;
     scheduler)
-        exec php artisan schedule:work
+        exec su -s /bin/sh www-data -c "exec php artisan schedule:work"
         ;;
     web)
         # Argumen (CMD bawaan image) sengaja diabaikan; meneruskannya membuat /init berjalan di dalam /init.
