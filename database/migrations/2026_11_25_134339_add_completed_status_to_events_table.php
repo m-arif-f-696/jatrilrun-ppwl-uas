@@ -12,9 +12,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('events', function (Blueprint $table) {
-            $table->enum('status', ['draft', 'published', 'cancelled', 'completed'])->default('draft')->change();
-        });
+        if (DB::getDriverName() !== 'pgsql') {
+            Schema::table('events', function (Blueprint $table) {
+                $table->enum('status', ['draft', 'published', 'cancelled', 'completed'])->default('draft')->change();
+            });
+        }
 
         $this->syncPostgresStatusConstraint(['draft', 'published', 'cancelled', 'completed']);
     }
@@ -23,9 +25,11 @@ return new class extends Migration
     {
         DB::table('events')->where('status', 'completed')->update(['status' => 'published']);
 
-        Schema::table('events', function (Blueprint $table) {
-            $table->enum('status', ['draft', 'published', 'cancelled'])->default('draft')->change();
-        });
+        if (DB::getDriverName() !== 'pgsql') {
+            Schema::table('events', function (Blueprint $table) {
+                $table->enum('status', ['draft', 'published', 'cancelled'])->default('draft')->change();
+            });
+        }
 
         $this->syncPostgresStatusConstraint(['draft', 'published', 'cancelled']);
     }
