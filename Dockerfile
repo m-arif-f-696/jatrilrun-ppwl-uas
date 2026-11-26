@@ -33,6 +33,9 @@ RUN composer dump-autoload --optimize --no-dev --no-scripts 2>/dev/null || true 
     && mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/app-entrypoint
+ENTRYPOINT ["app-entrypoint"]
+
 USER www-data
 
 # Nginx image ini mendengarkan port 8080. Set variable PORT=8080 di service web Railway.
