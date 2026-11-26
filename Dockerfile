@@ -34,7 +34,8 @@ RUN composer dump-autoload --optimize --no-dev --no-scripts 2>/dev/null || true 
     && chown -R www-data:www-data storage bootstrap/cache
 
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/app-entrypoint
-ENTRYPOINT ["app-entrypoint"]
+ENTRYPOINT ["/usr/local/bin/app-entrypoint"]
+CMD []
 
 USER www-data
 

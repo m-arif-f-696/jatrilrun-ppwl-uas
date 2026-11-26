@@ -10,7 +10,12 @@ case "${APP_ROLE:-web}" in
     scheduler)
         exec php artisan schedule:work
         ;;
+    web)
+        # Argumen (CMD bawaan image) sengaja diabaikan; meneruskannya membuat /init berjalan di dalam /init.
+        exec /init
+        ;;
     *)
-        exec /init "$@"
+        echo "APP_ROLE tidak dikenal: ${APP_ROLE}" >&2
+        exit 1
         ;;
 esac
