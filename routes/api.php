@@ -50,6 +50,8 @@ Route::prefix('dashboard')->group(function () {
 
 Route::prefix('media')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
-        Route::post('/upload', [MediaUploadController::class, 'storeTemp'])->name('media.upload');
+        Route::post('/upload', [MediaUploadController::class, 'storeTemp'])
+            ->middleware('throttle:uploads')
+            ->name('media.upload');
     });
 });

@@ -32,6 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // stateful middleware untuk request API dari domain frontend
         $middleware->statefulApi();
+        // Railway berada di belakang reverse proxy: percaya X-Forwarded-* agar IP klien benar untuk rate limiter
+        $middleware->trustProxies(at: '*');
+        // Terapkan limiter global 'api' ke semua route API
+        $middleware->throttleApi('api');
         $middleware->alias([
             'error.handler' => ErrorHandlerMiddleware::class,
             'guest.redirect' => RedirectIfAuthenticated::class,
