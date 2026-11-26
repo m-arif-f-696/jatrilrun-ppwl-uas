@@ -32,7 +32,7 @@ COPY --chown=www-data:www-data --from=assets /app/public/build ./public/build
 RUN composer dump-autoload --optimize --no-dev --no-scripts 2>/dev/null || true \
     && mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
-
+COPY --chmod=755 docker/optimize.sh /etc/entrypoint.d/99-optimize.sh
 
 
 # Nginx image ini mendengarkan port 8080. Set variable PORT=8080 di service web Railway.
