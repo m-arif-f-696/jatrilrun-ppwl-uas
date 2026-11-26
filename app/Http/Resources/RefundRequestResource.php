@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\FileUploadService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,6 +31,7 @@ class RefundRequestResource extends JsonResource
             'reviewed_at' => $this->reviewed_at?->toIso8601String(),
             'refunded_at' => $this->refunded_at?->toIso8601String(),
             'proof_path' => $this->proof_path,
+            'proof_url' => app(FileUploadService::class)->privateUrl($this->proof_path),
             'registration' => $this->whenLoaded('registration', fn () => [
                 'id' => $this->registration->id,
                 'runner_id' => $this->registration->runner_id,

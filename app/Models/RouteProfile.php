@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class RouteProfile extends Model
 {
@@ -50,6 +51,6 @@ class RouteProfile extends Model
 
         $path = app(RouteGeoJsonService::class)->path($this);
 
-        return asset('storage/'.$path).'?v='.$this->geojson_synced_at->timestamp;
+        return Storage::disk('public')->url($path).'?v='.$this->geojson_synced_at->timestamp;
     }
 }

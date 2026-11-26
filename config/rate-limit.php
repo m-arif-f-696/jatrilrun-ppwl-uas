@@ -4,6 +4,9 @@ return [
     /** Request per menit per user/IP untuk seluruh API. */
     'api' => env('RATE_LIMIT_API', 120),
 
+    /** Request per menit per IP untuk halaman web (non-API). */
+    'web' => env('RATE_LIMIT_WEB', 300),
+
     /** Percobaan login per menit per email+IP. */
     'login' => env('RATE_LIMIT_LOGIN', 5),
 

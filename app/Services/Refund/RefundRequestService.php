@@ -204,7 +204,7 @@ class RefundRequestService
                     if ($proofPath === null) {
                         throw $this->error('Bukti transfer refund wajib diisi.', 422);
                     }
-                    $permanentProofPath = $this->fileUploadService->moveToPermanent($proofPath, 'refund-proofs');
+                    $permanentProofPath = $this->fileUploadService->moveToPermanent($proofPath, 'refund-proofs', 'private');
                     Transaction::create([
                         'registration_id' => $refund->registration_id,
                         'refund_request_id' => $refund->id,
@@ -246,7 +246,7 @@ class RefundRequestService
             return $refund;
         } catch (\Throwable $exception) {
             if ($permanentProofPath !== null) {
-                $this->fileUploadService->deleteFile($permanentProofPath);
+                $this->fileUploadService->deleteFile($permanentProofPath, 'private');
             }
             throw $exception;
         }

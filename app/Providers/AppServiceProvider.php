@@ -9,8 +9,8 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,8 +32,10 @@ class AppServiceProvider extends ServiceProvider
             : 'ip:'.$request->ip();
 
         // Limiter global untuk seluruh endpoint API
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute((int) config('rate-limit.api', 120))
-            ->by($identifier($request)));
+        // Limiter global (dipasang sebagai middleware global agar request tak terautentikasi pun terhitung).
+        RateLimiter::for('api', fn (Request $request) => $request->is('api/*')
+            ? Limit::perMinute((int) config('rate-limit.api', 120))->by('api-ip:'.$request->ip())
+            : Limit::perMinute((int) config('rate-limit.web', 300))->by('web-ip:'.$request->ip()));
 
         // Login: dibatasi per kombinasi email+IP dan per IP
         RateLimiter::for('auth-login', fn (Request $request) => [

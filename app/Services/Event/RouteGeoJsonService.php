@@ -3,6 +3,7 @@
 namespace App\Services\Event;
 
 use App\Models\RouteProfile;
+use App\Services\FileUploadService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use phpGPX\phpGPX;
@@ -131,7 +132,7 @@ class RouteGeoJsonService
         }
 
         phpGPX::$CALCULATE_STATS = false;
-        $file = (new phpGPX)->load($disk->path($gpxPath));
+        $file = (new phpGPX)->load(app(FileUploadService::class)->localPath($gpxPath, self::DISK));
 
         $points = [];
         foreach ($file->tracks as $track) {

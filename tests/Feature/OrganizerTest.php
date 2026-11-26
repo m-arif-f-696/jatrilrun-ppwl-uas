@@ -127,7 +127,7 @@ class OrganizerTest extends TestCase
                 'data' => [
                     'id' => $organizer->id,
                     'name' => 'Organizer With Logo',
-                    'logo' => asset('storage/'.$organizer->logo),
+                    'logo' => Storage::disk('public')->url($organizer->logo),
                 ],
             ]);
 

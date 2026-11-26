@@ -4,6 +4,7 @@ namespace App\Http\Resources\Event;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class EventResource extends JsonResource
 {
@@ -26,7 +27,7 @@ class EventResource extends JsonResource
             'latitude' => $this->whenHas('latitude'),
             'longitude' => $this->whenHas('longitude'),
             'description' => $this->whenHas('description'),
-            'banner_image' => $this->whenHas('banner_image', fn () => $this->banner_image ? asset('storage/'.$this->banner_image) : null),
+            'banner_image' => $this->whenHas('banner_image', fn () => $this->banner_image ? Storage::disk('public')->url($this->banner_image) : null),
             'refund_terms' => $this->whenHas('refund_terms'),
             'refund_percentage' => $this->whenHas('refund_percentage'),
             'status' => $this->whenHas('status'),

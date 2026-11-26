@@ -4,6 +4,7 @@ namespace App\Http\Resources\Organizer;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class OrganizerAdminResource extends JsonResource
 {
@@ -17,7 +18,7 @@ class OrganizerAdminResource extends JsonResource
             'user_id' => $this->user?->id,
             'name' => $this->user?->name,
             'email' => $this->user?->email,
-            'avatar' => $this->user?->avatar ? asset('storage/'.$this->user->avatar) : null,
+            'avatar' => $this->user?->avatar ? Storage::disk('public')->url($this->user->avatar) : null,
 
             'created_at' => $this->created_at?->toIso8601String(),
         ];

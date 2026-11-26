@@ -311,7 +311,8 @@ class TransactionService
 
                 $permanentProofPath = $this->fileUploadService->moveToPermanent(
                     $proofPath,
-                    'payment-proofs'
+                    'payment-proofs',
+                    'private'
                 );
 
                 $transaction->update([
@@ -349,7 +350,7 @@ class TransactionService
             return $transaction;
         } catch (\Throwable $exception) {
             if ($permanentProofPath !== null) {
-                $this->fileUploadService->deleteFile($permanentProofPath);
+                $this->fileUploadService->deleteFile($permanentProofPath, 'private');
             }
 
             throw $exception;

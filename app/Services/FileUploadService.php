@@ -100,11 +100,13 @@ class FileUploadService
     /**
      * Pindahkan file dari folder temp ke folder permanen saat form diproses
      */
-    public function moveToPermanent(string $tempPath, string $targetFolder): string
+    public function moveToPermanent(string $tempPath, string $targetFolder, string $targetDisk = 'public'): string
     {
         $this->assertTemporaryPath($tempPath);
 
-        if (! Storage::disk('public')->exists($tempPath)) {
+        $tempDisk = Storage::disk('public');
+
+        if (! $tempDisk->exists($tempPath)) {
             throw new HttpResponseException(response()->json([
                 'message' => 'File temporary tidak ditemukan.',
             ], 422));
@@ -113,16 +115,74 @@ class FileUploadService
         $filename = basename($tempPath);
         $newPath = $targetFolder.'/'.$filename;
 
-        // Move/Rename file
-        Storage::disk('public')->move($tempPath, $newPath);
+        if ($targetDisk === 'public') {
+            $tempDisk->move($tempPath, $newPath);
+
+            return $newPath;
+        }
+
+        // Pindah antar disk (misal bucket publik -> bucket privat): salin lewat stream lalu hapus file temp.
+        $stream = $tempDisk->readStream($tempPath);
+        Storage::disk($targetDisk)->writeStream($newPath, $stream);
+
+        if (is_resource($stream)) {
+            fclose($stream);
+        }
+
+        $tempDisk->delete($tempPath);
 
         return $newPath;
     }
 
-    public function deleteFile(string $filePath): void
+    public function deleteFile(string $filePath, string $disk = 'public'): void
     {
-        if (Storage::disk('public')->exists($filePath)) {
-            Storage::disk('public')->delete($filePath);
+        if (Storage::disk($disk)->exists($filePath)) {
+            Storage::disk($disk)->delete($filePath);
         }
+    }
+
+    /**
+     * URL file publik (bucket publik di produksi, storage lokal saat development).
+     */
+    public function publicUrl(?string $path): ?string
+    {
+        return $path ? Storage::disk('public')->url($path) : null;
+    }
+
+    /**
+     * URL sementara untuk file privat (bukti bayar/refund).
+     */
+    public function privateUrl(?string $path, int $minutes = 15): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        return Storage::disk('private')->temporaryUrl($path, now()->addMinutes($minutes));
+    }
+
+    /**
+     * Path file di filesystem lokal. Untuk disk remote (S3) file diunduh dulu ke file sementara
+     * yang dihapus otomatis saat request selesai.
+     */
+    public function localPath(string $path, string $disk = 'public'): string
+    {
+        $storage = Storage::disk($disk);
+
+        if (config("filesystems.disks.{$disk}.driver") === 'local') {
+            return $storage->path($path);
+        }
+
+        $localPath = tempnam(sys_get_temp_dir(), 'upl_');
+        $source = $storage->readStream($path);
+        file_put_contents($localPath, $source);
+
+        if (is_resource($source)) {
+            fclose($source);
+        }
+
+        register_shutdown_function(static fn () => @unlink($localPath));
+
+        return $localPath;
     }
 }

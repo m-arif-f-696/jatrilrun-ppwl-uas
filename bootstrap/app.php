@@ -8,6 +8,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -34,8 +35,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         // Railway berada di belakang reverse proxy: percaya X-Forwarded-* agar IP klien benar untuk rate limiter
         $middleware->trustProxies(at: '*');
-        // Terapkan limiter global 'api' ke semua route API
-        $middleware->throttleApi('api');
+        // Limiter global dipasang sebagai middleware global (setelah TrustProxies) supaya berjalan
+        // sebelum auth:sanctum; kalau lewat group 'api', request 401 tidak ikut terhitung.
+        $middleware->append(ThrottleRequests::class.':api');
         $middleware->alias([
             'error.handler' => ErrorHandlerMiddleware::class,
             'guest.redirect' => RedirectIfAuthenticated::class,

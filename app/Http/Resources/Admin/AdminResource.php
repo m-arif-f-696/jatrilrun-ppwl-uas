@@ -4,6 +4,7 @@ namespace App\Http\Resources\Admin;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class AdminResource extends JsonResource
 {
@@ -16,7 +17,7 @@ class AdminResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
-            'avatar' => $this->avatar ? asset('storage/'.$this->avatar) : null,
+            'avatar' => $this->avatar ? Storage::disk('public')->url($this->avatar) : null,
             'phone_number' => $this->phone_number,
             'profile_status' => $this->profile_status,
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),

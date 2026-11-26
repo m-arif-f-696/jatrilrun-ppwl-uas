@@ -755,7 +755,7 @@
                         // Pratinjau peta dari file GPX yang tersimpan (opsional).
                         if (route.gpx_file) {
                             try {
-                                const response = await fetch('/storage/' + route.gpx_file);
+                                const response = await fetch('/api/categories/' + c.id + '/gpx?source=original');
                                 if (response.ok) c.geo = { coordinates: window.parseGpx(await response.text()).coordinates };
                             } catch (e) { /* tanpa pratinjau peta */ }
                         }
