@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Notifications\QueuedResetPassword;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -232,7 +233,7 @@ class AuthTest extends TestCase
         // 5. Assert bahwa Notifikasi ResetPassword BENAR-BENAR terkirim ke user tersebut
         Notification::assertSentTo(
             [$user],
-            ResetPassword::class,
+            QueuedResetPassword::class,
             function ($notification, $channels) {
                 // Kamu juga bisa memeriksa konten token di dalam notifikasi
                 return ! empty($notification->token);

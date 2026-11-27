@@ -3,7 +3,7 @@
 @section('title', 'Event — Jatrilrun')
 
 @php
-    $categories = ['all' => 'Semua event', 'trail' => 'Trail Run', 'road' => 'Road Run', 'challenge' => 'Challenge'];
+    $categories = ['all' => 'Semua event', 'trail' => 'Trail Run', 'road' => 'Road Run'];
     $typeOptions = ['all' => 'Semua jenis'] + array_slice($categories, 1, null, true);
     $monthOptions = ['all' => 'Semua bulan', 1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'];
 @endphp
