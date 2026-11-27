@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Laravel\Socialite\Socialite;
 
+
 class AuthController extends Controller
 {
     //
@@ -32,11 +33,11 @@ class AuthController extends Controller
         return (new AuthResource($response))->response()->setStatusCode(201);
     }
 
-    public function verifyEmail($id, $hash): JsonResponse
+    public function verifyEmail($id, $hash)
     {
         $response = $this->authService->verifyEmail($id, $hash);
 
-        return response()->json($response, 200);
+        return redirect()->route('login')->with('message', 'Email berhasil diverifikasi. Silakan login.');
     }
 
     // public function resendEmailVerification(Request $request) : JsonResponse {
