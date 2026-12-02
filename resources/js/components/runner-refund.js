@@ -1,4 +1,4 @@
-import { createRefundRequest, fetchRefundInfo, fetchVerifiedRegistrations } from '../lib/runner-api';
+import { createRefundRequest, fetchEventCancellationRefunds, fetchRefundInfo, fetchVerifiedRegistrations, saveRefundAccount } from '../lib/runner-api';
 import { formatRupiah } from '../lib/format';
 import { parseHttpError } from '../lib/http-error';
 
@@ -19,8 +19,10 @@ export default () => ({
     submitted: false,
     loading: true,
     submitting: false,
+    cancelRefunds: [], // refund massal event dibatalkan: runner melengkapi rekening
 
     async init() {
+        this.loadCancelRefunds();
         try {
             this.events = await fetchVerifiedRegistrations();
             const wanted = new URLSearchParams(window.location.search).get('event');
@@ -32,6 +34,53 @@ export default () => ({
             this.error = parseHttpError(e).message || 'Gagal memuat registrasi.';
         } finally {
             this.loading = false;
+        }
+    },
+
+    async loadCancelRefunds() {
+        try {
+            const items = await fetchEventCancellationRefunds();
+            this.cancelRefunds = items.map((r) => ({
+                id: r.id,
+                event: r.event_name ?? '',
+                amount: formatRupiah(r.refund_amount),
+                status: r.status,
+                hasAccount: Boolean(r.provider && r.no_rekening && r.account_holder_name),
+                provider: r.provider ?? '',
+                account: r.no_rekening ?? '',
+                holder: r.account_holder_name ?? '',
+                editing: !(r.provider && r.no_rekening && r.account_holder_name),
+                saving: false,
+                error: '',
+            }));
+        } catch {
+            // Bagian ini opsional: gagal memuat tidak menghalangi form refund biasa.
+        }
+    },
+
+    async saveCancelAccount(refund) {
+        if (refund.saving) return;
+        if (!refund.provider.trim() || !refund.account.trim() || !refund.holder.trim()) {
+            refund.error = 'Isi bank atau e-wallet, nomor rekening, dan nama pemilik rekening.';
+            return;
+        }
+
+        refund.saving = true;
+        refund.error = '';
+
+        try {
+            await saveRefundAccount(refund.id, {
+                noRekening: refund.account.trim(),
+                provider: refund.provider.trim(),
+                accountHolderName: refund.holder.trim(),
+            });
+            refund.hasAccount = true;
+            refund.editing = false;
+        } catch (e) {
+            const { errors, message } = parseHttpError(e);
+            refund.error = message || Object.values(errors ?? {})[0] || 'Gagal menyimpan rekening.';
+        } finally {
+            refund.saving = false;
         }
     },
 

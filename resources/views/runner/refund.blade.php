@@ -38,6 +38,38 @@
 
             <p x-show="loading" class="text-body text-ink-soft">Memuat registrasi…</p>
 
+            {{-- Refund otomatis karena event dibatalkan: peserta cukup melengkapi rekening tujuan --}}
+            <section x-cloak x-show="cancelRefunds.length" class="flex flex-col gap-4">
+                <h2 class="text-section font-bold">Refund event dibatalkan</h2>
+                <template x-for="refund in cancelRefunds" :key="refund.id">
+                    <div class="flex flex-col gap-4 rounded-panel border border-line bg-surface p-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-label font-semibold" x-text="refund.event"></p>
+                            <p class="text-label font-medium" x-text="'Refund 100%: ' + refund.amount"></p>
+                        </div>
+                        <p x-show="refund.hasAccount && !refund.editing" class="text-body-sm text-ink-soft"
+                            x-text="'Rekening tercatat: ' + refund.provider + ' · ' + refund.account + ' · ' + refund.holder + '. Admin akan mentransfer dan mencatat bukti transfer.'"></p>
+                        <p x-show="!refund.hasAccount" class="text-body-sm text-warning-text">Lengkapi rekening tujuan agar admin dapat mentransfer refund.</p>
+
+                        <div x-show="refund.editing" class="grid gap-4 md:grid-cols-3">
+                            <input type="text" x-model="refund.provider" maxlength="100" placeholder="Bank / e-wallet" aria-label="Bank atau e-wallet"
+                                class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink placeholder:text-ink-soft focus:border-brand focus:outline-none">
+                            <input type="text" x-model="refund.account" inputmode="numeric" maxlength="100" placeholder="Nomor rekening" aria-label="Nomor rekening"
+                                class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink placeholder:text-ink-soft focus:border-brand focus:outline-none">
+                            <input type="text" x-model="refund.holder" maxlength="150" placeholder="Nama pemilik rekening" aria-label="Nama pemilik rekening"
+                                class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink placeholder:text-ink-soft focus:border-brand focus:outline-none">
+                        </div>
+                        <p x-show="refund.error" x-cloak role="alert" class="text-body-sm text-error-text" x-text="refund.error"></p>
+                        <div class="flex gap-3">
+                            <x-runner.button x-show="refund.editing" x-on:click="saveCancelAccount(refund)" x-bind:disabled="refund.saving" class="w-full sm:w-56 disabled:cursor-not-allowed disabled:opacity-60">
+                                <span x-text="refund.saving ? 'Menyimpan…' : 'Simpan rekening'">Simpan rekening</span>
+                            </x-runner.button>
+                            <x-runner.button x-show="refund.hasAccount && !refund.editing" variant="secondary" x-on:click="refund.editing = true" class="w-full sm:w-56">Ubah rekening</x-runner.button>
+                        </div>
+                    </div>
+                </template>
+            </section>
+
             {{-- Kosong: belum ada registrasi Verified (belum ada di Figma) --}}
             <div x-cloak x-show="!loading && !events.length" class="flex flex-col items-start gap-6">
                 <p class="text-body text-ink-soft">Refund hanya bisa diajukan untuk registrasi yang sudah terverifikasi dan dibayar.</p>

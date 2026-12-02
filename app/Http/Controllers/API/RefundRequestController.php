@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Refund\CreateRefundRequest;
 use App\Http\Requests\Refund\IndexRefundRequest;
 use App\Http\Requests\Refund\ReviewRefundRequest;
+use App\Http\Requests\Refund\UpdateRefundAccountRequest;
 use App\Http\Resources\RefundRequestListResource;
 use App\Http\Resources\RefundRequestResource;
 use App\Services\Refund\RefundRequestService;
@@ -45,6 +46,14 @@ class RefundRequestController extends Controller
         return (new RefundRequestResource($this->service->get($id, $request->user())))
             ->additional([
                 'message' => 'Detail refund request berhasil diambil',
+            ])->response();
+    }
+
+    public function updateAccount(UpdateRefundAccountRequest $request, string $id): JsonResponse
+    {
+        return (new RefundRequestResource($this->service->updateAccount($id, $request->user(), $request->validated())))
+            ->additional([
+                'message' => 'Rekening refund berhasil disimpan',
             ])->response();
     }
 

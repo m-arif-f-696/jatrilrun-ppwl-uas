@@ -162,6 +162,26 @@
                             </div>
                         </template>
 
+                        {{-- Catat transfer refund (APPROVED → REFUNDED): bukti transfer wajib, rekening peserta harus lengkap --}}
+                        <template x-if="isRefundTransferable">
+                            <div class="flex flex-col gap-3">
+                                <div x-show="isAccountMissing" x-cloak>
+                                    <x-runner.notice title="Rekening peserta belum lengkap">
+                                        Peserta perlu mengisi bank, nomor rekening, dan nama pemilik rekening dari halaman Refund Request sebelum transfer dapat dicatat.
+                                    </x-runner.notice>
+                                </div>
+                                <h4 class="text-label font-semibold text-ink">Catat transfer refund</h4>
+                                <input type="file" accept="image/jpeg,image/png" class="sr-only" tabindex="-1" x-ref="proofInput"
+                                    @change="pickProof($event.target.files[0]); $event.target.value = ''">
+                                <button type="button" @click="$refs.proofInput.click()" :disabled="recordLoading || isAccountMissing"
+                                    class="flex w-full flex-col items-center gap-1 rounded-panel border border-dashed border-line bg-surface p-4 text-center transition-colors hover:bg-surface-subtle cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">
+                                    <span class="break-all text-label font-medium" x-text="proofFile ? proofFile.name : 'Pilih bukti transfer (JPG/PNG)'"></span>
+                                    <span class="text-caption text-ink-soft">Maksimal 5 MB</span>
+                                </button>
+                                <p x-cloak x-show="proofError" x-text="proofError" role="alert" class="text-caption text-error-text"></p>
+                            </div>
+                        </template>
+
                         <template x-if="isPending">
                             <x-runner.notice title="Periksa kebijakan event">
                                 Pastikan kategori, kuota, dan kelayakan pengajuan sebelum menyetujui.
@@ -191,11 +211,15 @@
 
                 <template x-if="!isPending">
                     <div class="flex flex-col gap-2">
+                        <button type="button" x-show="isRefundTransferable" x-cloak @click="recordTransfer()" :disabled="recordLoading || isAccountMissing"
+                            class="h-12 w-full rounded-xl bg-brand text-on-solid font-semibold text-label flex items-center justify-center shadow-btn-rest hover:bg-brand-hover active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                            <span x-text="recordLoading ? 'Menyimpan…' : 'Tandai sudah ditransfer'"></span>
+                        </button>
                         <button type="button" @click="closeReview()"
                             class="h-12 w-full rounded-xl border border-line bg-surface text-ink font-semibold text-label flex items-center justify-center hover:bg-surface-subtle active:scale-[0.98] transition-all cursor-pointer">
                             Tutup
                         </button>
-                        <p class="text-caption text-ink-soft">Permintaan ini sudah diputuskan.</p>
+                        <p class="text-caption text-ink-soft" x-text="isRefundTransferable ? 'Refund sudah disetujui. Catat bukti transfer untuk menyelesaikannya.' : 'Permintaan ini sudah diputuskan.'"></p>
                     </div>
                 </template>
             </div>

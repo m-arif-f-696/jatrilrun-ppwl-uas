@@ -284,7 +284,7 @@ class HighSeverityRegressionTest extends TestCase
         $this->assertSame($admin->id, $user->id);
     }
 
-    public function test_h14_race_result_cannot_be_imported_before_event_starts(): void
+    public function test_h14_race_result_cannot_be_imported_before_event_ends(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $event = $this->createEvent(['start_date' => now()->addDays(3), 'end_date' => now()->addDays(4)], $admin, EventRole::Edit);
@@ -294,7 +294,7 @@ class HighSeverityRegressionTest extends TestCase
                 'file' => UploadedFile::fake()->create('results.csv', 1, 'text/csv'),
             ])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'Race result baru dapat diunggah setelah event dimulai.');
+            ->assertJsonPath('message', 'Race result baru dapat diunggah setelah event berakhir.');
 
         $this->assertSame('published', $event->fresh()->status);
     }

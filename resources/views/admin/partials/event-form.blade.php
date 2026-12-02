@@ -183,6 +183,11 @@
             <x-ui.confirm-modal show="confirmCancel" title="Batalkan event?" icon="trash" variant="danger"
                 on-confirm="cancelEvent()" loading="isChangingStatus" confirm-label="Batalkan event" cancel-label="Kembali">
                 <p class="text-body-sm text-ink-soft">Event <span class="font-medium text-ink" x-text="form.name"></span> akan dibatalkan dan tidak bisa dipublish kembali.</p>
+                <ul class="mt-3 list-disc space-y-1 pl-5 text-body-sm text-ink-soft">
+                    <li>Pendaftaran ditutup dan seluruh check-in diblokir.</li>
+                    <li>Semua peserta berbayar otomatis mendapat refund 100% dari saldo pembayaran bersih.</li>
+                    <li>Refund diproses di menu User Requests tab Refund: peserta melengkapi rekening, lalu admin mencatat bukti transfer.</li>
+                </ul>
             </x-ui.confirm-modal>
 
             {{-- Konfirmasi hapus (wajib sebelum menghapus) --}}

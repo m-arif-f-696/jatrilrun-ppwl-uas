@@ -116,7 +116,7 @@ class RefundRequestService
             ->latest('requested_at');
 
         if (! empty($filters['status'])) {
-            $query->where('status', $filters['status']);
+            $query->whereIn('status', explode(',', $filters['status']));
         }
 
         return $query->paginate($perPage, ['*'], 'page', (int) ($filters['page'] ?? 1));
@@ -218,6 +218,10 @@ class RefundRequestService
                 if ($nextStatus === RefundStatus::REFUNDED) {
                     if ($proofPath === null) {
                         throw $this->error('Bukti transfer refund wajib diisi.', 422);
+                    }
+                    if (blank($refund->no_rekening) || blank($refund->provider)
+                        || ($refund->is_event_cancellation && blank($refund->account_holder_name))) {
+                        throw $this->error('Data rekening peserta belum lengkap. Minta peserta melengkapi rekening sebelum mencatat transfer.', 422);
                     }
                     if ((float) $refund->refund_amount > $this->balance($refund->registration_id)) {
                         throw $this->error('Nominal refund melebihi saldo pembayaran bersih peserta.', 422);
@@ -327,6 +331,32 @@ class RefundRequestService
             });
 
         return $count;
+    }
+
+    /**
+     * Runner melengkapi rekening tujuan refund (terutama refund massal event dibatalkan yang dibuat tanpa rekening).
+     *
+     * @param  array{no_rekening: string, provider: string, account_holder_name: string}  $data
+     */
+    public function updateAccount(string $id, User $runner, array $data): RefundRequest
+    {
+        return DB::transaction(function () use ($id, $runner, $data): RefundRequest {
+            $refund = RefundRequest::query()->with('registration')->lockForUpdate()->find($id);
+            if (! $refund || $refund->registration?->runner_id !== $runner->id) {
+                throw $this->error('Refund request tidak ditemukan.', 404);
+            }
+            if (! in_array($refund->status, [RefundStatus::PENDING, RefundStatus::APPROVED], true)) {
+                throw $this->error('Rekening tidak dapat diubah pada status refund saat ini.', 409);
+            }
+
+            $refund->update([
+                'no_rekening' => $data['no_rekening'],
+                'provider' => $data['provider'],
+                'account_holder_name' => $data['account_holder_name'],
+            ]);
+
+            return $refund->fresh('registration');
+        });
     }
 
     private function balance(string $registrationId): float

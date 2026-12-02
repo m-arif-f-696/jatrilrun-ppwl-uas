@@ -188,6 +188,23 @@ export async function fetchRefundInfo(registrationId) {
     };
 }
 
+// Refund massal akibat event dibatalkan milik runner yang masih berjalan (menunggu rekening / transfer).
+export async function fetchEventCancellationRefunds() {
+    const { data } = await api.get('/api/refund-requests', { params: { status: 'PENDING,APPROVED', per_page: 50 } });
+
+    return (data?.data ?? []).filter((r) => r.is_event_cancellation);
+}
+
+// PATCH /api/refund-requests/{id}/account: lengkapi rekening tujuan refund.
+export async function saveRefundAccount(refundId, { noRekening, provider, accountHolderName }) {
+    await api.get('/sanctum/csrf-cookie');
+    await api.patch(`/api/refund-requests/${encodeURIComponent(refundId)}/account`, {
+        no_rekening: noRekening,
+        provider,
+        account_holder_name: accountHolderName,
+    });
+}
+
 // POST /api/refund-requests
 export async function createRefundRequest({ registrationId, reason, noRekening, provider, accountHolderName }) {
     await api.get('/sanctum/csrf-cookie');

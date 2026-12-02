@@ -34,6 +34,8 @@ Route::prefix('refund-requests')->group(function () {
         Route::get('/', [RefundRequestController::class, 'index'])
             ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader));
         Route::post('/', [RefundRequestController::class, 'store']);
+        // runner melengkapi rekening tujuan refund miliknya (refund massal event dibatalkan)
+        Route::patch('/{id}/account', [RefundRequestController::class, 'updateAccount']);
         Route::get('/{id}', [RefundRequestController::class, 'show'])
             ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader));
         Route::patch('/{id}', [RefundRequestController::class, 'update'])

@@ -1,4 +1,5 @@
 import api from '../lib/api';
+import { uploadProof } from '../lib/transactions';
 import { parseHttpError } from '../lib/http-error';
 import { formatDateTime, formatRupiah, formatSignedRupiah } from '../lib/format';
 
@@ -23,9 +24,11 @@ const tabConfig = {
     refund: {
         endpoint: '/api/refund-requests',
         updateEndpoint: '/api/refund-requests',
+        // Refund yang masih perlu ditangani: menunggu keputusan (PENDING) atau menunggu catatan transfer (APPROVED).
+        statuses: 'PENDING,APPROVED',
         columns: ['Peserta', 'Event', 'Kategori', 'Estimasi refund'],
         gridTemplate: '1.3fr 1.4fr 0.9fr 1.2fr 1fr 0.9fr',
-        empty: 'Tidak ada permintaan refund yang menunggu tinjauan.',
+        empty: 'Tidak ada permintaan refund yang menunggu tindakan.',
     },
 };
 
@@ -73,6 +76,9 @@ export default () => ({
     rejectReason: '',
     refundAmount: '',
     amountError: '',
+    proofFile: null,
+    proofError: '',
+    recordLoading: false,
 
     init() {
         const params = new URLSearchParams(window.location.search);
@@ -149,7 +155,7 @@ export default () => ({
         }
 
         return [
-            orDash(item.runner_name),
+            item.is_event_cancellation ? `${orDash(item.runner_name)} (event dibatalkan)` : orDash(item.runner_name),
             orDash(item.event_name),
             orDash(item.category_name),
             formatRupiah(item.refund_amount),
@@ -157,7 +163,12 @@ export default () => ({
     },
 
     statusLabel(status) {
-        return statusLabels[(status || '').toUpperCase()] ?? status ?? dash;
+        const key = (status || '').toUpperCase();
+
+        // Refund yang sudah disetujui tinggal menunggu admin mencatat bukti transfer.
+        if (this.tab === 'refund' && key === 'APPROVED') return 'Menunggu transfer';
+
+        return statusLabels[key] ?? status ?? dash;
     },
 
     statusClass(status) {
@@ -213,7 +224,7 @@ export default () => ({
     // ---- memuat daftar -------------------------------------------------------
 
     params(tab, extra = {}) {
-        const params = { status: 'PENDING', per_page: PER_PAGE, page: this.page, ...extra };
+        const params = { status: tabConfig[tab].statuses ?? 'PENDING', per_page: PER_PAGE, page: this.page, ...extra };
 
         if (this.filters.search.trim()) params.search = this.filters.search.trim();
         if (tab === 'category' && this.filters.type) params.type = this.filters.type;
@@ -233,7 +244,7 @@ export default () => ({
 
             this.items = data.data ?? [];
             this.meta = data.meta ?? null;
-            this.pendingCounts[this.tab] = data.counts?.pending ?? this.meta?.total ?? this.items.length;
+            this.pendingCounts[this.tab] = this.queueCount(data);
 
             // Halaman melebihi jumlah halaman (mis. setelah item selesai ditinjau): mundur ke halaman terakhir.
             if (!this.items.length && this.meta && this.page > this.meta.last_page && this.meta.last_page >= 1) {
@@ -259,13 +270,21 @@ export default () => ({
 
         try {
             const { data } = await api.get(tabConfig[other].endpoint, {
-                params: { status: 'PENDING', per_page: 1, page: 1 },
+                params: { status: tabConfig[other].statuses ?? 'PENDING', per_page: 1, page: 1 },
             });
 
-            this.pendingCounts[other] = data.counts?.pending ?? data.meta?.total ?? 0;
+            this.pendingCounts[other] = this.queueCount(data, other);
         } catch {
             // Label tab lain tanpa angka.
         }
+    },
+
+    // Jumlah antrean: menunggu keputusan, ditambah (khusus refund) yang menunggu catatan transfer.
+    queueCount(data, tab = this.tab) {
+        const counts = data.counts ?? {};
+        const base = counts.pending ?? data.meta?.total ?? 0;
+
+        return tab === 'refund' ? base + (counts.approved ?? 0) : base;
     },
 
     retry() {
@@ -322,12 +341,14 @@ export default () => ({
     refundDetail(item) {
         const percentage = Number(item.refund_percentage);
         const policy = [percentage > 0 ? `${percentage}%` : null, item.refund_terms].filter(Boolean).join(' · ');
+        const account = [item.provider, item.no_rekening, item.account_holder_name].filter(Boolean).join(' · ');
 
         const rows = [
+            { label: 'Jenis refund', value: item.is_event_cancellation ? 'Event dibatalkan (refund 100%)' : 'Pengajuan peserta' },
             { label: 'Pembayaran awal', value: formatRupiah(item.paid_amount) },
             { label: 'Kebijakan', value: orDash(policy) },
             { label: this.isRefundEditable ? 'Nominal sesuai kebijakan' : 'Nominal refund', value: formatRupiah(item.refund_amount) },
-            { label: 'Rekening tujuan', value: orDash([item.provider, item.no_rekening, item.account_holder_name].filter(Boolean).join(' · ')) },
+            { label: 'Rekening tujuan', value: account || 'Belum diisi peserta', wide: true },
             { label: 'Email', value: orDash(item.runner_email) },
             { label: 'Alasan', value: orDash(item.reason), wide: true },
             { label: 'Diajukan', value: formatDateTime(item.requested_at ?? item.created_at), wide: true },
@@ -354,6 +375,8 @@ export default () => ({
         this.activeId = item.id;
         this.drawerOpen = true;
         this.amountError = '';
+        this.proofFile = null;
+        this.proofError = '';
         // Nominal refund diisi dulu dengan hasil kebijakan event; admin bisa menyesuaikannya.
         this.refundAmount = this.tab === 'refund' ? String(Math.round(Number(item.refund_amount) || 0)) : '';
     },
@@ -365,6 +388,78 @@ export default () => ({
         this.rejectReason = '';
         this.refundAmount = '';
         this.amountError = '';
+        this.proofFile = null;
+        this.proofError = '';
+    },
+
+    // ---- catat transfer refund (status APPROVED → REFUNDED) -------------------
+
+    get isRefundTransferable() {
+        return this.tab === 'refund' && this.activeItem !== null && this.statusOf(this.activeItem) === 'APPROVED';
+    },
+
+    // Rekening peserta harus lengkap sebelum transfer dicatat (refund event dibatalkan dibuat tanpa rekening).
+    get isAccountMissing() {
+        const item = this.activeItem;
+
+        return Boolean(item) && (!item.provider || !item.no_rekening || (item.is_event_cancellation && !item.account_holder_name));
+    },
+
+    pickProof(file) {
+        this.proofError = '';
+        if (!file) return;
+
+        if (!['image/jpeg', 'image/png'].includes(file.type)) {
+            this.proofFile = null;
+            this.proofError = 'Format bukti harus JPG atau PNG.';
+
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            this.proofFile = null;
+            this.proofError = 'Ukuran bukti maksimal 5 MB.';
+
+            return;
+        }
+
+        this.proofFile = file;
+    },
+
+    async recordTransfer() {
+        const item = this.activeItem;
+
+        if (!item || this.recordLoading) return;
+        if (this.isAccountMissing) {
+            this.proofError = 'Rekening peserta belum lengkap. Minta peserta melengkapinya terlebih dahulu.';
+
+            return;
+        }
+        if (!this.proofFile) {
+            this.proofError = 'Pilih bukti transfer refund terlebih dahulu.';
+
+            return;
+        }
+
+        this.recordLoading = true;
+        this.proofError = '';
+
+        try {
+            const proofPath = await uploadProof(this.proofFile);
+            if (!proofPath) throw new Error('Upload gagal');
+
+            await api.patch(`${tabConfig.refund.updateEndpoint}/${item.id}`, { status: 'REFUNDED', proof_path: proofPath });
+
+            this.proofFile = null;
+            await this.load();
+            this.loadOtherCount();
+            this.closeReview();
+        } catch (error) {
+            const { errors, message } = parseHttpError(error);
+
+            this.proofError = errors?.proof_path || message || 'Gagal mencatat transfer refund.';
+        } finally {
+            this.recordLoading = false;
+        }
     },
 
     // ---- nominal refund ------------------------------------------------------
