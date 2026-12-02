@@ -29,6 +29,8 @@ class RefundRequest extends Model
         'rejection_reason',
         'no_rekening',
         'provider',
+        'account_holder_name',
+        'is_event_cancellation',
         'requested_at',
         'reviewed_by',
         'reviewed_at',
@@ -38,6 +40,7 @@ class RefundRequest extends Model
 
     protected $casts = [
         'status' => RefundStatus::class,
+        'is_event_cancellation' => 'boolean',
         'refund_percentage' => 'decimal:2',
         'refund_amount' => 'decimal:2',
         'requested_at' => 'datetime',

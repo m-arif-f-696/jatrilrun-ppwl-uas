@@ -23,5 +23,7 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware(EnsureEventAdminPermission::has(EventRole::Edit, EventRole::Leader));
 
     Route::get('/{id}/ticket', [RegistrationController::class, 'ticket']);
+    // runner membatalkan registrasi WAITING_PAYMENT yang belum upload bukti bayar
+    Route::post('/{id}/cancel', [RegistrationController::class, 'cancel']);
 
 });

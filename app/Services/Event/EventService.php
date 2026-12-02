@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\EventAdmin;
 use App\Models\User;
 use App\Services\FileUploadService;
+use App\Services\Refund\RefundRequestService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -95,15 +96,15 @@ class EventService
         ]);
 
         $event = Event::visibleTo($user)
-            ->where('slug', $slug)
-            ->with([
-                'categories' => function ($query) {
-                    $query->select('categories.*')
-                        ->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
-                        ->orderBy('category_types.distance_km', 'asc');
-                },
-                'categories.categoryType',
-            ])->first();
+    ->where('slug', $slug)
+    ->with([
+        'categories' => function ($query) {
+            $query->select('categories.*')
+                ->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
+                ->orderBy('category_types.distance_km', 'asc');
+        },
+        'categories.categoryType',
+    ])->first();
 
         if (! $event) {
             Log::warning('EventService: Event not found', [
@@ -426,9 +427,28 @@ class EventService
             ], 400));
         }
 
-        $event->update([
-            'status' => 'cancelled',
-        ]);
+        DB::transaction(function () use ($eventId, $adminId): void {
+            $lockedEvent = Event::query()->lockForUpdate()->findOrFail($eventId);
+            if ($lockedEvent->status !== 'published') {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Hanya event yang sudah dipublish yang dapat dibatalkan',
+                ], 400));
+            }
+
+            $lockedEvent->update([
+                'status' => 'cancelled',
+            ]);
+
+            $refundCount = app(RefundRequestService::class)
+                ->createEventCancellationRefunds($lockedEvent, User::query()->findOrFail($adminId));
+
+            Log::info('EventService: Event cancellation refunds created', [
+                'eventId' => $eventId,
+                'refundCount' => $refundCount,
+            ]);
+        });
+
+        $event->refresh();
 
         Log::info('EventService: Event cancelled successfully', [
             'eventId' => $eventId,

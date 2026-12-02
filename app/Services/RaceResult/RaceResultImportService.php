@@ -81,9 +81,9 @@ class RaceResultImportService
             ], 422));
         }
 
-        if ($event->start_date !== null && now()->lt($event->start_date)) {
+        if ($event->end_date === null || now()->lte($event->end_date)) {
             throw new HttpResponseException(response()->json([
-                'message' => 'Race result baru dapat diunggah setelah event dimulai.',
+                'message' => 'Race result baru dapat diunggah setelah event berakhir.',
             ], 422));
         }
     }

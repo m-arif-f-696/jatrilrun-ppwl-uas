@@ -91,6 +91,13 @@ class RegistrationSeeder extends Seeder
             $registrationId = (string) Str::uuid();
             $verifiedAdmin = $this->faker->randomElement($this->adminIds);
             $amount = (float) $category->price;
+            // Kategori gratis (Rp0) tidak melewati alur pembayaran: langsung VERIFIED dengan BIB dan tiket.
+            if ($amount <= 0 && in_array($status, [
+                RegistrationStatus::WAITING_PAYMENT->value, RegistrationStatus::WAITING_CONFIRMATION->value,
+                RegistrationStatus::REJECTED->value, RegistrationStatus::EXPIRED->value,
+            ], true)) {
+                $status = RegistrationStatus::VERIFIED->value;
+            }
             $method = $this->faker->randomElement(PaymentMethod::cases())->value;
             $reservedUntil = $createdAt->copy()->addDay();
 
@@ -142,7 +149,7 @@ class RegistrationSeeder extends Seeder
                 RegistrationStatus::EXPIRED->value => PaymentStatus::EXPIRED->value,
                 default => PaymentStatus::APPROVED->value,
             };
-            $hasProof = $status !== RegistrationStatus::WAITING_PAYMENT->value && $status !== RegistrationStatus::EXPIRED->value;
+            $hasProof = $amount > 0 && $status !== RegistrationStatus::WAITING_PAYMENT->value && $status !== RegistrationStatus::EXPIRED->value;
             $paidAt = $createdAt->copy()->addMinutes($this->faker->numberBetween(5, 600));
             $reviewedAt = $paidAt->copy()->addMinutes($this->faker->numberBetween(10, 720));
             $reviewed = in_array($paymentStatus, [PaymentStatus::APPROVED->value, PaymentStatus::REJECTED->value], true);
@@ -302,6 +309,19 @@ class RegistrationSeeder extends Seeder
                 $this->log($registrationId, RegistrationAction::CATEGORY_CHANGE_PAYMENT_SUBMITTED->value, $from->id, $target->id, $runnerId, $changeId, 'Pembayaran selisih dikirim.', $requestedAt->copy()->addHour());
             }
         }
+        if ($status === CategoryChangeStatus::APPROVED->value && $type === CategoryChangeType::DOWNGRADE->value) {
+            // Downgrade: admin wajib mencatat bukti transfer pengembalian selisih.
+            $this->buffer['transactions'][] = [
+                'id' => (string) Str::uuid(), 'registration_id' => $registrationId, 'refund_request_id' => null,
+                'category_change_request_id' => $changeId,
+                'transaction_type' => TransactionType::CATEGORY_CHANGE->value, 'direction' => TransactionDirection::OUT->value,
+                'amount' => (float) $from->price - (float) $target->price, 'payment_method' => PaymentMethod::TRANSFER_BANK->value,
+                'payment_status' => PaymentStatus::APPROVED->value,
+                'expired' => null, 'proof_path' => $this->paymentProof(),
+                'verified_by' => $reviewerId, 'verified_at' => $reviewedAt,
+                'notes' => 'Pengembalian selisih downgrade (bukti transfer dicatat admin).', 'created_at' => $reviewedAt, 'updated_at' => $reviewedAt,
+            ];
+        }
         if ($status === CategoryChangeStatus::APPROVED->value) {
             $this->log($registrationId, RegistrationAction::CATEGORY_CHANGE_APPROVED->value, $from->id, $target->id, $reviewerId, $changeId, 'Pindah kategori disetujui.', $reviewedAt);
         } elseif ($status === CategoryChangeStatus::REJECTED->value) {
@@ -325,7 +345,10 @@ class RegistrationSeeder extends Seeder
             'refund_terms' => $event->refund_terms, 'status' => $status,
             'refund_percentage' => $percentage, 'refund_amount' => $rejected ? 0 : $refundAmount,
             'rejection_reason' => $rejected ? 'Pengajuan melewati batas waktu refund.' : null,
-            'no_rekening' => $this->faker->numerify('##########'), 'provider' => $this->faker->randomElement(self::BANKS),
+            'no_rekening' => $isCancelledEvent ? null : $this->faker->numerify('##########'),
+            'provider' => $isCancelledEvent ? null : $this->faker->randomElement(self::BANKS),
+            'account_holder_name' => $isCancelledEvent ? null : $this->faker->name(),
+            'is_event_cancellation' => $isCancelledEvent,
             'requested_at' => $requestedAt, 'reviewed_by' => $reviewedAt ? $reviewerId : null,
             'reviewed_at' => $reviewedAt, 'refunded_at' => $refundedAt,
             'proof_path' => $refundedAt ? $this->paymentProof() : null,

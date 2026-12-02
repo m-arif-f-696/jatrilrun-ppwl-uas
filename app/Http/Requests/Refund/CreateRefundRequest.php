@@ -13,6 +13,7 @@ class CreateRefundRequest extends RunnerRequest
             'reason' => ['nullable', 'string', 'max:1000'],
             'no_rekening' => ['required', 'string', 'max:100'],
             'provider' => ['required', 'string', 'max:100'],
+            'account_holder_name' => ['required', 'string', 'max:150'],
         ];
     }
 }

@@ -287,18 +287,193 @@ get_event_schedule:
 get_event_result:
   get:
     tags: [Events]
-    summary: Hasil race semua kategori dalam event
+    summary: Hasil lomba publik (tanpa login) untuk event yang sudah selesai
     parameters:
-      - name: id
+      - name: slug
         in: path
         required: true
         schema:
           type: string
     responses:
       "200":
-        description: Hasil race event
+        description: Hasil lomba beserta info event dan daftar kategori
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                data:
+                  type: array
+                  items:
+                    type: object
+                event:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    slug:
+                      type: string
+                    name:
+                      type: string
+                    start_date:
+                      type: string
+                    end_date:
+                      type: string
+                categories:
+                  type: array
+                  items:
+                    type: object
+      "404":
+        description: Event tidak ditemukan atau belum selesai
+
+list_event_check_ins:
+  get:
+    tags: [Events]
+    summary: List check-in peserta event (admin event)
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [checked_in, pending]
+      - name: search
+        in: query
+        schema:
+          type: string
+      - name: registration_id
+        in: query
+        schema:
+          type: string
+      - name: date
+        in: query
+        schema:
+          type: string
+          format: date
+        description: "Format Y-m-d"
+    responses:
+      "200":
+        description: List check-in beserta `counts` ringkasan
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+      "422":
+        description: Validasi query gagal
+
+export_race_result_template:
+  get:
+    tags: [Events]
+    summary: Unduh template hasil lomba (.xlsx) berisi peserta terverifikasi
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: File xlsx template
+        content:
+          application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+            schema:
+              type: string
+              format: binary
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
       "404":
         description: Event tidak ditemukan
+
+preview_race_result:
+  post:
+    tags: [Events]
+    summary: Periksa file hasil lomba tanpa menyimpan apa pun
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [file]
+            properties:
+              file:
+                type: string
+                format: binary
+                description: "xlsx/csv, maks 5 MB"
+    responses:
+      "200":
+        description: Hasil pemeriksaan file
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+      "422":
+        description: File tidak valid
+
+store_race_result:
+  post:
+    tags: [Events]
+    summary: Simpan hasil lomba (menimpa hasil lama) dan tandai event selesai
+    security:
+      - cookieAuth: []
+    parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [file]
+            properties:
+              file:
+                type: string
+                format: binary
+                description: "xlsx/csv, maks 5 MB"
+    responses:
+      "200":
+        description: Race result tersimpan, berisi `data` dan `event_status`
+      "401":
+        description: Unauthenticated
+      "403":
+        description: Tidak punya izin
+      "422":
+        description: File tidak valid
 
 list_event_admins:
   get:
@@ -449,6 +624,22 @@ event_schedule:
 event_result:
   get:
     $ref: "#/get_event_result/get"
+
+event_check_ins:
+  get:
+    $ref: "#/list_event_check_ins/get"
+
+event_race_results:
+  post:
+    $ref: "#/store_race_result/post"
+
+event_race_results_export:
+  get:
+    $ref: "#/export_race_result_template/get"
+
+event_race_results_preview:
+  post:
+    $ref: "#/preview_race_result/post"
 
 event_admins:
   get:

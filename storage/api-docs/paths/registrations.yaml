@@ -409,6 +409,10 @@ registration_change_request:
   post:
     $ref: "#/request_category_change/post"
 
+registration_cancel:
+  post:
+    $ref: "#/cancel_registration/post"
+
 registration_check_in:
   post:
     $ref: "#/check_in_registration/post"

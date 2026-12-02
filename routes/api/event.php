@@ -47,9 +47,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/{event_id}/race-results/export', [RaceResultController::class, 'export'])
         ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader)); // unduh template hasil lomba .xlsx (event admin)
     Route::post('/{event_id}/race-results/preview', [RaceResultController::class, 'preview'])
-        ->middleware(EnsureEventAdminPermission::has(EventRole::Edit, EventRole::Leader)); // periksa file hasil lomba tanpa menyimpan (event admin edit/leader)
+        ->middleware(['throttle:uploads', EnsureEventAdminPermission::has(EventRole::Edit, EventRole::Leader)]); // periksa file hasil lomba tanpa menyimpan (event admin edit/leader)
     Route::post('/{event_id}/race-results', [RaceResultController::class, 'store'])
-        ->middleware(EnsureEventAdminPermission::has(EventRole::Edit, EventRole::Leader)); // simpan hasil lomba (timpa) + event jadi completed
+        ->middleware(['throttle:uploads', EnsureEventAdminPermission::has(EventRole::Edit, EventRole::Leader)]); // simpan hasil lomba (timpa) + event jadi completed
     Route::get('/{id}/check-ins', [CheckInController::class, 'index'])
         ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader)); // daftar tiket & status check-in peserta (event admin)
 });

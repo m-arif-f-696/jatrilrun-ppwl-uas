@@ -251,6 +251,41 @@ class RaceResultImportTest extends TestCase
         $this->assertDatabaseCount('race_results', 0);
     }
 
+    public function test_preview_and_store_are_blocked_until_event_end_date_has_passed(): void
+    {
+        [$admin, $event, $tenK] = $this->createEventWithAdmin(EventRole::Edit);
+        $registration = $this->createRegistration($event, $tenK, 'Ahmad', '1');
+        $csv = "registration_id,status,finish_time\n{$registration->id},DNS,";
+
+        // Event sudah dimulai tetapi belum berakhir.
+        $event->update(['start_date' => now()->subHour(), 'end_date' => now()->addHour()]);
+
+        foreach (['/preview', ''] as $suffix) {
+            $this->actingAs($admin, 'sanctum')
+                ->post("/api/events/{$event->id}/race-results{$suffix}", ['file' => $this->csvFile($csv)], ['Accept' => 'application/json'])
+                ->assertStatus(422);
+        }
+
+        $this->assertDatabaseCount('race_results', 0);
+        $this->assertSame('published', $event->fresh()->status);
+
+        $event->update(['end_date' => now()->subMinute()]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->post("/api/events/{$event->id}/race-results", ['file' => $this->csvFile($csv)], ['Accept' => 'application/json'])
+            ->assertOk();
+        $this->assertSame('completed', $event->fresh()->status);
+    }
+
+    public function test_past_event_without_results_is_not_automatically_completed(): void
+    {
+        [, $event] = $this->createEventWithAdmin(EventRole::Edit);
+
+        $this->artisan('app:expire-transactions')->assertSuccessful();
+
+        $this->assertSame('published', $event->fresh()->status);
+    }
+
     public function test_finish_time_parser_handles_text_excel_fraction_and_rejects_garbage(): void
     {
         $parser = new RaceResultFileParser;

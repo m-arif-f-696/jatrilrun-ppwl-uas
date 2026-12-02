@@ -7,6 +7,7 @@
         $urls = [
             'myEvents' => route('runner.events'),
             'payment' => route('runner.events.payment', ['id' => '__ID__']),
+            'show' => route('runner.events.show', ['id' => '__ID__']),
         ];
     @endphp
     <div x-data="runnerConfirm(@js(request()->route('slug')), @js(request('category')), @js($urls))">

@@ -86,12 +86,13 @@ export async function requestCategoryChange(registrationId, { toCategoryId, reas
 }
 
 // POST /api/refund-requests
-export async function requestRefund({ registrationId, reason = null, accountNumber, provider }) {
+export async function requestRefund({ registrationId, reason = null, accountNumber, provider, accountHolderName }) {
     await csrf();
     return unwrap(await api.post('/api/refund-requests', {
         registration_id: registrationId,
         reason,
         no_rekening: accountNumber,
         provider,
+        account_holder_name: accountHolderName,
     }));
 }

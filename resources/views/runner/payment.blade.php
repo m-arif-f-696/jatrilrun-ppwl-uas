@@ -106,6 +106,12 @@
                         <x-runner.button x-on:click="submit()" x-bind:disabled="submitting" class="w-full disabled:cursor-not-allowed disabled:opacity-60">
                             <span x-text="submitting ? 'Mengirim…' : 'Kirim bukti pembayaran'">Kirim bukti pembayaran</span>
                         </x-runner.button>
+
+                        {{-- Batalkan mandiri: hanya selama belum ada bukti pembayaran (WAITING_PAYMENT). --}}
+                        <button type="button" x-on:click="cancelRegistration()" x-bind:disabled="cancelling || submitting"
+                            class="inline-flex h-12 w-full items-center justify-center rounded-control border border-line px-4 py-3 font-button text-label font-semibold text-error-text transition-colors hover:bg-error-bg disabled:cursor-not-allowed disabled:opacity-60">
+                            <span x-text="cancelling ? 'Membatalkan…' : 'Batalkan registrasi'">Batalkan registrasi</span>
+                        </button>
                     </section>
 
                     {{-- Ringkasan --}}
