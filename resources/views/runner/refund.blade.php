@@ -66,6 +66,12 @@
                     </div>
 
                     <div class="flex flex-col gap-2">
+                        <label for="rf-holder" class="text-label font-medium">Nama pemilik rekening</label>
+                        <input id="rf-holder" type="text" x-model="accountHolder" maxlength="150" placeholder="Sesuai nama di rekening atau e-wallet"
+                            class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none">
+                    </div>
+
+                    <div class="flex flex-col gap-2">
                         <label for="rf-reason" class="text-label font-medium">Alasan refund</label>
                         <input id="rf-reason" type="text" x-model="reason" placeholder="Saya tidak dapat mengikuti event."
                             class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none">

@@ -52,7 +52,6 @@ class RegistrationController extends Controller
         if ($event) {
             $additional['event'] = new EventResource($event);
         }
-        
 
         return RegistrationListResource::collection($registrations)->additional($additional)->response();
     }
@@ -106,6 +105,14 @@ class RegistrationController extends Controller
         return (new TicketResource($this->registrationService->getTicket($id, $request->user())))
             ->additional([
                 'message' => 'Tiket berhasil diambil',
+            ])->response();
+    }
+
+    public function cancel(RunnerRequest $request, string $id): JsonResponse
+    {
+        return (new RegistrationResource($this->registrationService->cancelUnpaidRegistration($id, $request->user())))
+            ->additional([
+                'message' => 'Registrasi berhasil dibatalkan',
             ])->response();
     }
 }

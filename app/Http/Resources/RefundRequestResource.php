@@ -26,6 +26,8 @@ class RefundRequestResource extends JsonResource
             'rejection_reason' => $this->rejection_reason,
             'no_rekening' => $this->no_rekening,
             'provider' => $this->provider,
+            'account_holder_name' => $this->account_holder_name,
+            'is_event_cancellation' => (bool) $this->is_event_cancellation,
             'requested_at' => $this->requested_at?->toIso8601String(),
             'reviewed_by' => $this->reviewed_by,
             'reviewed_at' => $this->reviewed_at?->toIso8601String(),

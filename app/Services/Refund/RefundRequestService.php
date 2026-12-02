@@ -9,8 +9,10 @@ use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
 use App\Enums\TransactionDirection;
 use App\Enums\TransactionType;
+use App\Models\Event;
 use App\Models\RefundRequest;
 use App\Models\Registration;
+use App\Models\Ticket;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\FileUploadService;
@@ -42,11 +44,23 @@ class RefundRequestService
             if ($registration->status === RegistrationStatus::CANCELLED) {
                 throw $this->error('Registrasi sudah dibatalkan.', 409);
             }
+            if ($registration->status !== RegistrationStatus::VERIFIED) {
+                throw $this->error('Refund hanya dapat diajukan untuk registrasi yang sudah terverifikasi.', 409);
+            }
+            if ($registration->event?->status === 'cancelled') {
+                throw $this->error('Event dibatalkan, refund diproses otomatis oleh penyelenggara.', 409);
+            }
+            if ($registration->event?->start_date === null || $registration->event->start_date->isPast()) {
+                throw $this->error('Refund hanya dapat diajukan sebelum event dimulai.', 409);
+            }
+            if (Ticket::query()->where('registration_id', $registration->id)->whereNotNull('checked_in')->exists()) {
+                throw $this->error('Peserta sudah check-in, refund tidak dapat diajukan.', 409);
+            }
             if ($registration->categoryChangeRequests->contains(fn ($request) => $request->status?->value === 'PENDING')) {
                 throw $this->error('Masih ada perubahan kategori yang aktif.', 409);
             }
             if (RefundRequest::query()->where('registration_id', $registration->id)
-                ->where('status', RefundStatus::PENDING->value)->exists()) {
+                ->whereIn('status', [RefundStatus::PENDING->value, RefundStatus::APPROVED->value])->exists()) {
                 throw $this->error('Sudah ada refund request yang menunggu keputusan.', 409);
             }
 
@@ -60,9 +74,10 @@ class RefundRequestService
                 'reason' => $data['reason'] ?? null,
                 'refund_terms' => $registration->event->refund_terms,
                 'refund_percentage' => $percentage,
-                'refund_amount' => $balance * $percentage / 100,
+                'refund_amount' => round($balance * $percentage / 100, 2),
                 'no_rekening' => $data['no_rekening'],
                 'provider' => $data['provider'],
+                'account_holder_name' => $data['account_holder_name'],
                 'requested_at' => now(),
                 'status' => RefundStatus::PENDING->value,
             ]);
@@ -204,6 +219,9 @@ class RefundRequestService
                     if ($proofPath === null) {
                         throw $this->error('Bukti transfer refund wajib diisi.', 422);
                     }
+                    if ((float) $refund->refund_amount > $this->balance($refund->registration_id)) {
+                        throw $this->error('Nominal refund melebihi saldo pembayaran bersih peserta.', 422);
+                    }
                     $permanentProofPath = $this->fileUploadService->moveToPermanent($proofPath, 'refund-proofs', 'private');
                     Transaction::create([
                         'registration_id' => $refund->registration_id,
@@ -250,6 +268,65 @@ class RefundRequestService
             }
             throw $exception;
         }
+    }
+
+    /**
+     * Refund massal saat event dibatalkan: 100% dari saldo pembayaran bersih tiap peserta berbayar,
+     * mengabaikan refund_percentage. Request sukarela yang masih aktif diubah (bukan diduplikasi).
+     * Panggil di dalam DB::transaction.
+     *
+     * @return int jumlah peserta yang mendapat catatan refund
+     */
+    public function createEventCancellationRefunds(Event $event, User $admin): int
+    {
+        $count = 0;
+
+        Registration::query()
+            ->where('event_id', $event->id)
+            ->where('status', '!=', RegistrationStatus::CANCELLED->value)
+            ->lockForUpdate()
+            ->each(function (Registration $registration) use ($admin, &$count): void {
+                $balance = $this->balance($registration->id);
+                if ($balance <= 0) {
+                    return;
+                }
+
+                $activeRefund = RefundRequest::query()
+                    ->where('registration_id', $registration->id)
+                    ->whereIn('status', [RefundStatus::PENDING->value, RefundStatus::APPROVED->value])
+                    ->lockForUpdate()
+                    ->first();
+
+                $attributes = [
+                    'refund_percentage' => 100,
+                    'refund_amount' => round($balance, 2),
+                    'refund_terms' => 'Event dibatalkan oleh penyelenggara: refund 100%.',
+                    'is_event_cancellation' => true,
+                ];
+
+                if ($activeRefund) {
+                    $activeRefund->update($attributes);
+                } else {
+                    RefundRequest::create($attributes + [
+                        'registration_id' => $registration->id,
+                        'reason' => 'Event dibatalkan oleh penyelenggara.',
+                        'status' => RefundStatus::APPROVED->value,
+                        'requested_at' => now(),
+                        'reviewed_by' => $admin->id,
+                        'reviewed_at' => now(),
+                    ]);
+                }
+
+                $this->registrationLogService->log(
+                    $registration->id,
+                    RegistrationAction::REFUND_APPROVED,
+                    $admin->id,
+                    notes: 'Event dibatalkan: refund 100% dari saldo pembayaran bersih.'
+                );
+                $count++;
+            });
+
+        return $count;
     }
 
     private function balance(string $registrationId): float

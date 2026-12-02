@@ -3,13 +3,16 @@
 namespace App\Services\Registration;
 
 use App\Enums\CategoryChangeStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
+use App\Enums\TransactionType;
 use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Event;
 use App\Models\EventAdmin;
 use App\Models\Registration;
+use App\Models\Ticket;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Event\CategoryService;
@@ -20,6 +23,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class RegistrationService
 {
@@ -29,14 +33,22 @@ class RegistrationService
 
     private CategoryService $categoryService;
 
+    private CategoryQuotaService $categoryQuotaService;
+
+    private BibNumberService $bibNumberService;
+
     public function __construct(
         RegistrationLogService $registrationLogService,
         TransactionService $transactionService,
-        CategoryService $categoryService
+        CategoryService $categoryService,
+        CategoryQuotaService $categoryQuotaService,
+        BibNumberService $bibNumberService
     ) {
         $this->registrationLogService = $registrationLogService;
         $this->transactionService = $transactionService;
         $this->categoryService = $categoryService;
+        $this->categoryQuotaService = $categoryQuotaService;
+        $this->bibNumberService = $bibNumberService;
     }
 
     // use for admin to get all registration list in event, and for user to get their own registration list
@@ -173,7 +185,7 @@ class RegistrationService
         return DB::transaction(function () use ($runner, $eventId, $categoryId) {
             $this->assertEventAcceptsRegistration($eventId);
 
-            // Kunci baris kategori agar pengecekan kuota → insert tidak balapan antar request.
+            // Kunci baris kategori agar pengecekan kuota â†’ insert tidak balapan antar request.
             Category::query()->whereKey($categoryId)->lockForUpdate()->value('id');
 
             // get category price, max_quota from category service
@@ -236,10 +248,12 @@ class RegistrationService
             // create transaction for this registration
             $basePrice = $category->price ?? 0;
 
+            if ($basePrice <= 0) {
+                return $this->issueFreeRegistration($registration, $runner);
+            }
+
             // Kode unik 1-999 per transaksi agar nominal transfer tiap peserta berbeda dan mudah dicocokkan.
-            $finalPrice = $basePrice > 0
-                ? $basePrice + $this->generateUniquePaymentCode($basePrice)
-                : 0;
+            $finalPrice = $basePrice + $this->generateUniquePaymentCode($basePrice);
 
             $transaction = $this->transactionService->createTransactionForRegistration(
                 $registration->id,
@@ -269,6 +283,41 @@ class RegistrationService
 
             return $registration;
         });
+    }
+
+    /**
+     * Kategori gratis (Rp0): langsung VERIFIED, BIB dan tiket QR terbit tanpa alur pembayaran.
+     */
+    private function issueFreeRegistration(Registration $registration, User $runner): Registration
+    {
+        $registration->update([
+            'status' => RegistrationStatus::VERIFIED->value,
+            'slot_reserved_until' => null,
+        ]);
+
+        $this->transactionService->createApprovedFreeTransaction($registration->id);
+        $this->bibNumberService->assign($registration);
+
+        Ticket::query()->firstOrCreate(
+            ['registration_id' => $registration->id],
+            ['token' => Str::random(64)]
+        );
+
+        $this->registrationLogService->log(
+            $registration->id,
+            RegistrationAction::EDITED,
+            $runner->id,
+            null,
+            $registration->category_id,
+            'Registrasi dibuat oleh pelari dengan ID: '.$runner->id
+        );
+        $this->registrationLogService->log(
+            $registration->id,
+            RegistrationAction::TICKET_ISSUED,
+            notes: 'Kategori gratis: registrasi langsung terverifikasi dan tiket diterbitkan.'
+        );
+
+        return $registration->refresh();
     }
 
     /**
@@ -315,23 +364,7 @@ class RegistrationService
 
     public function getQuotaFromCategory(string $categoryId): int
     {
-        /**
-         * Menghitung kuota terpakai:
-         * 1. Status VERIFIED atau WAITING_CONFIRMATION (kuota sudah terkunci/lunas)
-         * 2. Status WAITING_PAYMENT dengan batas waktu slot (slot_reserved_until) yang masih berlaku
-         */
-        return Registration::query()
-            ->where('category_id', $categoryId)
-            ->where(function (Builder $query): void {
-                $query->whereIn('status', [
-                    RegistrationStatus::VERIFIED->value,
-                    RegistrationStatus::WAITING_CONFIRMATION->value,
-                ])->orWhere(function (Builder $waitingQuery): void {
-                    $waitingQuery->where('status', RegistrationStatus::WAITING_PAYMENT->value)
-                        ->where('slot_reserved_until', '>', now());
-                });
-            })
-            ->count();
+        return $this->categoryQuotaService->usedQuota($categoryId);
     }
 
     public function getRegistration(string $registrationId, User $user): Registration
@@ -404,38 +437,53 @@ class RegistrationService
 
     public function checkIn(string $registrationId, User $admin, ?string $token = null): Registration
     {
-        $registration = Registration::query()
-            ->with(['event', 'ticket'])
-            ->find($registrationId);
+        $registration = DB::transaction(function () use ($registrationId, $admin, $token): Registration {
+            $registration = Registration::query()
+                ->with(['event', 'ticket'])
+                ->lockForUpdate()
+                ->find($registrationId);
 
-        if (! $registration) {
-            throw new HttpResponseException(response()->json([
-                'message' => 'Registrasi tidak ditemukan.',
-            ], 404));
-        }
+            if (! $registration) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Registrasi tidak ditemukan.',
+                ], 404));
+            }
 
-        if ($registration->status !== RegistrationStatus::VERIFIED) {
-            throw new HttpResponseException(response()->json([
-                'message' => 'Registrasi belum diverifikasi.',
-            ], 409));
-        }
+            // Event dibatalkan: check-in diblokir meskipun QR valid.
+            if ($registration->event?->status === 'cancelled') {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Event telah dibatalkan, check-in tidak dapat dilakukan.',
+                ], 409));
+            }
 
-        if (! $registration->ticket || ($token !== null && ! hash_equals($registration->ticket->token, $token))) {
-            throw new HttpResponseException(response()->json([
-                'message' => 'Token tiket tidak valid.',
-            ], 422));
-        }
+            if ($registration->status !== RegistrationStatus::VERIFIED) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Registrasi belum diverifikasi.',
+                ], 409));
+            }
 
-        if ($registration->ticket->checked_in !== null) {
-            throw new HttpResponseException(response()->json([
-                'message' => 'Tiket sudah digunakan untuk check-in.',
-            ], 409));
-        }
+            if (! $registration->ticket || ($token !== null && ! hash_equals($registration->ticket->token, $token))) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Token tiket tidak valid.',
+                ], 422));
+            }
 
-        $registration->ticket->update([
-            'checked_in' => now(),
-            'checked_by' => $admin->id,
-        ]);
+            $ticket = Ticket::query()->lockForUpdate()->find($registration->ticket->id);
+
+            if ($ticket->checked_in !== null) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Tiket sudah digunakan untuk check-in.',
+                ], 409));
+            }
+
+            $ticket->update([
+                'checked_in' => now(),
+                'checked_by' => $admin->id,
+            ]);
+
+            return $registration;
+        });
+
         $this->registrationLogService->log(
             $registration->id,
             RegistrationAction::CHECKED_IN,
@@ -444,6 +492,61 @@ class RegistrationService
         );
 
         return $registration->fresh(['event', 'category', 'runner', 'ticket']);
+    }
+
+    /**
+     * Runner membatalkan sendiri registrasi WAITING_PAYMENT yang belum mengunggah bukti bayar.
+     * Slot langsung dilepas, transaksi pending ditutup, tanpa refund.
+     */
+    public function cancelUnpaidRegistration(string $registrationId, User $runner): Registration
+    {
+        $registration = DB::transaction(function () use ($registrationId, $runner): Registration {
+            $registration = Registration::query()
+                ->lockForUpdate()
+                ->find($registrationId);
+
+            if (! $registration || $registration->runner_id !== $runner->id) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Registrasi tidak ditemukan.',
+                ], 404));
+            }
+
+            $pendingTransaction = Transaction::query()
+                ->where('registration_id', $registration->id)
+                ->where('transaction_type', TransactionType::REGISTRATION->value)
+                ->where('payment_status', PaymentStatus::PENDING->value)
+                ->lockForUpdate()
+                ->latest()
+                ->first();
+
+            if ($registration->status !== RegistrationStatus::WAITING_PAYMENT
+                || ! $pendingTransaction
+                || $pendingTransaction->proof_path !== null) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Registrasi tidak dapat dibatalkan pada status saat ini.',
+                ], 409));
+            }
+
+            $pendingTransaction->update([
+                'payment_status' => PaymentStatus::EXPIRED->value,
+                'notes' => 'Dibatalkan oleh pelari sebelum pembayaran.',
+            ]);
+            $registration->update([
+                'status' => RegistrationStatus::CANCELLED->value,
+                'slot_reserved_until' => null,
+            ]);
+
+            return $registration;
+        });
+
+        $this->registrationLogService->log(
+            $registration->id,
+            RegistrationAction::EDITED,
+            $runner->id,
+            notes: 'Registrasi dibatalkan oleh pelari sebelum pembayaran.'
+        );
+
+        return $registration->fresh(['event', 'category']);
     }
 
     public function getTicket(string $registrationId, User $runner): array
