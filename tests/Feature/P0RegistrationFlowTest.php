@@ -112,6 +112,28 @@ class P0RegistrationFlowTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_registration_detail_includes_latest_registration_transaction_with_notes(): void
+    {
+        $event = $this->createEvent();
+        $category = $this->createCategory($event, 5, 100000);
+        $registration = $this->createRegistration($event, $category, RegistrationStatus::REJECTED);
+        Transaction::query()->create([
+            'registration_id' => $registration->id,
+            'transaction_type' => TransactionType::REGISTRATION->value,
+            'direction' => TransactionDirection::IN->value,
+            'amount' => 100000,
+            'payment_status' => PaymentStatus::REJECTED->value,
+            'notes' => 'Bukti tidak jelas',
+        ]);
+
+        $this->actingAs($registration->runner, 'sanctum')
+            ->getJson("/api/registrations/{$registration->id}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'REJECTED')
+            ->assertJsonPath('data.transaction.payment_status', 'REJECTED')
+            ->assertJsonPath('data.transaction.notes', 'Bukti tidak jelas');
+    }
+
     public function test_quota_counts_target_reservations_and_upgrade_origin_hold(): void
     {
         $event = $this->createEvent();

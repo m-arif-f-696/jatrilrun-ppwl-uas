@@ -39,6 +39,8 @@ Route::middleware(['auth', 'role:runner'])->group(function () {
     Route::view('/runner/events/{slug}/confirm', 'runner.confirm')->name('runner.events.confirm');
     Route::view('/runner/events/{id}/payment', 'runner.payment')->name('runner.events.payment');
     Route::view('/runner/events/{id}/waiting', 'runner.waiting')->name('runner.events.waiting');
+    Route::view('/runner/events/{id}/rejected', 'runner.rejected')->name('runner.events.rejected');
+    Route::view('/runner/events/{id}/expired', 'runner.expired')->name('runner.events.expired');
     Route::view('/runner/change-category', 'runner.change-category')->name('runner.change-category');
     Route::view('/runner/refund', 'runner.refund')->name('runner.refund');
     Route::view('/runner/profile', 'runner.profile')->name('runner.profile');

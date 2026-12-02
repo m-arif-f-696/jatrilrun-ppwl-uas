@@ -41,6 +41,17 @@ class RegistrationResource extends JsonResource
                 'categoryChangeRequests',
                 fn () => CategoryChangeRequestResource::collection($this->categoryChangeRequests)
             ),
+            'transaction' => $this->whenLoaded('transactions', function () {
+                $transaction = $this->transactions->first();
+
+                return $transaction ? [
+                    'id' => $transaction->id,
+                    'amount' => $transaction->amount,
+                    'payment_status' => $transaction->payment_status?->value ?? $transaction->payment_status,
+                    'expired' => $transaction->expired?->toIso8601String(),
+                    'notes' => $transaction->notes,
+                ] : null;
+            }),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

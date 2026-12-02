@@ -22,7 +22,7 @@ const ACTION = {
     waiting: 'Lihat status',
 };
 
-// Halaman /runner/events. urls: { show, payment, waiting } dengan placeholder __ID__.
+// Halaman /runner/events. urls: { show, payment, waiting, rejected, expired } dengan placeholder __ID__.
 // Di halaman payment/waiting, {id} = id TRANSAKSI; di show, {id} = id registrasi.
 export default (urls) => ({
     urls,
@@ -63,6 +63,8 @@ export default (urls) => ({
 
     // '#' = id transaksi belum diketahui; go() yang mencarinya saat tombol diklik.
     href(e) {
+        // Ditolak/kedaluwarsa: status sudah ada di payload, langsung ke halamannya (id registrasi).
+        if (e.status === 'rejected' || e.status === 'expired') return this.fill(this.urls[e.status], e.id);
         if (!this.needsTransaction(e)) return this.fill(this.urls.show, e.id);
         if (!e.transactionId) return '#';
         return e.status === 'waiting'

@@ -8,6 +8,8 @@
             'show' => route('runner.events.show', ['id' => '__ID__']),
             'payment' => route('runner.events.payment', ['id' => '__ID__']),
             'waiting' => route('runner.events.waiting', ['id' => '__ID__']),
+            'rejected' => route('runner.events.rejected', ['id' => '__ID__']),
+            'expired' => route('runner.events.expired', ['id' => '__ID__']),
         ];
     @endphp
     <div class="flex flex-col gap-8" x-data="myEvents(@js($urls))">

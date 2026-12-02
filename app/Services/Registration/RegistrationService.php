@@ -380,6 +380,11 @@ class RegistrationService
                 'categoryChangeRequests' => fn ($query) => $query
                     ->where('status', CategoryChangeStatus::PENDING->value)
                     ->latest(),
+                // Transaksi pendaftaran terbaru: id, nominal, status bayar, dan catatan penolakan admin.
+                'transactions' => fn ($query) => $query
+                    ->where('transaction_type', TransactionType::REGISTRATION->value)
+                    ->latest()
+                    ->limit(1),
             ])
             ->find($registrationId);
 

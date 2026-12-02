@@ -1,4 +1,4 @@
-import { closedMessage, fetchTransaction, payTransaction, stageOf, uploadProof } from '../lib/transactions';
+import { closedMessage, closedPageOf, fetchTransaction, payTransaction, stageOf, uploadProof } from '../lib/transactions';
 import { cancelUnpaidRegistration } from '../lib/runner-api';
 import { parseHttpError } from '../lib/http-error';
 
@@ -26,6 +26,8 @@ export default (id, urls) => ({
             if (stage === 'verified') return window.location.replace(this.urls.show.replace('__ID__', tx.registrationId));
             if (stage === 'waiting') return window.location.replace(this.urls.waiting.replace('__ID__', tx.id));
             if (stage === 'closed') {
+                const page = closedPageOf(tx);
+                if (page) return window.location.replace(this.urls[page].replace('__ID__', encodeURIComponent(tx.registrationId)));
                 this.error = closedMessage(tx);
                 return;
             }

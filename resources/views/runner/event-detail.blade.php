@@ -8,6 +8,8 @@
             'myEvents' => route('runner.events'),
             'payment' => route('runner.events.payment', ['id' => '__ID__']),
             'waiting' => route('runner.events.waiting', ['id' => '__ID__']),
+            'rejected' => route('runner.events.rejected', ['id' => '__ID__']),
+            'expired' => route('runner.events.expired', ['id' => '__ID__']),
             'ticket' => route('runner.tickets'),
             'events' => url('/events'),
             'racepack' => route('racepack'),

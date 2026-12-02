@@ -24,6 +24,10 @@ export default (id, urls) => ({
                     return window.location.replace(target.replace('__ID__', encodeURIComponent(txId)));
                 }
             }
+            if (reg.backendStatus === 'REJECTED' || reg.backendStatus === 'EXPIRED') {
+                const target = reg.backendStatus === 'REJECTED' ? this.urls.rejected : this.urls.expired;
+                return window.location.replace(target.replace('__ID__', encodeURIComponent(reg.id)));
+            }
             if (reg.backendStatus !== 'VERIFIED') {
                 this.error = `Registrasi ini berstatus ${registrationStatus(reg.backendStatus).label.toLowerCase()}.`;
                 return;

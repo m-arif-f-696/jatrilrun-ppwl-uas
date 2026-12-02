@@ -75,6 +75,8 @@ export async function fetchRegistration(id) {
         endDate: r.event?.end_date ?? null,
         description: r.event?.description ?? '',
         location: base.location || r.event?.start_location || '',
+        total: formatRupiah(r.transaction?.amount ?? r.category?.price ?? 0),
+        notes: r.transaction?.notes ?? '',
     };
 }
 
