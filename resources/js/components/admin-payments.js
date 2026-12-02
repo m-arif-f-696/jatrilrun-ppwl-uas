@@ -84,7 +84,7 @@ const shortId = (value) => (value ? String(value).slice(0, 8).toUpperCase() : 'â
 
 // Data tampilan panel detail dari respons detail transaksi.
 const buildPayment = (detail, fallback = {}) => {
-    const proofPath = detail.proof_path;
+    const proofPath = detail.proof_url || detail.proof_path;
     const status = (detail.payment_status || 'PENDING').toUpperCase();
     const expiredAt = detail.expired ? new Date(detail.expired) : null;
 
@@ -97,7 +97,7 @@ const buildPayment = (detail, fallback = {}) => {
         method: formatMethod(detail.payment_method),
         status,
         sent: formatDateTime(detail.created_at),
-        proof: proofPath ? (proofPath.startsWith('http') ? proofPath : `/storage/${proofPath}`) : null,
+        proof: proofPath ? (proofPath) : null,
         notes: detail.notes || '',
         type: labelFrom(transactionTypeLabels, detail.transaction_type),
         direction: labelFrom(directionLabels, detail.direction),

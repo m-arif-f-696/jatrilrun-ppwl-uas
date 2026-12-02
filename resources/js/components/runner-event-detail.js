@@ -76,4 +76,41 @@ export default (id, urls) => ({
         const r = this.registration;
         return r.slug && r.categoryId ? `${this.urls.events}/${encodeURIComponent(r.slug)}/${encodeURIComponent(r.categoryId)}` : '#';
     },
+    get googleCalendarUrl() {
+        const r = this.registration;
+        if (!r?.startDate) return '#';
+
+        // Mengambil YYYYMMDDTHHMMSS langsung dari string ISO agar tidak tergeser konversi UTC browser
+        const formatCalDate = (isoString) => {
+            const match = String(isoString).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+            if (!match) return '';
+            const [, y, m, d, hh, mm, ss] = match;
+            return `${y}${m}${d}T${hh}${mm}${ss}`;
+        };
+
+        const start = formatCalDate(r.startDate);
+        // Fallback jika end_date kosong: gunakan start_date
+        const end = r.endDate ? formatCalDate(r.endDate) : start;
+        if (!start) return '#';
+
+        const details = [
+            r.description,
+            '',
+            `Peserta: ${r.participant ?? '-'}`,
+            `Kategori: ${r.distance ?? '-'}`,
+            `Nomor BIB: ${r.bib ?? '-'}`,
+            `Tiket QR: ${new URL(this.ticketUrl, window.location.origin).href}`,
+        ].filter((line) => line !== null).join('\n');
+
+        const params = new URLSearchParams({
+            action: 'TEMPLATE',
+            text: `${r.name}${r.distance ? ` (${r.distance})` : ''}`,
+            dates: `${start}/${end}`,
+            details,
+            location: r.location ?? '',
+            ctz: 'Asia/Jakarta',
+        });
+
+        return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    },
 });

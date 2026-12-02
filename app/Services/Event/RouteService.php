@@ -9,7 +9,6 @@ use App\Services\FileUploadService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use phpGPX\phpGPX;
 
@@ -36,8 +35,9 @@ class RouteService
 
         if (isset($routeData['gpx_file']) && ! empty($routeData['gpx_file'])) {
             $temporaryPath = $routeData['gpx_file'];
+            $this->fileUploadService->assertTemporaryPath($temporaryPath);
             $statistics = $this->calculateGPXstatistics(
-                Storage::disk('public')->path($temporaryPath)
+                $this->fileUploadService->localPath($temporaryPath)
             );
 
             $gpxFilePath = $this->fileUploadService->moveToPermanent(
@@ -129,8 +129,9 @@ class RouteService
         try {
             if (array_key_exists('gpx_file', $routeData) && ! empty($routeData['gpx_file'])) {
                 $temporaryPath = $routeData['gpx_file'];
+                $this->fileUploadService->assertTemporaryPath($temporaryPath);
                 $statistics = $this->calculateGPXstatistics(
-                    Storage::disk('public')->path($temporaryPath)
+                    $this->fileUploadService->localPath($temporaryPath)
                 );
                 $newGpxPath = $this->fileUploadService->moveToPermanent(
                     $temporaryPath,

@@ -10,6 +10,8 @@ export function initNotificationStore(Alpine) {
         unread: 0,
         loading: false,
         error: '',
+        hasMore: false,
+        nextCursor: null,
 
         async load() {
             if (this.loading) return;
@@ -19,7 +21,28 @@ export function initNotificationStore(Alpine) {
             try {
                 const { data } = await api.get('/api/notifications', { params: { per_page: 10 } });
                 this.items = data?.data ?? [];
+                this.hasMore = data?.has_more ?? false;
+                this.nextCursor = data?.next_cursor ?? null;
                 this.unread = data?.unread_count ?? this.items.filter((n) => !n.read_at).length;
+            } catch (e) {
+                // 401 = belum login (layout runner sudah mengurus redirect lewat session).
+                if (e.response?.status !== 401) this.error = 'Gagal memuat notifikasi.';
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async loadMore() {
+            if (this.loading || !this.hasMore || !this.nextCursor) return;
+            this.loading = true;
+            this.error = '';
+
+            try {
+                const { data } = await api.get('/api/notifications', { params: { per_page: 10, cursor: this.nextCursor } });
+                this.items = [...this.items, ...(data?.data ?? [])];
+                this.hasMore = data?.has_more ?? false;
+                this.nextCursor = data?.next_cursor ?? null;
+                this.unread = data?.unread_count ?? this.unread;
             } catch (e) {
                 // 401 = belum login (layout runner sudah mengurus redirect lewat session).
                 if (e.response?.status !== 401) this.error = 'Gagal memuat notifikasi.';

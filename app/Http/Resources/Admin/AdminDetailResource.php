@@ -4,6 +4,7 @@ namespace App\Http\Resources\Admin;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class AdminDetailResource extends JsonResource
 {
@@ -26,7 +27,7 @@ class AdminDetailResource extends JsonResource
             'organizers' => $this->organizerAdmins->map(fn ($organizerAdmin) => [
                 'id' => $organizerAdmin->organizer?->id,
                 'name' => $organizerAdmin->organizer?->name,
-                'logo' => $organizerAdmin->organizer?->logo ? asset('storage/'.$organizerAdmin->organizer->logo) : null,
+                'logo' => $organizerAdmin->organizer?->logo ? Storage::disk('public')->url($organizerAdmin->organizer->logo) : null,
                 'position' => $organizerAdmin->position,
             ])->values(),
         ];

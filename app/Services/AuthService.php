@@ -33,9 +33,12 @@ class AuthService
             ], 400));
         }
 
-        $user = User::create($data);
+        $user = new User([
+            'name' => $data['name'],
+            'email' => $data['email'],
+        ]);
         $user->password = Hash::make($data['password']);
-        $user->role = $data['role'] ?? 'runner';
+        $user->role = UserRole::Runner->value;
         $user->save();
 
         event(new Registered($user));
@@ -100,7 +103,7 @@ class AuthService
             request()->session()->regenerate();
         }
 
-        if ($user->role == UserRole::Admin->value) {
+        if ($user->role == UserRole::Admin->value && request()->hasSession()) {
             $isOrganizerAdmin = $this->organizerService->checkAdminInOrganizer($user->id);
             request()->session()->put('is_organizer_admin', $isOrganizerAdmin);
         }

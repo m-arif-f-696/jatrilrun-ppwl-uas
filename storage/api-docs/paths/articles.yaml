@@ -1,58 +1,4 @@
-get_event_article:
-  get:
-    tags: [Articles]
-    summary: Lihat artikel event (aturan, jadwal, akomodasi)
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-        description: "event id"
-    responses:
-      "200":
-        description: Detail artikel event
-        content:
-          application/json:
-            schema:
-              $ref: "/api-docs/components/schemas/Events.yaml#/EventArticle"
-      "404":
-        description: Event atau artikel tidak ditemukan
-
-upsert_event_article:
-  put:
-    tags: [Articles]
-    summary: Buat/update artikel event
-    security:
-      - cookieAuth: []
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-        description: "event id"
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            $ref: "/api-docs/components/schemas/Events.yaml#/EventArticleCreateInput"
-    responses:
-      "200":
-        description: Artikel berhasil disimpan
-        content:
-          application/json:
-            schema:
-              $ref: "/api-docs/components/schemas/Events.yaml#/EventArticle"
-      "401":
-        description: Unauthenticated
-      "403":
-        description: Tidak punya izin edit event ini
-      "404":
-        description: Event tidak ditemukan
-
-list_mandatory_gears:
+﻿list_mandatory_gears:
   get:
     tags: [Articles]
     summary: List wajib gear per kategori
@@ -167,11 +113,6 @@ delete_mandatory_gear:
       "404":
         description: Gear tidak ditemukan
 
-event_article:
-  get:
-    $ref: "#/get_event_article/get"
-  put:
-    $ref: "#/upsert_event_article/put"
 
 category_mandatory_gears:
   get:

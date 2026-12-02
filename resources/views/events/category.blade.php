@@ -3,7 +3,7 @@
 @section('title', 'Kategori — Jatrilrun')
 
 @section('content')
-<div x-data="categoryDetail({ slug: @js($slug), categorySlug: @js($categorySlug), role: @js(auth()->user()?->role) })"
+<div x-data="categoryDetail({ slug: @js($slug), categoryId: @js($categoryId), role: @js(auth()->user()?->role) })"
     data-surface="light" class="bg-surface px-6 pb-24 pt-32 lg:px-40">
 
     {{-- Memuat / gagal / tidak ditemukan --}}
@@ -55,16 +55,25 @@
                     <p class="text-body-sm text-ink-soft">Kenali lintasan sebelum race day.</p>
                 </div>
 
-                <div class="flex flex-col items-center gap-4 rounded-panel bg-surface-subtle p-8 text-center">
+                {{-- Peta rute (Leaflet) dari GeoJSON; checkpoint ikut tampil sebagai penanda. --}}
+                <div x-show="category.route.geojsonUrl" x-cloak class="flex flex-col gap-4">
+                    <div x-ref="map" class="z-0 h-[420px] w-full overflow-hidden rounded-panel border border-line bg-surface-subtle" role="img" aria-label="Peta rute"></div>
+                    <p x-cloak x-show="mapMessage" x-text="mapMessage" class="text-caption text-ink-soft"></p>
+                </div>
+
+                <div x-show="!category.route.geojsonUrl" class="flex flex-col items-center gap-4 rounded-panel bg-surface-subtle p-8 text-center">
                     <x-ui.icon name="map-pin" class="size-12 text-ink" />
                     <h3 class="text-title font-bold">Rute akan tampil di sini</h3>
-                    <p class="max-w-160 text-body-sm text-ink-soft">Peta dan profil elevasi mengikuti file GPX resmi dari penyelenggara.</p>
-                    <x-ui.badge tone="neutral" class="min-w-40" x-text="category.gpx.name"></x-ui.badge>
+                    <p class="max-w-160 text-body-sm text-ink-soft">Peta rute muncul setelah penyelenggara mengunggah GPX resmi.</p>
+                </div>
 
-                    <x-ui.button variant="tonal" size="cta" class="min-w-46" href="#" x-bind:href="category.gpx.url" x-show="category.gpx.url" download>Unduh GPX</x-ui.button>
-                    <x-ui.button variant="tonal" size="cta" class="min-w-46" :href="null" :disabled="true" x-show="!category.gpx.url">Unduh GPX</x-ui.button>
-
-                    <p x-show="!category.gpx.url" class="text-caption text-ink-soft">GPX resmi akan tersedia setelah diperbarui penyelenggara.</p>
+                {{-- Unduh: GPX hasil konversi GeoJSON (checkpoint terbaru) dan GPX asli unggahan penyelenggara. --}}
+                <div x-show="category.route.gpxUrl" x-cloak class="flex flex-col gap-3">
+                    <div class="flex flex-wrap gap-3">
+                        <x-ui.button variant="primary" size="cta" class="min-w-46" href="#" x-bind:href="category.route.gpxUrl" download>Unduh GPX</x-ui.button>
+                        <x-ui.button variant="secondary" size="cta" class="min-w-46" href="#" x-bind:href="category.route.originalGpxUrl" x-show="category.route.originalGpxUrl" download>Unduh GPX asli</x-ui.button>
+                    </div>
+                    <p class="text-caption text-ink-soft">GPX memuat rute dan checkpoint terbaru dari penyelenggara. Jika ada rute yang terasa berbeda, unduh GPX asli.</p>
                 </div>
 
                 <div class="flex flex-col gap-2">

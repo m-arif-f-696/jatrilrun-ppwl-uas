@@ -157,9 +157,9 @@ class RefundRequestService
             $query->where(function (Builder $searchQuery) use ($search): void {
                 $searchQuery
                     ->whereHas('registration.runner', fn (Builder $runnerQuery) => $runnerQuery
-                        ->where('name', 'like', "%{$search}%"))
+                        ->whereLike('name', "%{$search}%"))
                     ->orWhereHas('registration.event', fn (Builder $eventQuery) => $eventQuery
-                        ->where('name', 'like', "%{$search}%"));
+                        ->whereLike('name', "%{$search}%"));
             });
         }
 
@@ -172,13 +172,6 @@ class RefundRequestService
         if (! $refund || ($user->hasRole('runner') && $refund->registration->runner_id !== $user->id)) {
             throw $this->error('Refund request tidak ditemukan.', 404);
         }
-
-        $this->domainNotifier->refundReviewed($refund, match ($refund->status) {
-            RefundStatus::APPROVED => NotificationType::REFUND_APPROVED,
-            RefundStatus::REJECTED => NotificationType::REFUND_REJECTED,
-            RefundStatus::REFUNDED => NotificationType::REFUND_TRANSFERRED,
-            default => NotificationType::REFUND_REJECTED,
-        }, $reason);
 
         return $refund;
     }
@@ -211,7 +204,7 @@ class RefundRequestService
                     if ($proofPath === null) {
                         throw $this->error('Bukti transfer refund wajib diisi.', 422);
                     }
-                    $permanentProofPath = $this->fileUploadService->moveToPermanent($proofPath, 'refund-proofs');
+                    $permanentProofPath = $this->fileUploadService->moveToPermanent($proofPath, 'refund-proofs', 'private');
                     Transaction::create([
                         'registration_id' => $refund->registration_id,
                         'refund_request_id' => $refund->id,
@@ -244,10 +237,16 @@ class RefundRequestService
                 return $refund->fresh(['registration', 'transaction']);
             });
 
+            $this->domainNotifier->refundReviewed($refund, match ($refund->status) {
+                RefundStatus::APPROVED => NotificationType::REFUND_APPROVED,
+                RefundStatus::REFUNDED => NotificationType::REFUND_TRANSFERRED,
+                default => NotificationType::REFUND_REJECTED,
+            }, $reason);
+
             return $refund;
         } catch (\Throwable $exception) {
             if ($permanentProofPath !== null) {
-                $this->fileUploadService->deleteFile($permanentProofPath);
+                $this->fileUploadService->deleteFile($permanentProofPath, 'private');
             }
             throw $exception;
         }

@@ -187,9 +187,9 @@ class CategoryChangeService
             $query->where(function (Builder $searchQuery) use ($search): void {
                 $searchQuery
                     ->whereHas('registration.runner', fn (Builder $runnerQuery) => $runnerQuery
-                        ->where('name', 'like', "%{$search}%"))
+                        ->whereLike('name', "%{$search}%"))
                     ->orWhereHas('registration.event', fn (Builder $eventQuery) => $eventQuery
-                        ->where('name', 'like', "%{$search}%"));
+                        ->whereLike('name', "%{$search}%"));
             });
         }
 
@@ -249,6 +249,7 @@ class CategoryChangeService
                 if ($request->type === CategoryChangeType::UPGRADE) {
                     $request->registration->update([
                         'status' => RegistrationStatus::WAITING_PAYMENT->value,
+                        'slot_reserved_until' => now()->addHours((int) config('duration.slot_reserved_duration')),
                     ]);
                 }
                 $action = RegistrationAction::CATEGORY_CHANGE_APPROVED;

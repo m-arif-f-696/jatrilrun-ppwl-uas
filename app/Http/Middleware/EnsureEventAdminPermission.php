@@ -74,7 +74,9 @@ class EnsureEventAdminPermission
 
     private function resolveEventId(Request $request): ?string
     {
-        $eventId = $request->route('event_id') ?? $request->input('event_id');
+        // Jika ada {id} di route, event_id dari body/query diabaikan agar izin tidak dicek ke event lain.
+        $eventId = $request->route('event_id')
+            ?? ($request->route('id') ? null : $request->input('event_id'));
 
         if ($request->route('id')) {
             $resourceId = $request->route('id');
@@ -96,13 +98,11 @@ class EnsureEventAdminPermission
                     ->whereKey($resourceId)
                     ->with('registration')
                     ->first()?->registration?->event_id;
+            } elseif ($request->is('api/categories/*')) {
+                $eventId = Category::query()->whereKey($resourceId)->value('event_id');
             } else {
                 $eventId ??= $resourceId;
             }
-        }
-
-        if ($request->is('api/categories/*') && $eventId) {
-            $eventId = Category::query()->whereKey($eventId)->value('event_id');
         }
 
         return $eventId;

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\FileUploadService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -26,6 +27,7 @@ class TransactionResource extends JsonResource
             'payment_status' => $this->payment_status?->value ?? $this->payment_status,
             'expired' => $this->expired?->toIso8601String(),
             'proof_path' => $this->proof_path,
+            'proof_url' => app(FileUploadService::class)->privateUrl($this->proof_path),
             'verified_by' => $this->verified_by,
             'verified_at' => $this->verified_at?->toIso8601String(),
             'notes' => $this->notes,

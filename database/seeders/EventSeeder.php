@@ -125,7 +125,6 @@ class EventSeeder extends Seeder
             'banner_image' => $this->asset('images/events/'.Str::slug($d['name']).'.svg', $d['color'], strtoupper($d['name'])),
             'refund_terms' => 'Refund mengikuti kebijakan event. Pengembalian dana diproses maksimal 14 hari kerja.',
             'refund_percentage' => $this->faker->randomElement([50, 60, 75, 80, 90]),
-            'bib_last_number' => 0,
             'status' => $d['status'],
             'created_by' => $creatorId,
             'registration_open_at' => $start->copy()->subDays(75),
@@ -145,17 +144,6 @@ class EventSeeder extends Seeder
             DB::table('event_admins')->insert([
                 'id' => (string) Str::uuid(), 'event_id' => $eventId, 'admin_id' => $adminId,
                 'permission' => $permission, 'created_at' => $now, 'updated_at' => $now,
-            ]);
-        }
-
-        for ($a = 1; $a <= ($index % 2) + 1; $a++) {
-            DB::table('event_articles')->insert([
-                'id' => (string) Str::uuid(), 'event_id' => $eventId,
-                'title' => $a === 1 ? 'Panduan Peserta '.$d['name'] : 'Informasi Tambahan '.$d['name'],
-                'rules_regulation' => 'Peserta wajib mengikuti arahan panitia, membawa perlengkapan wajib, dan menjaga kebersihan jalur.',
-                'schedule_description' => 'Registrasi ulang pukul 04.30, briefing 05.30, start pukul 06.00.',
-                'accommodation_info' => 'Area parkir, toilet, dan penginapan terdekat tersedia di sekitar '.$d['location'].'.',
-                'created_at' => $now, 'updated_at' => $now,
             ]);
         }
 

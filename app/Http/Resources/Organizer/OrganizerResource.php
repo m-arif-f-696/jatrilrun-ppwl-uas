@@ -4,6 +4,7 @@ namespace App\Http\Resources\Organizer;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class OrganizerResource extends JsonResource
 {
@@ -17,7 +18,7 @@ class OrganizerResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'logo' => $this->logo ? asset('storage/'.$this->logo) : null,
+            'logo' => $this->logo ? Storage::disk('public')->url($this->logo) : null,
             'description' => $this->description,
             'email' => $this->email,
             'phone_number' => $this->phone_number,

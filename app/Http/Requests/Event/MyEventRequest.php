@@ -10,7 +10,7 @@ class MyEventRequest extends AdminRequest
     {
         return [
             'search' => ['nullable', 'string'],
-            'status' => ['nullable', 'string', 'in:draft,published,cancelled'],
+            'status' => ['nullable', 'string', 'in:draft,published,cancelled,completed'],
             'type' => ['nullable', 'string', 'in:marathon,road_race'],
             'phase' => ['nullable', 'string', 'in:upcoming,ongoing,completed'],
             'page' => ['nullable', 'integer', 'min:1'],

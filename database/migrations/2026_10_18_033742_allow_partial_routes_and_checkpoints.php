@@ -22,7 +22,7 @@ return new class extends Migration
         Schema::table('checkpoints', function (Blueprint $table) {
             $table->string('name')->nullable()->change();
             $table->decimal('km_location', 8, 2)->nullable()->change();
-            $table->enum('type', ['Start', 'Checkpoint', 'Aid_Station', 'Finish'])->nullable()->change();
+            $table->string('type')->nullable()->change();
         });
 
         Schema::table('mandatory_gears', function (Blueprint $table) {
@@ -46,7 +46,7 @@ return new class extends Migration
         Schema::table('checkpoints', function (Blueprint $table) {
             $table->string('name')->nullable(false)->change();
             $table->decimal('km_location', 8, 2)->nullable(false)->change();
-            $table->enum('type', ['Start', 'Checkpoint', 'Aid_Station', 'Finish'])->nullable(false)->change();
+            $table->string('type')->nullable(false)->change();
         });
 
         Schema::table('mandatory_gears', function (Blueprint $table) {

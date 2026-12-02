@@ -53,12 +53,12 @@ list_events:
 create_event:
   post:
     tags: [Events]
-    summary: Buat event baru (composite - sekaligus categories, route, dan article)
+    summary: Buat event baru (composite - sekaligus categories dan route)
     description: |
       Endpoint ini membuat Event beserta Categories, Route_Profiles (dengan checkpoints),
-      dan Event_Article dalam satu request (atomic transaction).
+      dalam satu request (atomic transaction).
       Hanya dipakai untuk pembuatan awal (create). Untuk perubahan setelah event dibuat,
-      gunakan endpoint granular masing-masing resource (categories, route, article).
+      gunakan endpoint granular masing-masing resource (categories, route).
     security:
       - cookieAuth: []
     requestBody:
@@ -105,7 +105,7 @@ get_my_events:
 get_event_detail:
   get:
     tags: [Events]
-    summary: Detail satu event (termasuk categories, article)
+    summary: Detail satu event (termasuk categories)
     parameters:
       - name: id
         in: path
@@ -161,7 +161,7 @@ event_category_change_request:
 update_event:
   put:
     tags: [Events]
-    summary: Update data dasar event (tidak termasuk categories/route/article)
+    summary: Update data dasar event (tidak termasuk categories/route)
     security:
       - cookieAuth: []
     parameters:

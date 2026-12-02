@@ -3,8 +3,8 @@
 namespace App\Services\Transaction;
 
 use App\Enums\CategoryChangeType;
+use App\Enums\EventRole;
 use App\Enums\NotificationType;
-use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
@@ -96,10 +96,7 @@ class TransactionService
                 $query->where('expired', '<=', $expirationTime)
                     ->orWhereHas('registration', function (Builder $registrationQuery) use ($expirationTime): void {
                         $registrationQuery
-                            ->whereIn('status', [
-                                RegistrationStatus::WAITING_PAYMENT->value,
-                                RegistrationStatus::WAITING_CONFIRMATION->value,
-                            ])
+                            ->where('status', RegistrationStatus::WAITING_PAYMENT->value)
                             ->where('slot_reserved_until', '<=', $expirationTime);
                     });
             })
@@ -114,10 +111,7 @@ class TransactionService
                         if (! $lockedTransaction
                             || $lockedTransaction->payment_status !== PaymentStatus::PENDING
                             || ! $lockedTransaction->registration
-                            || ! in_array($lockedTransaction->registration->status, [
-                                RegistrationStatus::WAITING_PAYMENT,
-                                RegistrationStatus::WAITING_CONFIRMATION,
-                            ], true)) {
+                            || $lockedTransaction->registration->status !== RegistrationStatus::WAITING_PAYMENT) {
                             return false;
                         }
 
@@ -212,8 +206,9 @@ class TransactionService
             $query->whereHas('registration', fn (Builder $registrationQuery) => $registrationQuery
                 ->where('runner_id', $user->id));
         } elseif ($user->hasRole('admin')) {
+            // Admin hanya bisa melihat transaksi untuk event yang dia kelola edit dan leader
             $query->whereHas('registration.event', fn (Builder $eventQuery) => $eventQuery
-                ->whereHas('admins', fn (Builder $adminQuery) => $adminQuery->where('admin_id', $user->id)));
+                ->whereHas('admins', fn (Builder $adminQuery) => $adminQuery->where('admin_id', $user->id)->whereIn('permission', [EventRole::Edit->value, EventRole::Leader->value])));
         } elseif (! $user->hasRole('superadmin')) {
             throw new HttpResponseException(response()->json([
                 'message' => 'Akses transaksi tidak diizinkan.',
@@ -224,9 +219,9 @@ class TransactionService
             $query->where(function (Builder $searchQuery) use ($search): void {
                 $searchQuery
                     ->whereHas('registration.runner', fn (Builder $runnerQuery) => $runnerQuery
-                        ->where('name', 'like', "%{$search}%"))
+                        ->whereLike('name', "%{$search}%"))
                     ->orWhereHas('registration.event', fn (Builder $eventQuery) => $eventQuery
-                        ->where('name', 'like', "%{$search}%"));
+                        ->whereLike('name', "%{$search}%"));
             });
         }
 
@@ -316,7 +311,8 @@ class TransactionService
 
                 $permanentProofPath = $this->fileUploadService->moveToPermanent(
                     $proofPath,
-                    'payment-proofs'
+                    'payment-proofs',
+                    'private'
                 );
 
                 $transaction->update([
@@ -354,7 +350,7 @@ class TransactionService
             return $transaction;
         } catch (\Throwable $exception) {
             if ($permanentProofPath !== null) {
-                $this->fileUploadService->deleteFile($permanentProofPath);
+                $this->fileUploadService->deleteFile($permanentProofPath, 'private');
             }
 
             throw $exception;
@@ -389,26 +385,7 @@ class TransactionService
                 ], 404));
             }
 
-            if ($transaction->payment_status === PaymentStatus::PENDING
-                && $transaction->registration?->status === RegistrationStatus::WAITING_CONFIRMATION
-                && ($transaction->expired?->isPast()
-                    || $transaction->registration?->slot_reserved_until?->isPast())) {
-                Log::warning('TransactionService: Payment review rejected because transaction expired', [
-                    'transaction_id' => $transaction->id,
-                    'registration_id' => $transaction->registration_id,
-                    'admin_id' => $admin->id,
-                    'transaction_expired_at' => $transaction->expired?->toIso8601String(),
-                    'slot_reserved_until' => $transaction->registration->slot_reserved_until?->toIso8601String(),
-                ]);
-
-                $transaction->update(['payment_status' => PaymentStatus::EXPIRED->value]);
-                $transaction->registration->update([
-                    'status' => RegistrationStatus::EXPIRED->value,
-                ]);
-
-                return $transaction->fresh('registration');
-            }
-
+            // Pembayaran yang sudah dikirim (WAITING_CONFIRMATION) tidak kedaluwarsa; admin tetap bisa mereview.
             if ($transaction->payment_status !== PaymentStatus::PENDING
                 || $transaction->registration?->status !== RegistrationStatus::WAITING_CONFIRMATION) {
                 throw new HttpResponseException(response()->json([
@@ -444,19 +421,6 @@ class TransactionService
 
             return $transaction->fresh('registration');
         });
-
-        if ($transaction->payment_status === PaymentStatus::EXPIRED) {
-            $this->domainNotifier->transactionExpired($transaction);
-            Log::warning('TransactionService: Payment review rejected because transaction expired', [
-                'transaction_id' => $transaction->id,
-                'registration_id' => $transaction->registration_id,
-                'admin_id' => $admin->id,
-            ]);
-
-            throw new HttpResponseException(response()->json([
-                'message' => 'Batas waktu pembayaran telah berakhir.',
-            ], 422));
-        }
 
         $this->domainNotifier->paymentReviewed(
             $transaction,

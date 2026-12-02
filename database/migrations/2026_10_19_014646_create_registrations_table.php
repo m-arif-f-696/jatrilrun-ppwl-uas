@@ -26,7 +26,6 @@ return new class extends Migration
                 ->onDelete('restrict');
 
             $table->string('bib_number')->nullable();
-            $table->unsignedInteger('bib_last_number')->default(0);
 
             // Status Registrasi Utama
             $table->enum('status', [

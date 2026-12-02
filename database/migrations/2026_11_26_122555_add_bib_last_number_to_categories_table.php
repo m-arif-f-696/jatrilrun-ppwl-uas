@@ -6,22 +6,16 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table('events', function (Blueprint $table): void {
-            $table->unsignedInteger('bib_last_number')->default(0)->after('refund_percentage');
+        Schema::table('categories', function (Blueprint $table) {
+            $table->unsignedInteger('bib_last_number')->default(0);
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('events', function (Blueprint $table): void {
+        Schema::table('categories', function (Blueprint $table) {
             $table->dropColumn('bib_last_number');
         });
     }

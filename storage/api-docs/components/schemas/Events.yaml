@@ -83,28 +83,8 @@ EventDetail:
           type: array
           items:
             $ref: "/api-docs/components/schemas/Category.yaml#/Category"
-        article:
-          $ref: "#/EventArticle"
-
-EventArticle:
-  type: object
-  properties:
-    id:
-      type: string
-    event_id:
-      type: string
-    title:
-      type: string
-    rules_regulation:
-      type: string
-    schedule_description:
-      type: string
-    accommodation_info:
-      type: string
-      nullable: true
-
 # ==========================================================
-# Composite create request: Event + Categories + Route + Article
+# Composite create request: Event + Categories + Route
 # sekaligus dalam satu payload (dipakai khusus untuk POST /events)
 # ==========================================================
 EventCreateRequest:
@@ -159,8 +139,6 @@ EventCreateRequest:
       minItems: 1
       items:
         $ref: "#/CategoryCreateInput"
-    article:
-      $ref: "#/EventArticleCreateInput"
 
 CategoryCreateInput:
   type: object
@@ -251,22 +229,9 @@ RouteProfileCreateInput:
           km_location:
             type: number
 
-EventArticleCreateInput:
-  type: object
-  properties:
-    title:
-      type: string
-    rules_regulation:
-      type: string
-    schedule_description:
-      type: string
-    accommodation_info:
-      type: string
-      nullable: true
-
 # ==========================================================
 # Update request: hanya field dasar Event, TIDAK termasuk
-# categories/route/article (dipakai via endpoint granular)
+# categories/route (dipakai via endpoint granular)
 # ==========================================================
 EventUpdateRequest:
   type: object

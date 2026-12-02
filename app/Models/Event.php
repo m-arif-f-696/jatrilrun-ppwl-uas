@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Event extends Model
@@ -30,7 +29,7 @@ class Event extends Model
 
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        $query->when($filters['search'] ?? null, fn ($q, $s) => $q->where('name', 'like', "%{$s}%")
+        $query->when($filters['search'] ?? null, fn ($q, $s) => $q->whereLike('name', "%{$s}%")
         );
 
         foreach ($this->filterable as $column) {
@@ -39,9 +38,12 @@ class Event extends Model
             }
         }
 
+        // bulan pelaksanaan (1-12) dari tanggal mulai
+        $query->when($filters['month'] ?? null, fn ($q, $month) => $q->whereMonth('start_date', $month));
+
         // fase pelaksanaan, dihitung dari tanggal
         $query->when($filters['phase'] ?? null, function ($q, $phase) {
-            $q->where('status', 'published');
+            $q->whereIn('status', ['published', 'completed']);
 
             match ($phase) {
                 'upcoming' => $q->where('start_date', '>', now()),
@@ -61,7 +63,7 @@ class Event extends Model
         }
 
         return $query->where(function ($q) use ($user) {
-            $q->where('status', 'published');
+            $q->whereIn('status', ['published', 'completed']);
 
             if ($user?->role === UserRole::Admin->value) {
                 $q->orWhereHas('admins', function ($q) use ($user) {
@@ -86,6 +88,15 @@ class Event extends Model
         }
         if ($this->status === 'draft') {
             return 'draft';
+        }
+
+        if ($this->status === 'completed') {
+            return 'completed';
+        }
+
+        // tanggal belum diisi (event parsial): anggap belum dimulai
+        if ($this->start_date === null || $this->end_date === null) {
+            return 'upcoming';
         }
 
         return match (true) {
@@ -133,7 +144,6 @@ class Event extends Model
         'banner_image',
         'refund_terms',
         'refund_percentage',
-        'bib_last_number',
         'status',
         'created_by',
         'registration_open_at',
@@ -146,7 +156,6 @@ class Event extends Model
         'refund_percentage' => 'decimal:2',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
-        'bib_last_number' => 'integer',
         'registration_open_at' => 'datetime',
         'registration_close_at' => 'datetime',
     ];
@@ -186,11 +195,6 @@ class Event extends Model
     public function mandatoryGears(): HasMany
     {
         return $this->hasMany(MandatoryGear::class, 'event_id', 'id');
-    }
-
-    public function article(): HasOne
-    {
-        return $this->hasOne(EventArticle::class, 'event_id', 'id');
     }
 
     public function registrations(): HasMany

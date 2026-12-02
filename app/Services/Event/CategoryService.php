@@ -15,7 +15,7 @@ class CategoryService
      * Create a new class instance.
      */
     public function __construct(
-        protected EventArticleService $gearService,
+        protected MandatoryGearService $gearService,
         protected RouteService $routeService
     ) {
         //
@@ -76,6 +76,7 @@ class CategoryService
 
         $category = Category::visibleTo($user)
             ->with(['categoryType:id,name,color',
+                'event:id,slug,name,type,status,start_date,end_date,start_location,registration_open_at,registration_close_at',
                 'mandatoryGears',
                 'routeProfiles',
                 'routeProfiles.checkpoints'])

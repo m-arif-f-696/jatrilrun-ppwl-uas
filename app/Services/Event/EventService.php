@@ -20,7 +20,6 @@ class EventService
      */
     public function __construct(
         protected CategoryService $categoryService,
-        protected EventArticleService $eventArticleService,
         protected FileUploadService $fileUploadService
     ) {}
 
@@ -50,7 +49,13 @@ class EventService
             )
             ->with([
                 'categories' => function ($query) {
-                    $query->select('id', 'event_id', 'category_type_id');
+                    $query->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
+                        ->select(
+                            'categories.id',
+                            'categories.event_id',
+                            'categories.category_type_id'
+                        )
+                        ->orderBy('category_types.distance_km', 'asc');
                 },
                 'categories.categoryType' => function ($query) {
                     $query->select('id', 'name', 'color');
@@ -92,9 +97,12 @@ class EventService
         $event = Event::visibleTo($user)
             ->where('slug', $slug)
             ->with([
-                'categories',
+                'categories' => function ($query) {
+                    $query->select('categories.*')
+                        ->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
+                        ->orderBy('category_types.distance_km', 'asc');
+                },
                 'categories.categoryType',
-                'article',
             ])->first();
 
         if (! $event) {
@@ -146,7 +154,7 @@ class EventService
                 'status'
             )
             ->whereBetween('start_date', [$start, $end])
-            ->where('status', 'published')
+            ->whereIn('status', ['published', 'completed'])
             ->orderBy('start_date', 'asc')
             ->get();
 
@@ -240,7 +248,6 @@ class EventService
         try {
             return DB::transaction(function () use ($organizerId, $adminId, $data, $registerCreatorAsAdmin) {
                 $categories = $data['categories'] ?? [];
-                $article = $data['article'] ?? [];
 
                 if (isset($data['banner_image']) && ! empty($data['banner_image'])) {
                     $data['banner_image'] = $this->fileUploadService->moveToPermanent(
@@ -275,11 +282,6 @@ class EventService
                         'admin_id' => $adminId,
                         'permission' => EventRole::Leader->value,
                     ]);
-                }
-
-                if (! empty($article)) {
-                    $articleData = array_is_list($article) ? ($article[0] ?? []) : $article;
-                    $this->eventArticleService->createEventArticle($articleData, $event->id);
                 }
 
                 if (! empty($categories)) {
@@ -329,7 +331,7 @@ class EventService
 
         $event = $this->findEventById($eventId);
         $attributes = $data;
-        unset($attributes['banner_image']);
+        unset($attributes['banner_image'], $attributes['status']);
 
         if ($banner !== null && $banner !== '') {
             $attributes['banner_image'] = $this->fileUploadService->moveToPermanent(
@@ -356,9 +358,13 @@ class EventService
 
         // Load relasi & hitung kondisinya sekaligus dalam 1 query
         $event = $this->findEventById($eventId);
+
+        if ($event->status !== 'draft') {
+            $this->throwPublishError($eventId, 'Cannot publish non-draft event', 'Hanya event berstatus draft yang dapat dipublish');
+        }
+
         $event->loadCount([
             'categories',
-            'article',
             'categories as categories_without_route_count' => function ($query) {
                 $query->whereDoesntHave('routeProfiles');
             },
@@ -372,17 +378,12 @@ class EventService
             $this->throwPublishError($eventId, 'Cannot publish event without categories', 'Event harus memiliki kategori sebelum dipublish');
         }
 
-        // 2. Cek Artikel
-        if ($event->article_count === 0) {
-            $this->throwPublishError($eventId, 'Cannot publish event without article', 'Event harus memiliki artikel sebelum dipublish');
-        }
-
-        // 3. Cek Rute Kategori
+        // 2. Cek Rute Kategori
         if ($event->categories_without_route_count > 0) {
             $this->throwPublishError($eventId, 'Cannot publish event with categories without route', 'Semua kategori harus memiliki rute sebelum event dipublish');
         }
 
-        // 4. Cek Mandatory Gears Kategori
+        // 3. Cek Mandatory Gears Kategori
         if ($event->categories_without_gears_count > 0) {
             $this->throwPublishError($eventId, 'Cannot publish event with categories without mandatory gears', 'Semua kategori harus memiliki mandatory gears sebelum event dipublish');
         }

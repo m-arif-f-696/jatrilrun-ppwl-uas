@@ -89,6 +89,11 @@ export default (config = {}) => ({
         }));
     },
 
+    // Template hasil lomba (.xlsx) seluruh peserta terverifikasi event ini.
+    get exportUrl() {
+        return this.event?.id ? `/api/events/${encodeURIComponent(this.event.id)}/race-results/export` : '#';
+    },
+
     get categoryOptions() {
         return [{ value: '', label: 'Semua kategori' }, ...this.categories.map((c) => ({ value: c.id, label: c.name }))];
     },

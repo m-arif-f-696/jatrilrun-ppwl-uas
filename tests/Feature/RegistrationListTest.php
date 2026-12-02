@@ -166,6 +166,11 @@ class RegistrationListTest extends TestCase
     {
         [, $event, $category] = $this->createEventWithAdmin();
         $runner = User::factory()->create(['role' => 'runner']);
+        $event->update([
+            'status' => 'published',
+            'registration_open_at' => now()->subDay(),
+            'registration_close_at' => now()->addDays(5),
+        ]);
 
         $this->actingAs($runner, 'sanctum')
             ->postJson('/api/registrations', ['event_id' => $event->id, 'category_id' => $category->id])

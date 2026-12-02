@@ -27,7 +27,7 @@ class UpdateRequest extends AdminRequest
             'banner_image' => ['sometimes', 'nullable', 'string', 'max:255'],
             'refund_terms' => ['sometimes', 'string'],
             'refund_percentage' => ['sometimes', 'decimal:0,2', 'min:0', 'max:100'],
-            'status' => ['sometimes', 'string', 'in:draft,published,cancelled'],
+            // status tidak diubah lewat update: gunakan endpoint publish / cancel.
             'registration_open_at' => ['sometimes', 'date'],
             'registration_close_at' => ['sometimes', 'date', 'after:registration_open_at'],
         ];

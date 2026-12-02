@@ -29,7 +29,7 @@
                 @click="panel = panel === 'notif' ? null : 'notif'; if (panel === 'notif') $store.notifications.load()"
                 :aria-expanded="panel === 'notif'">
                 <x-runner.icon name="bell" class="size-[22px]" />
-                <span x-cloak x-show="$store.notifications.unread > 0" class="absolute right-2.5 top-2.5 size-2.5 rounded-full bg-brand" aria-hidden="true"></span>
+                <span x-cloak x-show="$store.notifications.unread > 0" class="absolute right-2.5 top-2.5 size-2.5 rounded-full bg-error-text" aria-hidden="true"></span>
             </button>
             <a href="{{ route('runner.profile') }}" class="{{ $iconBtn }} hidden sm:flex" aria-label="Pengaturan"
                 @if (request()->is('runner/profile*')) aria-current="page" @endif>
@@ -44,32 +44,45 @@
                 <x-runner.icon name="caret-down" class="size-4" />
             </button>
 
-            {{-- Card notifikasi. Kosong = Figma 2026:10063; daftar belum ada di Figma (pakai pola card yang sama). --}}
-            <x-runner.action-card open="panel === 'notif'" close="panel = null" icon="bell" title="Notifikasi"
-                description="Pembaruan registrasi, pembayaran, dan tiket akan tampil di sini.">
-                <p x-cloak x-show="$store.notifications.loading && !$store.notifications.items.length" class="text-body-sm text-ink-soft">Memuat notifikasi…</p>
+            {{-- Card notifikasi --}}
+            <div x-cloak x-show="panel === 'notif'" x-transition.opacity.duration.150ms
+                @click.self="panel = null"
+                class="fixed inset-0 z-60 flex items-center justify-center overflow-y-auto bg-inverse/50 p-4">
+            <div role="dialog" aria-modal="true" aria-label="Notifikasi"
+                class="flex w-full max-w-[560px] flex-col items-start gap-4 overflow-hidden rounded-[20px] border border-line bg-surface p-8 text-ink">
+                <div class="flex w-full items-center justify-between">
+                    <p class="text-section font-bold">Notifikasi</p>
+                    <p x-cloak x-show="$store.notifications.unread > 0" class="text-label font-medium text-accent"><span x-text="$store.notifications.unread"></span> baru</p>
+                </div>
+                <div class="h-px w-full bg-line"></div>
+
+                <p x-cloak x-show="$store.notifications.loading && !$store.notifications.items.length" class="text-body-sm text-ink-soft">Memuat notifikasiâ€¦</p>
                 <p x-cloak x-show="$store.notifications.error" role="alert" class="text-body-sm text-error-text" x-text="$store.notifications.error"></p>
                 <p x-cloak x-show="!$store.notifications.loading && !$store.notifications.error && !$store.notifications.items.length" class="text-body-sm text-ink-soft">Belum ada notifikasi baru.</p>
 
-                <ul x-cloak x-show="$store.notifications.items.length" class="flex max-h-80 w-full flex-col overflow-y-auto">
+                <div x-cloak x-show="$store.notifications.items.length" class="flex max-h-80 w-full flex-col gap-4 overflow-y-auto">
                     <template x-for="n in $store.notifications.items" :key="n.id">
-                        <li class="border-t border-line first:border-t-0">
-                            <button type="button" class="flex w-full flex-col items-start gap-1 py-3 text-left" @click="$store.notifications.markRead(n)">
-                                <span class="flex w-full items-start gap-2">
-                                    <span class="flex-1 text-label font-medium" x-text="n.title"></span>
-                                    <span x-show="!n.read_at" class="mt-1.5 size-2 shrink-0 rounded-full bg-brand" aria-label="Belum dibaca"></span>
-                                </span>
-                                <span class="text-body-sm text-ink-soft" x-text="n.message"></span>
-                                <span class="text-caption text-ink-soft" x-text="$store.notifications.timeText(n.created_at)"></span>
-                            </button>
-                        </li>
+                        <button type="button" class="flex w-full flex-col items-start gap-2 rounded-xl border border-line bg-surface-subtle p-4 text-left"
+                            @click="$store.notifications.markRead(n)">
+                            <span class="flex w-full items-start gap-2">
+                                <span class="flex-1 text-label font-medium" x-text="n.title"></span>
+                                <span x-show="!n.read_at" class="mt-1.5 size-2 shrink-0 rounded-full bg-error-text" aria-label="Belum dibaca"></span>
+                            </span>
+                            <span class="text-body-sm text-ink-soft" x-text="n.message"></span>
+                            <span class="text-caption text-accent" x-text="$store.notifications.timeText(n.created_at)"></span>
+                        </button>
                     </template>
-                </ul>
+                </div>
 
-                <x-slot:actions>
-                    <x-runner.button variant="secondary" class="w-full" @click="panel = null">Tutup</x-runner.button>
-                </x-slot:actions>
-            </x-runner.action-card>
+                <button type="button" x-cloak x-show="$store.notifications.hasMore" :disabled="$store.notifications.loading"
+                    class="h-11 w-full rounded-xl font-button text-label font-semibold text-accent hover:bg-surface-subtle disabled:opacity-50"
+                    @click="$store.notifications.loadMore()">
+                    <span x-text="$store.notifications.loading ? 'Memuatâ€¦' : 'Lihat lebih banyak'"></span>
+                </button>
+
+                <button type="button" class="h-12 w-full rounded-xl font-button text-label font-semibold text-accent hover:bg-surface-subtle" @click="panel = null">Tutup</button>
+            </div>
+            </div>
 
             {{-- Card akun --}}
             <div x-show="panel === 'account'" x-cloak x-transition.opacity.duration.150ms

@@ -24,8 +24,8 @@ class AdminService
             ->where('role', UserRole::Admin->value)
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                    $query->whereLike('name', "%{$search}%")
+                        ->orWhereLike('email', "%{$search}%");
                 });
             })
             ->latest()
@@ -65,7 +65,7 @@ class AdminService
         return Event::query()
             ->select('id', 'name')
             ->whereDoesntHave('admins', fn ($query) => $query->where('admin_id', $adminId))
-            ->when($search, fn ($query) => $query->where('name', 'like', "%{$search}%"))
+            ->when($search, fn ($query) => $query->whereLike('name', "%{$search}%"))
             ->orderBy('name')
             ->paginate($perPage);
     }
@@ -85,7 +85,7 @@ class AdminService
         return Organizer::query()
             ->select('id', 'name')
             ->whereDoesntHave('admins', fn ($query) => $query->where('admin_id', $adminId))
-            ->when($search, fn ($query) => $query->where('name', 'like', "%{$search}%"))
+            ->when($search, fn ($query) => $query->whereLike('name', "%{$search}%"))
             ->orderBy('name')
             ->paginate($perPage);
     }

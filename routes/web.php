@@ -14,21 +14,18 @@ Route::view('/reset-password', 'auth.reset-password')->name('password.reset');
 Route::get('/events/{slug}', function ($slug) {
     return view('events.show', ['slug' => $slug]);
 })->name('events.show');
-Route::get('/events/{slug}/{categorySlug}', function (string $slug, string $categorySlug) {
-    return view('events.category', compact('slug', 'categorySlug'));
-})->name('events.category');
+Route::get('/events/{slug}/{categoryId}', function (string $slug, string $categoryId) {
+    return view('events.category', compact('slug', 'categoryId'));
+})->whereUuid('categoryId')->name('events.category');
 
-Route::view('/results', 'results.index');
+// Hasil lomba publik: arsip event selesai, hasil satu event (semua kategori), dan hasil per kategori (id kategori).
+Route::view('/results', 'results.index')->name('results');
 Route::get('/results/{slug}', function (string $slug) {
-    abort_unless($slug === 'bali-trail-run-2026', 404);
-
-    return redirect()->route('results.category', [$slug, '30k']);
+    return view('results.race', ['slug' => $slug, 'categoryId' => null]);
 })->name('results.show');
-Route::get('/results/{slug}/{categorySlug}', function (string $slug, string $categorySlug) {
-    abort_unless($slug === 'bali-trail-run-2026' && $categorySlug === '30k', 404);
-
-    return view('results.race', compact('slug', 'categorySlug'));
-})->name('results.category');
+Route::get('/results/{slug}/{categoryId}', function (string $slug, string $categoryId) {
+    return view('results.race', compact('slug', 'categoryId'));
+})->whereUuid('categoryId')->name('results.category');
 
 Route::view('/racepack', 'racepack')->name('racepack');
 Route::view('/schedule', 'schedule')->name('schedule');
