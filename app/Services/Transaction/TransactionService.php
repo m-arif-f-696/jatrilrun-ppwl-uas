@@ -53,9 +53,26 @@ class TransactionService
         return $transaction;
     }
 
+    /**
+     * Transaksi registrasi kategori gratis: langsung APPROVED tanpa pembayaran.
+     */
+    public function createApprovedFreeTransaction(string $registrationId): Transaction
+    {
+        return Transaction::create([
+            'registration_id' => $registrationId,
+            'transaction_type' => TransactionType::REGISTRATION->value,
+            'direction' => TransactionDirection::IN->value,
+            'amount' => 0,
+            'payment_status' => PaymentStatus::APPROVED->value,
+            'verified_at' => now(),
+            'notes' => 'Kategori gratis, tidak memerlukan pembayaran.',
+        ]);
+    }
+
     public function createTransactionForCategoryChange(
         CategoryChangeRequest $categoryChangeRequest,
-        User $admin
+        User $admin,
+        ?string $refundProofPath = null
     ): Transaction {
         $isUpgrade = $categoryChangeRequest->type === CategoryChangeType::UPGRADE;
         $amount = abs((float) $categoryChangeRequest->price_difference);
@@ -76,6 +93,7 @@ class TransactionService
                 : null,
             'verified_by' => $isUpgrade ? null : $admin->id,
             'verified_at' => $isUpgrade ? null : now(),
+            'proof_path' => $isUpgrade ? null : $refundProofPath,
             'notes' => $isUpgrade
                 ? 'Pembayaran upgrade kategori.'
                 : 'Pengembalian dana downgrade kategori.',
@@ -123,9 +141,13 @@ class TransactionService
                         $lockedTransaction->update([
                             'payment_status' => PaymentStatus::EXPIRED->value,
                         ]);
-                        $lockedTransaction->registration->update([
-                            'status' => RegistrationStatus::EXPIRED->value,
-                        ]);
+                        if ($this->isUpgradePayment($lockedTransaction)) {
+                            $this->revertFailedUpgrade($lockedTransaction);
+                        } else {
+                            $lockedTransaction->registration->update([
+                                'status' => RegistrationStatus::EXPIRED->value,
+                            ]);
+                        }
                         Log::warning('TransactionService: Transaction and registration expired', [
                             'transaction_id' => $lockedTransaction->id,
                             'registration_id' => $lockedTransaction->registration_id,
@@ -297,7 +319,11 @@ class TransactionService
                     ]);
 
                     $transaction->update(['payment_status' => PaymentStatus::EXPIRED->value]);
-                    $registration->update(['status' => RegistrationStatus::EXPIRED->value]);
+                    if ($this->isUpgradePayment($transaction)) {
+                        $this->revertFailedUpgrade($transaction);
+                    } else {
+                        $registration->update(['status' => RegistrationStatus::EXPIRED->value]);
+                    }
 
                     return $transaction->fresh('registration');
                 }
@@ -407,7 +433,16 @@ class TransactionService
                 ? RegistrationAction::PAYMENT_VERIFIED
                 : RegistrationAction::PAYMENT_REJECTED;
 
-            $transaction->registration->update(['status' => $registrationStatus->value]);
+            $isUpgradePayment = $this->isUpgradePayment($transaction);
+
+            if ($paymentStatus === PaymentStatus::REJECTED && $isUpgradePayment) {
+                $this->revertFailedUpgrade($transaction);
+            } else {
+                $transaction->registration->update([
+                    'status' => $registrationStatus->value,
+                    'slot_reserved_until' => $isUpgradePayment ? null : $transaction->registration->slot_reserved_until,
+                ]);
+            }
             if ($paymentStatus === PaymentStatus::APPROVED) {
                 $this->bibNumberService->assign($transaction->registration);
             }
@@ -435,5 +470,27 @@ class TransactionService
         }
 
         return $transaction;
+    }
+
+    private function isUpgradePayment(Transaction $transaction): bool
+    {
+        return $transaction->transaction_type === TransactionType::CATEGORY_CHANGE
+            && $transaction->direction === TransactionDirection::IN
+            && $transaction->category_change_request_id !== null;
+    }
+
+    /**
+     * Pembayaran upgrade gagal/ditolak/expired: kembalikan kategori asal, status VERIFIED, dan tiket awal.
+     * Riwayat transaksi sebelumnya tidak dihapus.
+     */
+    private function revertFailedUpgrade(Transaction $transaction): void
+    {
+        $changeRequest = CategoryChangeRequest::query()->find($transaction->category_change_request_id);
+
+        $transaction->registration->update([
+            'category_id' => $changeRequest?->from_category_id ?? $transaction->registration->category_id,
+            'status' => RegistrationStatus::VERIFIED->value,
+            'slot_reserved_until' => null,
+        ]);
     }
 }

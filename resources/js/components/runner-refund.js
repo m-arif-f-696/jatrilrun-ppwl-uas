@@ -11,6 +11,7 @@ export default () => ({
     info: { percentage: null, terms: '' }, // kebijakan refund event terpilih
     provider: '',
     account: '',
+    accountHolder: '',
     reason: '',
     agree: false,
     error: '',
@@ -63,7 +64,7 @@ export default () => ({
     // Validasi dulu, lalu tampilkan card konfirmasi "Ajukan refund?".
     submit() {
         if (!this.agree) { this.error = 'Setujui kebijakan pengembalian dana untuk melanjutkan.'; return; }
-        if (!this.provider.trim() || !this.account.trim()) { this.error = 'Isi nama bank atau e-wallet dan nomor rekening.'; return; }
+        if (!this.provider.trim() || !this.account.trim() || !this.accountHolder.trim()) { this.error = 'Isi nama bank atau e-wallet, nomor rekening, dan nama pemilik rekening.'; return; }
         if (!this.reason.trim()) { this.error = 'Isi alasan refund.'; return; }
         this.error = '';
         this.confirming = true;
@@ -79,6 +80,7 @@ export default () => ({
                 reason: this.reason.trim(),
                 noRekening: this.account.trim(),
                 provider: this.provider.trim(),
+                accountHolderName: this.accountHolder.trim(),
             });
             this.confirming = false;
             this.submitted = true;
@@ -96,6 +98,7 @@ export default () => ({
         this.reason = '';
         this.provider = '';
         this.account = '';
+        this.accountHolder = '';
         this.agree = false;
     },
 });

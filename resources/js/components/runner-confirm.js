@@ -69,10 +69,16 @@ export default (slug, categoryId, urls) => ({
         this.submitting = true;
 
         try {
-            const registrationId = await createRegistration(this.registration.eventId, this.registration.categoryId);
+            const registration = await createRegistration(this.registration.eventId, this.registration.categoryId);
+
+            // Kategori gratis: langsung VERIFIED, arahkan ke detail registrasi (BIB dan tiket sudah terbit).
+            if (registration.id && registration.status === 'VERIFIED') {
+                window.location.href = this.urls.show.replace('__ID__', encodeURIComponent(registration.id));
+                return;
+            }
 
             // SEMENTARA: id transaksi dicari lewat daftar transaksi. Hapus setelah respons registrasi membawa `transaction`.
-            const txId = registrationId ? await resolveTransactionId(registrationId) : null;
+            const txId = registration.id ? await resolveTransactionId(registration.id) : null;
             window.location.href = txId ? this.urls.payment.replace('__ID__', encodeURIComponent(txId)) : this.urls.myEvents;
         } catch (e) {
             const { errors, message } = parseHttpError(e);

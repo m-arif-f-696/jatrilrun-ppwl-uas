@@ -127,11 +127,19 @@ export async function fetchRegistrationDraft(slug, categoryId) {
     };
 }
 
-// POST /api/registrations -> id registrasi baru (status awal WAITING_PAYMENT).
+// POST /api/registrations -> { id, status } registrasi baru.
+// Kategori berbayar mulai WAITING_PAYMENT; kategori gratis (Rp0) langsung VERIFIED dengan BIB dan tiket.
 export async function createRegistration(eventId, categoryId) {
     await api.get('/sanctum/csrf-cookie');
     const { data } = await api.post('/api/registrations', { event_id: eventId, category_id: categoryId });
-    return (data?.data ?? data)?.id ?? null;
+    const registration = data?.data ?? data;
+    return { id: registration?.id ?? null, status: registration?.status ?? null };
+}
+
+// POST /api/registrations/{id}/cancel: batalkan registrasi WAITING_PAYMENT yang belum upload bukti bayar.
+export async function cancelUnpaidRegistration(registrationId) {
+    await api.get('/sanctum/csrf-cookie');
+    await api.post(`/api/registrations/${encodeURIComponent(registrationId)}/cancel`);
 }
 
 // ---- Change Category & Refund ----
@@ -181,13 +189,14 @@ export async function fetchRefundInfo(registrationId) {
 }
 
 // POST /api/refund-requests
-export async function createRefundRequest({ registrationId, reason, noRekening, provider }) {
+export async function createRefundRequest({ registrationId, reason, noRekening, provider, accountHolderName }) {
     await api.get('/sanctum/csrf-cookie');
     await api.post('/api/refund-requests', {
         registration_id: registrationId,
         reason,
         no_rekening: noRekening,
         provider,
+        account_holder_name: accountHolderName,
     });
 }
 

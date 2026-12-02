@@ -1,4 +1,5 @@
 import { closedMessage, fetchTransaction, payTransaction, stageOf, uploadProof } from '../lib/transactions';
+import { cancelUnpaidRegistration } from '../lib/runner-api';
 import { parseHttpError } from '../lib/http-error';
 
 // Halaman /runner/events/{id}/payment. {id} = id TRANSAKSI (GET /api/transactions/{id}).
@@ -12,6 +13,7 @@ export default (id, urls) => ({
     error: '',
     loading: true,
     submitting: false,
+    cancelling: false,
     dragging: false,
     // ?resume=1 dari My Events/Overview → judul "Lanjutkan registrasi" (Figma 90:6784).
     resume: new URLSearchParams(window.location.search).get('resume') === '1',
@@ -72,6 +74,24 @@ export default (id, urls) => ({
             return;
         }
         this.file = f;
+    },
+
+    // Batalkan registrasi yang belum dibayar: slot langsung dilepas, tanpa refund.
+    async cancelRegistration() {
+        if (this.cancelling || !this.registration?.registrationId) return;
+        if (!window.confirm('Batalkan registrasi ini? Slot akan dilepas dan tidak ada pengembalian dana.')) return;
+
+        this.error = '';
+        this.cancelling = true;
+
+        try {
+            await cancelUnpaidRegistration(this.registration.registrationId);
+            window.location.href = this.urls.myEvents;
+        } catch (e) {
+            this.error = parseHttpError(e).message || 'Gagal membatalkan registrasi.';
+        } finally {
+            this.cancelling = false;
+        }
     },
 
     async submit() {

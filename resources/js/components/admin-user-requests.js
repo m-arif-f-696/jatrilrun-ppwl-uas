@@ -327,7 +327,7 @@ export default () => ({
             { label: 'Pembayaran awal', value: formatRupiah(item.paid_amount) },
             { label: 'Kebijakan', value: orDash(policy) },
             { label: this.isRefundEditable ? 'Nominal sesuai kebijakan' : 'Nominal refund', value: formatRupiah(item.refund_amount) },
-            { label: 'Rekening tujuan', value: orDash([item.provider, item.no_rekening].filter(Boolean).join(' · ')) },
+            { label: 'Rekening tujuan', value: orDash([item.provider, item.no_rekening, item.account_holder_name].filter(Boolean).join(' · ')) },
             { label: 'Email', value: orDash(item.runner_email) },
             { label: 'Alasan', value: orDash(item.reason), wide: true },
             { label: 'Diajukan', value: formatDateTime(item.requested_at ?? item.created_at), wide: true },
