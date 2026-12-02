@@ -163,13 +163,13 @@ class ScenarioSeeder extends Seeder
         $reg('verified_no_ticket', 5, RegistrationStatus::VERIFIED->value, 'VERIFIED tapi tiket belum terbit (job IssueRegistrationTicket hilang)', ['ticket' => false]);
         $reg('bib_manual', 10, RegistrationStatus::WAITING_CONFIRMATION->value, 'Bib diisi manual admin (…-003) = bib otomatis berikutnya, counter kategori baru 2 (C7)', ['bib' => $this->bibPrefix('open', 10).'-003']);
         $reg('bib_next', 10, RegistrationStatus::WAITING_CONFIRMATION->value, 'Approve harus melompati bib manual di atas');
-        $reg('free_category', 20, RegistrationStatus::WAITING_PAYMENT->value, 'Kategori gratis tetap WAITING_PAYMENT (M-REG-4)', ['amount' => 0]);
+        $reg('free_category', 20, RegistrationStatus::VERIFIED->value, 'Kategori gratis (Rp0): langsung VERIFIED + BIB + tiket, transaksi APPROVED Rp0 (P0-A)', ['amount' => 0, 'token' => 'OPEN-FREE']);
 
         // Ganti kategori
         $upgradeId = $reg('upgrade_pending', 10, RegistrationStatus::VERIFIED->value, 'VERIFIED, slot_reserved_until sudah lewat + upgrade 10K→21K PENDING (C2)', ['reserved' => $this->now->copy()->subDays(5), 'created' => $this->now->copy()->subDays(8)]);
         $this->changeRequest($upgradeId, 'upgrade_pending', 'open', 10, 21, CategoryChangeStatus::PENDING->value);
 
-        $waitingUpgradeId = $reg('upgrade_unpaid', 10, RegistrationStatus::WAITING_PAYMENT->value, 'Upgrade 5K→10K disetujui, WAITING_PAYMENT tapi slot_reserved_until lama (C2/H8)', ['reserved' => $this->now->copy()->subDays(4), 'created' => $this->now->copy()->subDays(7), 'proof' => true, 'amount' => 100000, 'paymentStatus' => PaymentStatus::APPROVED->value]);
+        $waitingUpgradeId = $reg('upgrade_unpaid', 10, RegistrationStatus::WAITING_PAYMENT->value, 'Upgrade 5K→10K disetujui, WAITING_PAYMENT, slot lewat batas: scheduler harus mengembalikan ke 5K + VERIFIED (P0-B)', ['reserved' => $this->now->copy()->subDays(4), 'created' => $this->now->copy()->subDays(7), 'proof' => true, 'amount' => 100000, 'paymentStatus' => PaymentStatus::APPROVED->value]);
         $this->changeRequest($waitingUpgradeId, 'upgrade_unpaid', 'open', 5, 10, CategoryChangeStatus::APPROVED->value, ['paid' => false]);
 
         $downgradeId = $reg('downgrade_pending', 21, RegistrationStatus::VERIFIED->value, 'VERIFIED + downgrade 21K→5K PENDING');
@@ -251,9 +251,11 @@ class ScenarioSeeder extends Seeder
         $this->event('cancelled', 'a', 'QA Cancelled Event', 'cancelled', $this->now->copy()->addDays(12)->setTime(6, 0), ['admins' => ['leader', 'edit', 'view'], 'refund' => 100]);
         $this->category('cancelled', 10, 150000, 50);
 
-        $this->register('cancel_verified_1', 'cancelled', 10, RegistrationStatus::VERIFIED->value, 'Event cancelled, peserta VERIFIED belum di-refund (M-EV-1)');
-        $this->register('cancel_verified_2', 'cancelled', 10, RegistrationStatus::VERIFIED->value, 'Event cancelled, peserta VERIFIED #2');
-        $id = $this->register('cancel_refund', 'cancelled', 10, RegistrationStatus::VERIFIED->value, 'Event cancelled, refund 100% PENDING');
+        $v1 = $this->register('cancel_verified_1', 'cancelled', 10, RegistrationStatus::VERIFIED->value, 'Event cancelled, peserta VERIFIED: refund massal 100% APPROVED, tinggal catat bukti transfer (P0-F)');
+        $this->refund($v1, 'cancel_verified_1', 'cancelled', RefundStatus::APPROVED->value);
+        $v2 = $this->register('cancel_verified_2', 'cancelled', 10, RegistrationStatus::VERIFIED->value, 'Event cancelled, peserta VERIFIED #2: refund massal 100% APPROVED, check-in harus ditolak (token TKT-QA-CANCEL-2)', ['token' => 'CANCEL-2']);
+        $this->refund($v2, 'cancel_verified_2', 'cancelled', RefundStatus::APPROVED->value);
+        $id = $this->register('cancel_refund', 'cancelled', 10, RegistrationStatus::VERIFIED->value, 'Event cancelled, request sukarela PENDING yang diubah jadi refund 100%');
         $this->refund($id, 'cancel_refund', 'cancelled', RefundStatus::PENDING->value);
         $this->register('cancel_waiting', 'cancelled', 10, RegistrationStatus::WAITING_PAYMENT->value, 'Event cancelled, masih WAITING_PAYMENT');
     }
@@ -296,6 +298,7 @@ class ScenarioSeeder extends Seeder
         $this->register('aw_dns', 'awaiting', 5, RegistrationStatus::VERIFIED->value, 'Tidak hadir (tiket tidak check-in → DNS)', ['token' => 'AW-DNS']);
         $this->register('aw_refunded', 'awaiting', 5, RegistrationStatus::CANCELLED->value, 'CANCELLED + refund; jangan ikut hasil (M-RR-2)', ['token' => 'AW-REFUNDED']);
         $this->note('QA Awaiting Results', 'Event published sudah lewat. Uji W6: export → preview → import (H14, M-RR-1…4)', 'admin: qa.leader@example.com');
+        $this->note('QA Race Day', 'Event sedang berjalan (end_date belum lewat): preview/import race result harus ditolak 422 sampai end_date terlewati (P1-G)', 'admin: qa.leader@example.com');
     }
 
     // ------------------------------------------------------------------
@@ -564,7 +567,7 @@ class ScenarioSeeder extends Seeder
             RegistrationStatus::EXPIRED->value => PaymentStatus::EXPIRED->value,
             default => PaymentStatus::APPROVED->value,
         };
-        $hasProof = $o['proof'] ?? ! in_array($status, [RegistrationStatus::WAITING_PAYMENT->value, RegistrationStatus::EXPIRED->value], true);
+        $hasProof = $o['proof'] ?? ($amount > 0 && ! in_array($status, [RegistrationStatus::WAITING_PAYMENT->value, RegistrationStatus::EXPIRED->value], true));
         $paidAt = $createdAt->copy()->addMinutes(30);
         $reviewedAt = $paidAt->copy()->addHours(2)->min($this->now);
         $reviewed = in_array($paymentStatus, [PaymentStatus::APPROVED->value, PaymentStatus::REJECTED->value], true);
@@ -669,9 +672,9 @@ class ScenarioSeeder extends Seeder
             'category_change_request_id' => $changeId,
             'transaction_type' => TransactionType::CATEGORY_CHANGE->value, 'direction' => TransactionDirection::OUT->value,
             'amount' => $from['price'] - $to['price'], 'payment_method' => PaymentMethod::TRANSFER_BANK->value,
-            'payment_status' => PaymentStatus::APPROVED->value, 'expired' => null, 'proof_path' => null,
+            'payment_status' => PaymentStatus::APPROVED->value, 'expired' => null, 'proof_path' => $this->paymentProof($changeId),
             'verified_by' => $this->users['leader'], 'verified_at' => $reviewedAt,
-            'notes' => 'Pengembalian selisih downgrade.', 'created_at' => $reviewedAt, 'updated_at' => $reviewedAt,
+            'notes' => 'Pengembalian selisih downgrade (bukti transfer dicatat admin).', 'created_at' => $reviewedAt, 'updated_at' => $reviewedAt,
         ]);
     }
 
@@ -686,14 +689,20 @@ class ScenarioSeeder extends Seeder
         $reviewedAt = $status === RefundStatus::PENDING->value ? null : $requestedAt->copy()->addHours(8);
         $refundedAt = $status === RefundStatus::REFUNDED->value ? $reviewedAt->copy()->addDay()->min($this->now) : null;
         $rejected = $status === RefundStatus::REJECTED->value;
+        $isEventCancellation = $eventKey === 'cancelled';
         $refundId = (string) Str::uuid();
 
         DB::table('refund_requests')->insert([
-            'id' => $refundId, 'registration_id' => $registrationId, 'reason' => 'Berhalangan hadir.',
-            'refund_terms' => 'Refund mengikuti kebijakan event QA.', 'status' => $status,
+            'id' => $refundId, 'registration_id' => $registrationId,
+            'reason' => $isEventCancellation ? 'Event dibatalkan oleh penyelenggara.' : 'Berhalangan hadir.',
+            'refund_terms' => $isEventCancellation ? 'Event dibatalkan oleh penyelenggara: refund 100%.' : 'Refund mengikuti kebijakan event QA.', 'status' => $status,
             'refund_percentage' => $percentage, 'refund_amount' => $rejected ? 0 : $refundAmount,
             'rejection_reason' => $rejected ? 'Pengajuan melewati batas waktu refund.' : null,
-            'no_rekening' => '1234567890', 'provider' => 'BCA',
+            // Refund massal event batal dibuat sistem: belum ada data rekening peserta.
+            'no_rekening' => $isEventCancellation ? null : '1234567890',
+            'provider' => $isEventCancellation ? null : 'BCA',
+            'account_holder_name' => $isEventCancellation ? null : 'QA Runner',
+            'is_event_cancellation' => $isEventCancellation,
             'requested_at' => $requestedAt, 'reviewed_by' => $reviewedAt ? $this->users['leader'] : null,
             'reviewed_at' => $reviewedAt, 'refunded_at' => $refundedAt,
             'proof_path' => $refundedAt ? $this->paymentProof($refundId) : null,
