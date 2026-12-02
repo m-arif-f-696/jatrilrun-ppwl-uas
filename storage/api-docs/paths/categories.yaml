@@ -323,6 +323,37 @@ category:
   delete:
     $ref: "#/delete_category/delete"
 
+get_category_gpx:
+  get:
+    tags: [Categories]
+    summary: Unduh rute kategori sebagai file GPX
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: source
+        in: query
+        schema:
+          type: string
+          enum: [generated, original]
+        description: "`original` untuk file GPX asli yang diunggah; default dibangkitkan dari rute"
+    responses:
+      "200":
+        description: File GPX
+        content:
+          application/gpx+xml:
+            schema:
+              type: string
+              format: binary
+      "404":
+        description: Kategori atau rute/file GPX belum tersedia
+
+category_gpx:
+  get:
+    $ref: "#/get_category_gpx/get"
+
 category_route:
   get:
     $ref: "#/get_category_route/get"

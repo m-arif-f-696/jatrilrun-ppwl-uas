@@ -44,8 +44,16 @@ paths:
     $ref: "/api-docs/paths/events.yaml#/event_cancel"
   /events/schedule:
     $ref: "/api-docs/paths/events.yaml#/event_schedule"
-  /events/{id}/result:
+  /events/{slug}/results:
     $ref: "/api-docs/paths/events.yaml#/event_result"
+  /events/{id}/check-ins:
+    $ref: "/api-docs/paths/events.yaml#/event_check_ins"
+  /events/{event_id}/race-results:
+    $ref: "/api-docs/paths/events.yaml#/event_race_results"
+  /events/{event_id}/race-results/export:
+    $ref: "/api-docs/paths/events.yaml#/event_race_results_export"
+  /events/{event_id}/race-results/preview:
+    $ref: "/api-docs/paths/events.yaml#/event_race_results_preview"
   /events/{id}/admins:
     $ref: "/api-docs/paths/events.yaml#/event_admins"
   /events/{id}/admins/{adminId}:
@@ -59,6 +67,8 @@ paths:
     $ref: "/api-docs/paths/registrations.yaml#/registration"
   /registrations/{id}/change-requests:
     $ref: "/api-docs/paths/registrations.yaml#/registration_change_request"
+  /registrations/{id}/cancel:
+    $ref: "/api-docs/paths/registrations.yaml#/registration_cancel"
   /registrations/{id}/check-in:
     $ref: "/api-docs/paths/registrations.yaml#/registration_check_in"
   /registrations/{id}/ticket:
@@ -67,6 +77,14 @@ paths:
     $ref: "/api-docs/paths/registrations.yaml#/change_requests"
   /change-requests/{id}:
     $ref: "/api-docs/paths/registrations.yaml#/change_request"
+
+  # Dashboard
+  /dashboard/admin/stats:
+    $ref: "/api-docs/paths/dashboard.yaml#/dashboard_admin_stats"
+  /dashboard/superadmin/stats:
+    $ref: "/api-docs/paths/dashboard.yaml#/dashboard_superadmin_stats"
+  /dashboard/runner/stats:
+    $ref: "/api-docs/paths/dashboard.yaml#/dashboard_runner_stats"
 
   # Profiles
   /profiles/me:
@@ -99,6 +117,8 @@ paths:
     $ref: "/api-docs/paths/categories.yaml#/event_categories"
   /categories/{id}:
     $ref: "/api-docs/paths/categories.yaml#/category"
+  /categories/{id}/gpx:
+    $ref: "/api-docs/paths/categories.yaml#/category_gpx"
   /categories/{id}/route:
     $ref: "/api-docs/paths/categories.yaml#/category_route"
   /categories/{id}/statistic:
