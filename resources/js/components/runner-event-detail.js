@@ -11,6 +11,7 @@ export default (id, urls) => ({
     prep: { elevationGain: null, gears: [] },
     loading: true,
     error: '',
+    cancelledNotice: false, // modal "event dibatalkan"
 
     async init() {
         try {
@@ -34,6 +35,7 @@ export default (id, urls) => ({
             }
 
             this.registration = reg;
+            this.cancelledNotice = reg.eventCancelled;
             this.loadPrep(reg.categoryId); // tidak menahan halaman
         } catch (e) {
             const status = e.response?.status;
@@ -44,6 +46,8 @@ export default (id, urls) => ({
             this.loading = false;
         }
     },
+
+    goToRefund() { window.location.href = this.urls.refund; },
 
     // Gagal memuat bahan persiapan bukan error fatal: bagian itu cukup tidak ditampilkan.
     async loadPrep(categoryId) {

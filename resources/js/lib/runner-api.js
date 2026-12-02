@@ -36,6 +36,7 @@ export function mapRegistration(r) {
         image: event.banner_image ?? null,
         bib: r.bib_number ?? '',
         backendStatus: r.status,
+        eventCancelled: event.status === 'cancelled',
         // Terverifikasi dan eventnya sudah lewat = Selesai. Backend tidak punya status ini.
         status: r.status === 'VERIFIED' && ended ? 'finished' : base.key,
         transactionId: r.transaction?.id ?? null,
@@ -190,11 +191,22 @@ export async function fetchRefundInfo(registrationId) {
     };
 }
 
-// Refund massal akibat event dibatalkan milik runner yang masih berjalan (menunggu rekening / transfer).
-export async function fetchEventCancellationRefunds() {
-    const { data } = await api.get('/api/refund-requests', { params: { status: 'PENDING,APPROVED', per_page: 50 } });
+// GET /api/refund-requests (runner: hanya miliknya). `counts` mengikuti pencarian, bukan filter status.
+export async function fetchRefundRequests({ page = 1, search = '', status = '', perPage = 10 } = {}) {
+    const params = { page, per_page: perPage };
+    if (search) params.search = search;
+    if (status) params.status = status;
 
-    return (data?.data ?? []).filter((r) => r.is_event_cancellation);
+    const { data } = await api.get('/api/refund-requests', { params });
+
+    return { items: data?.data ?? [], counts: data?.counts ?? {}, meta: data?.meta ?? null };
+}
+
+// GET /api/refund-requests/{id}
+export async function fetchRefundRequest(id) {
+    const { data } = await api.get(`/api/refund-requests/${encodeURIComponent(id)}`);
+
+    return data?.data ?? data;
 }
 
 // PATCH /api/refund-requests/{id}/account: lengkapi rekening tujuan refund.

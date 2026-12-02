@@ -13,6 +13,7 @@
             'ticket' => route('runner.tickets'),
             'events' => url('/events'),
             'racepack' => route('racepack'),
+            'refund' => route('runner.refund'),
         ];
     @endphp
     <div x-data="runnerEventDetail(@js(request()->route('id')), @js($urls))">
@@ -98,5 +99,16 @@
                 </div>
             </div>
         </template>
+
+        {{-- Event dibatalkan penyelenggara: refund 100% dibuat otomatis, runner tinggal melengkapi rekening --}}
+        <x-ui.confirm-modal
+            show="cancelledNotice"
+            on-confirm="goToRefund()"
+            variant="danger"
+            icon="x-circle"
+            title="Event ini dibatalkan"
+            description="Penyelenggara membatalkan event ini. Refund 100% dibuat otomatis; lengkapi rekening tujuan agar admin dapat mentransfer pengembalian dana."
+            confirm-label="Lengkapi rekening refund"
+            cancel-label="Nanti saja" />
     </div>
 @endsection

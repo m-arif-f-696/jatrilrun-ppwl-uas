@@ -102,6 +102,26 @@ class UserRequestListTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_runner_refund_list_only_returns_own_refunds(): void
+    {
+        [, $event] = $this->createAdminWithEvent('Own Refund Run');
+        $runner = User::factory()->create(['role' => 'runner']);
+        $otherRunner = User::factory()->create(['role' => 'runner']);
+        $category = $this->createCategory($event, '10K', 10, 150000);
+
+        $own = $this->createRefund($event, $runner, $category, RefundStatus::PENDING);
+        // Helper membuat runner baru per registrasi; pindahkan registrasi ini ke $runner.
+        $own->registration->update(['runner_id' => $runner->id]);
+        $this->createRefund($event, $otherRunner, $category, RefundStatus::PENDING);
+
+        $this->actingAs($runner, 'sanctum')
+            ->getJson('/api/refund-requests')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $own->id)
+            ->assertJsonPath('counts.pending', 1);
+    }
+
     public function test_admin_can_approve_refund_with_adjusted_amount(): void
     {
         [$admin, $event] = $this->createAdminWithEvent('Adjust Refund Run');
