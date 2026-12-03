@@ -69,34 +69,19 @@ class TransactionService
         ]);
     }
 
-    public function createTransactionForCategoryChange(
-        CategoryChangeRequest $categoryChangeRequest,
-        User $admin,
-        ?string $refundProofPath = null
-    ): Transaction {
-        $isUpgrade = $categoryChangeRequest->type === CategoryChangeType::UPGRADE;
+    public function createUpgradeTransactionForCategoryChange(CategoryChangeRequest $categoryChangeRequest): Transaction
+    {
         $amount = abs((float) $categoryChangeRequest->price_difference);
 
         return Transaction::create([
             'registration_id' => $categoryChangeRequest->registration_id,
             'category_change_request_id' => $categoryChangeRequest->id,
             'transaction_type' => TransactionType::CATEGORY_CHANGE->value,
-            'direction' => $isUpgrade
-                ? TransactionDirection::IN->value
-                : TransactionDirection::OUT->value,
+            'direction' => TransactionDirection::IN->value,
             'amount' => $amount,
-            'payment_status' => $isUpgrade
-                ? PaymentStatus::PENDING->value
-                : PaymentStatus::APPROVED->value,
-            'expired' => $isUpgrade
-                ? now()->addHours((int) config('duration.slot_reserved_duration'))
-                : null,
-            'verified_by' => $isUpgrade ? null : $admin->id,
-            'verified_at' => $isUpgrade ? null : now(),
-            'proof_path' => $isUpgrade ? null : $refundProofPath,
-            'notes' => $isUpgrade
-                ? 'Pembayaran upgrade kategori.'
-                : 'Pengembalian dana downgrade kategori.',
+            'payment_status' => PaymentStatus::PENDING->value,
+            'expired' => now()->addHours((int) config('duration.slot_reserved_duration')),
+            'notes' => 'Pembayaran upgrade kategori.',
         ]);
     }
 
@@ -193,7 +178,7 @@ class TransactionService
 
         $transactions = (clone $query)
             ->with([
-                'registration:id,runner_id,event_id,category_id',
+                'registration:id,runner_id,event_id,category_id,status',
                 'registration.runner:id,name',
                 'registration.event:id,name',
                 'registration.category:id,category_type_id',

@@ -22,7 +22,7 @@ class RedirectIfAuthenticated
         }
 
         return match (Auth::user()->role) {
-            UserRole::SuperAdmin->value,
+            UserRole::SuperAdmin->value => redirect()->route('superadmin.overview'),
             UserRole::Admin->value => redirect()->route('admin.overview'),
             UserRole::Runner->value => redirect()->route('runner'),
             default => redirect()->route('home'),

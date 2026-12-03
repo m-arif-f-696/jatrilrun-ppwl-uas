@@ -212,6 +212,7 @@ class RegistrationService
             $reusableStatuses = [
                 RegistrationStatus::EXPIRED,
                 RegistrationStatus::REJECTED,
+                RegistrationStatus::CANCELLED,
             ];
 
             if ($existingRegistration && ! in_array($existingRegistration->status, $reusableStatuses, true)) {

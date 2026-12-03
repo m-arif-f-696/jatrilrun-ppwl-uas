@@ -72,6 +72,43 @@ class UserRequestListTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_runner_change_request_list_only_returns_own_requests(): void
+    {
+        [, $event] = $this->createAdminWithEvent('Runner Change Requests');
+        $runner = User::factory()->create(['role' => 'runner']);
+        $otherRunner = User::factory()->create(['role' => 'runner']);
+        $from = $this->createCategory($event, '10K', 10, 150000);
+        $to = $this->createCategory($event, '5K', 5, 100000);
+        $own = $this->createChangeRequest($event, $runner, $from, $to, CategoryChangeType::DOWNGRADE, CategoryChangeStatus::PENDING, -50000);
+        $own->registration->update(['runner_id' => $runner->id]);
+        $other = $this->createChangeRequest($event, $otherRunner, $from, $to, CategoryChangeType::DOWNGRADE, CategoryChangeStatus::PENDING, -50000);
+
+        $this->actingAs($runner, 'sanctum')
+            ->getJson('/api/change-requests')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $own->id)
+            ->assertJsonPath('data.0.runner_name', $runner->name)
+            ->assertJsonPath('counts.pending', 1);
+
+        $this->assertNotSame($own->id, $other->id);
+    }
+
+    public function test_runner_can_open_category_change_index_and_create_pages(): void
+    {
+        $runner = User::factory()->create(['role' => 'runner']);
+
+        $this->actingAs($runner)
+            ->get(route('runner.change-category'))
+            ->assertOk()
+            ->assertSee('Change Category')
+            ->assertSee(route('runner.change-category.create'));
+
+        $this->get(route('runner.change-category.create'))
+            ->assertOk()
+            ->assertSee('Ajukan perubahan kategori');
+    }
+
     public function test_refund_list_returns_flat_attributes_counts_and_filters(): void
     {
         [$admin, $event] = $this->createAdminWithEvent('Merapi Run');

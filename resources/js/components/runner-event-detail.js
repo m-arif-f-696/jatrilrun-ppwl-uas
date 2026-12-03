@@ -8,6 +8,7 @@ export default (id, urls) => ({
     id,
     urls,
     registration: null,
+    cancelledRegistration: null,
     prep: { elevationGain: null, gears: [] },
     loading: true,
     error: '',
@@ -28,6 +29,10 @@ export default (id, urls) => ({
             if (reg.backendStatus === 'REJECTED' || reg.backendStatus === 'EXPIRED') {
                 const target = reg.backendStatus === 'REJECTED' ? this.urls.rejected : this.urls.expired;
                 return window.location.replace(target.replace('__ID__', encodeURIComponent(reg.id)));
+            }
+            if (reg.backendStatus === 'CANCELLED') {
+                this.cancelledRegistration = reg;
+                return;
             }
             if (reg.backendStatus !== 'VERIFIED') {
                 this.error = `Registrasi ini berstatus ${registrationStatus(reg.backendStatus).label.toLowerCase()}.`;

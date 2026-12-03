@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class CategoryChangeRequest extends Model
 {
@@ -63,5 +64,10 @@ class CategoryChangeRequest extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class, 'category_change_request_id', 'id');
+    }
+
+    public function refundRequest(): HasOne
+    {
+        return $this->hasOne(RefundRequest::class, 'category_change_request_id', 'id');
     }
 }

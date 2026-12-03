@@ -202,6 +202,17 @@ export async function fetchRefundRequests({ page = 1, search = '', status = '', 
     return { items: data?.data ?? [], counts: data?.counts ?? {}, meta: data?.meta ?? null };
 }
 
+// GET /api/change-requests (runner: hanya permintaan miliknya).
+export async function fetchCategoryChangeRequests({ page = 1, search = '', status = '', perPage = 10 } = {}) {
+    const params = { page, per_page: perPage };
+    if (search) params.search = search;
+    if (status) params.status = status;
+
+    const { data } = await api.get('/api/change-requests', { params });
+
+    return { items: data?.data ?? [], counts: data?.counts ?? {}, meta: data?.meta ?? null };
+}
+
 // GET /api/refund-requests/{id}
 export async function fetchRefundRequest(id) {
     const { data } = await api.get(`/api/refund-requests/${encodeURIComponent(id)}`);

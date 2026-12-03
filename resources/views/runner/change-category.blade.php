@@ -3,92 +3,86 @@
 @section('title', 'Change Category')
 
 @section('content')
-    <div x-data="runnerChangeCategory">
-        <div class="flex flex-col gap-8">
-            <p class="text-caption text-ink-soft">Runner / Change Category</p>
+    <div class="flex flex-col gap-8" x-data="runnerChangeCategories"
+        @page-change.window="load($event.detail)"
+        @input.debounce.500ms="apply()">
+        <p class="text-caption text-ink-soft">Runner / Change Category</p>
 
+        <div class="flex flex-wrap items-end justify-between gap-4">
             <div class="flex flex-col gap-2">
                 <h1 class="text-heading font-bold">Change Category</h1>
-                <p class="text-body text-ink-soft">Tinjau kategori tujuan dan selisih biaya sebelum mengirim permintaan.</p>
+                <p class="text-body text-ink-soft">Lihat status dan riwayat permintaan perubahan kategori.</p>
             </div>
-
-            <p x-show="loading" class="text-body text-ink-soft">Memuat registrasi…</p>
-
-            {{-- Kosong: belum ada registrasi Verified (belum ada di Figma) --}}
-            <div x-cloak x-show="!loading && !events.length" class="flex flex-col items-start gap-6">
-                <p class="text-body text-ink-soft">Ganti kategori hanya bisa untuk registrasi yang sudah terverifikasi.</p>
-                <x-runner.button :href="route('runner.events')" variant="secondary" class="w-full sm:w-56">Buka My Events</x-runner.button>
-            </div>
-
-            {{-- Card hasil (Figma 2026:9886) --}}
-            <x-runner.action-card open="submitted" close="closeResult()" icon="check-circle" title="Permintaan terkirim"
-                description="Permintaan menunggu tinjauan admin. Status registrasi belum berubah sampai ada persetujuan.">
-                <span class="inline-flex h-7 w-44 items-center justify-center rounded-full bg-warning-bg px-2 text-caption text-warning-text">Pending review</span>
-                <x-slot:actions>
-                    <x-runner.button :href="url('/runner')" class="w-full">Kembali ke dashboard</x-runner.button>
-                </x-slot:actions>
-            </x-runner.action-card>
-
-            <div x-cloak x-show="events.length" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-                <section class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6">
-                    <x-ui.select label="Event" name="cc-event" placeholder="Pilih event"
-                        :syncQuery="false"
-                        optionsFrom="events.map(r => ({ value: r.id, label: r.name }))"
-                        x-model="regId" x-on:change="onEventChange()" />
-
-                    <div class="flex flex-col gap-2">
-                        <label for="cc-current" class="text-label font-medium">Kategori saat ini</label>
-                        <input id="cc-current" type="text" disabled :value="reg ? reg.distance : ''"
-                            class="h-13 w-full rounded-control border border-line bg-surface-subtle px-4 text-body-sm text-ink opacity-50">
-                    </div>
-
-                    <div class="flex flex-col gap-2">
-                        <x-ui.select label="Kategori tujuan" name="cc-target" placeholder="Pilih kategori tujuan"
-                            :syncQuery="false"
-                            optionsFrom="targetItems"
-                            x-model="target" ::disabled="!targetItems.length || loadingCats"
-                            class="disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-50" />
-                        <p x-show="!loadingCats && !categoryOptions.length" x-cloak class="text-caption text-ink-soft">Kategori lain untuk event ini belum tersedia.</p>
-                    </div>
-
-                    <div class="flex flex-col gap-2">
-                        <label for="cc-reason" class="text-label font-medium">Alasan perubahan</label>
-                        <input id="cc-reason" type="text" x-model="reason" placeholder="Saya ingin mengikuti jarak yang lebih panjang."
-                            class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none">
-                    </div>
-
-                    <div class="flex items-center gap-4 rounded-sm border border-line bg-notice-info px-5 py-4" role="status">
-                        <span class="w-[3px] self-stretch rounded-[1.5px] bg-brand"></span>
-                        <x-runner.icon name="shield-check" />
-                        <div class="flex min-w-0 flex-1 flex-col gap-1">
-                            <p class="text-label font-medium">Permintaan ditinjau admin</p>
-                            <p class="text-body-sm text-ink-soft">Kategori belum berubah sampai permintaan disetujui.</p>
-                        </div>
-                    </div>
-
-                    <p x-show="error" x-cloak role="alert" class="text-body-sm text-error-text" x-text="error"></p>
-
-                    <x-runner.button x-on:click="submit()" x-bind:disabled="submitting" class="w-full disabled:cursor-not-allowed disabled:opacity-60">
-                        <span x-text="submitting ? 'Mengirim…' : 'Kirim permintaan'">Kirim permintaan</span>
-                    </x-runner.button>
-                </section>
-
-                <aside class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6">
-                    <h2 class="text-section font-bold">Ringkasan perubahan</h2>
-                    <div class="flex flex-col gap-1.5">
-                        <p class="text-caption text-ink-soft">Dari</p>
-                        <p class="text-label font-medium" x-text="fromText"></p>
-                    </div>
-                    <div class="flex flex-col gap-1.5">
-                        <p class="text-caption text-ink-soft">Ke</p>
-                        <p class="text-label font-medium" x-text="toText"></p>
-                    </div>
-                    <div class="h-px bg-line"></div>
-                    <p class="text-body-sm text-ink-soft">Tambahan biaya</p>
-                    <p class="text-heading font-bold" x-text="diffText"></p>
-                    <p class="text-caption text-ink-soft">Instruksi pembayaran selisih mengikuti keputusan admin.</p>
-                </aside>
-            </div>
+            <x-runner.button :href="route('runner.change-category.create')" class="w-full sm:w-56">Ajukan perubahan</x-runner.button>
         </div>
+
+        <div class="flex flex-wrap gap-2" role="tablist" aria-label="Status permintaan perubahan kategori">
+            <template x-for="tab in tabs" :key="tab.key">
+                <button type="button" role="tab" @click="setStatus(tab.key)"
+                    :aria-selected="filters.status === tab.key"
+                    :class="filters.status === tab.key ? 'text-accent' : 'text-ink'"
+                    class="h-11 rounded-full bg-surface px-4 text-label font-medium transition-colors duration-150 ease-out hover:bg-surface-subtle hover:text-accent active:bg-brand-soft active:duration-100"
+                    x-text="tab.label"></button>
+            </template>
+        </div>
+
+        <x-ui.input label="Cari permintaan" name="search" placeholder="Nama event" x-model="filters.search" />
+
+        <p x-show="loading" class="text-body text-ink-soft">Memuat permintaan perubahan kategori…</p>
+        <p x-cloak x-show="error" role="alert" class="text-body-sm text-error-text" x-text="error"></p>
+
+        <div x-cloak x-show="items.length" class="flex flex-col gap-6">
+            <div class="w-full max-w-full overflow-x-auto rounded-2xl border border-line bg-surface shadow-xs transition-opacity duration-200"
+                :class="loading ? 'opacity-60' : 'opacity-100'">
+                <div class="min-w-180">
+                    <div class="grid h-12 grid-cols-[1.4fr_0.8fr_1.5fr_1fr_1fr_0.9fr] items-center bg-surface-subtle px-6 text-center text-caption text-ink-soft">
+                        <span class="text-left">Event</span>
+                        <span>Jenis</span>
+                        <span>Kategori</span>
+                        <span>Selisih biaya</span>
+                        <span>Diajukan</span>
+                        <span>Status</span>
+                    </div>
+
+                    <template x-for="request in items" :key="request.id">
+                        <div class="grid min-h-18 grid-cols-[1.4fr_0.8fr_1.5fr_1fr_1fr_0.9fr] items-center border-t border-line px-6 py-3 text-center text-body-sm transition-colors duration-200 hover:bg-surface-subtle/50">
+                            <span class="min-w-0 truncate px-1 text-left font-medium text-ink"
+                                :title="request.event_name"
+                                x-text="request.event_name || '—'"></span>
+                            <span class="px-1 text-ink" x-text="typeLabel(request)"></span>
+                            <span class="min-w-0 truncate px-1 text-ink"
+                                :title="categories(request)"
+                                x-text="categories(request)"></span>
+                            <span class="px-1 tabular-nums text-ink" x-text="amount(request)"></span>
+                            <span class="px-1 text-ink" x-text="requestedAt(request)"></span>
+                            <span class="flex justify-center">
+                                <span class="inline-flex h-7 items-center justify-center whitespace-nowrap rounded-full px-3 text-caption font-medium"
+                                    :class="badge(request).cls"
+                                    x-text="badge(request).label"></span>
+                            </span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <x-ui.pagination meta="meta" label="permintaan" />
+        </div>
+
+        <template x-if="isEmptyAll">
+            <div class="flex flex-col items-center gap-4 rounded-panel border border-line bg-surface p-10 text-center">
+                <x-runner.icon name="magnifying-glass" class="size-9!" />
+                <p class="text-title font-bold">Belum ada permintaan perubahan kategori</p>
+                <p class="max-w-150 text-body-sm text-ink-soft">Permintaan yang kamu ajukan akan muncul di sini.</p>
+                <x-runner.button :href="route('runner.change-category.create')" class="w-full sm:w-70">Ajukan perubahan kategori</x-runner.button>
+            </div>
+        </template>
+
+        <template x-if="isEmptyFiltered">
+            <div class="flex flex-col items-center gap-4 rounded-panel border border-line bg-surface p-10 text-center">
+                <x-runner.icon name="magnifying-glass" class="size-9!" />
+                <p class="text-title font-bold">Permintaan tidak ditemukan</p>
+                <p class="max-w-150 text-body-sm text-ink-soft">Ubah kata kunci atau pilih status lain.</p>
+            </div>
+        </template>
     </div>
 @endsection

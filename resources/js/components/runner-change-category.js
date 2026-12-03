@@ -2,7 +2,7 @@ import { createCategoryChange, fetchEventCategories, fetchVerifiedRegistrations 
 import { formatRupiah } from '../lib/format';
 import { parseHttpError } from '../lib/http-error';
 
-// Halaman /runner/change-category?event={id registrasi}. Hanya registrasi Verified yang bisa ganti kategori.
+// Halaman /runner/change-category/create?event={id registrasi}. Hanya registrasi Verified yang bisa ganti kategori.
 export default () => ({
     events: [], // registrasi Verified
     cats: [], // kategori milik event yang dipilih

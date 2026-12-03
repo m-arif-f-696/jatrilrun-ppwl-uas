@@ -9,9 +9,9 @@
         $isLead = $access === 'lead';
         $canEdit = in_array($access, ['lead', 'view_edit'], true);
         $subtitles = [
-            'lead' => 'Akses Lead · Kelola, tambah, dan hapus event.',
-            'view' => 'Akses View · Hanya melihat data event dan peserta.',
-            'view_edit' => 'Akses View + Edit · Melihat dan mengedit event yang ditugaskan.',
+            'lead' => 'Informasi mengenai event dan peserta yang mendaftar.',
+            'view' => 'Informasi mengenai event dan peserta yang mendaftar.',
+            'view_edit' => 'Informasi mengenai event dan peserta yang mendaftar.',
         ];
         $subtitle = $subtitles[$access] ?? $subtitles['lead'];
         $emptySubtitle = $isLead ? 'Akses Lead · Mulai membuat event pertamamu.' : $subtitle;
@@ -72,7 +72,15 @@
                                 <x-ui.button href="#" x-bind:href="runnersUrl(e)" class="w-full">Lihat pelari</x-ui.button>
                                 @if ($canEdit)
                                     <x-ui.button href="#" x-bind:href="editBase + '/' + e.slug + '/edit'" x-show="e.canEdit" variant="secondary" class="w-full">Edit event</x-ui.button>
-                                    <x-ui.button type="button" x-show="canManageRaceResult(e)" @click="openRaceResult(e)" variant="secondary" class="w-full">
+                                    <x-ui.button
+                                        type="button"
+                                        x-show="canManageRaceResult(e)"
+                                        x-bind:disabled="!isRaceResultEnabled(e)"
+                                        x-bind:title="isRaceResultEnabled(e) ? '' : 'Race result baru tersedia setelah event selesai'"
+                                        @click="openRaceResult(e)"
+                                        variant="secondary"
+                                        class="w-full"
+                                    >
                                         <span x-text="e.status === 'completed' ? 'Perbarui race result' : 'Race result'"></span>
                                     </x-ui.button>
                                 @endif

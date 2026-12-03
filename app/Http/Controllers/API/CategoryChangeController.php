@@ -56,8 +56,7 @@ class CategoryChangeController extends Controller
             $request->user(),
             CategoryChangeStatus::from($request->validated('status')),
             $request->validated('reason'),
-            $request->validated('amount'),
-            $request->validated('proof_path')
+            $request->validated('amount')
         )))->additional([
             'message' => 'Permintaan perubahan kategori berhasil direview',
         ])->response();

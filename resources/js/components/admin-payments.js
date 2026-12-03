@@ -101,6 +101,7 @@ const buildPayment = (detail, fallback = {}) => {
         notes: detail.notes || '',
         type: labelFrom(transactionTypeLabels, detail.transaction_type),
         direction: labelFrom(directionLabels, detail.direction),
+        registrationStatusRaw: (detail.registration?.status || fallback.registration_status || '').toUpperCase(),
         registrationStatus: labelFrom(registrationStatusLabels, detail.registration?.status),
         bib: detail.registration?.bib_number || 'Belum ada',
         expiredAt: formatDateTime(detail.expired),
@@ -133,6 +134,7 @@ export default (config = {}) => ({
     actionLoading: false, // false | 'approve' | 'reject'
     confirmAction: null, // null | 'approve' | 'reject' (modal konfirmasi)
     rejectReason: '',
+    actionError: '',
 
     init() {
         this.readFiltersFromQuery();
@@ -288,12 +290,14 @@ export default (config = {}) => ({
         this.adminNote = '';
         this.confirmAction = null;
         this.rejectReason = '';
+        this.actionError = '';
     },
 
     // Buka modal konfirmasi sebelum menyetujui / menolak ('approve' | 'reject').
     openConfirm(action) {
         if (!this.selectedPayment || this.actionLoading) return;
         // Alasan penolakan diawali dari catatan admin yang sudah diketik.
+        this.actionError = '';
         this.rejectReason = action === 'reject' ? this.adminNote : '';
         this.confirmAction = action;
     },
@@ -312,7 +316,8 @@ export default (config = {}) => ({
             await this.load(this.currentPage(), false);
             this.moveToNextPending(currentId);
         } catch (error) {
-            alert(parseHttpError(error).message || 'Gagal menyetujui transaksi.');
+            this.confirmAction = null;
+            this.actionError = parseHttpError(error).message || 'Gagal menyetujui transaksi.';
         } finally {
             this.actionLoading = false;
         }
@@ -333,7 +338,8 @@ export default (config = {}) => ({
             await this.load(this.currentPage(), false);
             this.moveToNextPending(currentId);
         } catch (error) {
-            alert(parseHttpError(error).message || 'Gagal menolak transaksi.');
+            this.confirmAction = null;
+            this.actionError = parseHttpError(error).message || 'Gagal menolak transaksi.';
         } finally {
             this.actionLoading = false;
         }
@@ -355,12 +361,23 @@ export default (config = {}) => ({
     formatMethod,
     formatDateTime,
 
-    statusLabel(status) {
-        return statusLabels[(status || '').toUpperCase()] ?? status ?? '—';
+    statusLabel(status, registrationStatus = null) {
+        const key = (status || '').toUpperCase();
+        if (key === 'PENDING') {
+            const regKey = (registrationStatus || '').toUpperCase();
+            if (regKey === 'WAITING_PAYMENT') return 'Menunggu pembayaran';
+            if (regKey === 'WAITING_CONFIRMATION') return 'Menunggu konfirmasi';
+            return 'Menunggu tinjauan';
+        }
+        return statusLabels[key] ?? status ?? '—';
     },
 
-    statusClass(status) {
-        return statusClasses[(status || '').toUpperCase()] ?? 'bg-surface-subtle text-ink-soft';
+    statusClass(status, registrationStatus = null) {
+        const key = (status || '').toUpperCase();
+        if (key === 'PENDING' && (registrationStatus || '').toUpperCase() === 'WAITING_PAYMENT') {
+            return 'bg-surface-subtle text-ink-soft';
+        }
+        return statusClasses[key] ?? 'bg-surface-subtle text-ink-soft';
     },
 });
 

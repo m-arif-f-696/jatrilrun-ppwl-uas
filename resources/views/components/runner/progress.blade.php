@@ -1,9 +1,10 @@
 @props(['reached' => 1, 'expr' => null, 'failed' => null])
 @php
     $steps = ['Registrasi', 'Pembayaran', 'Verifikasi', 'Tiket siap'];
+    if ($failed === 'cancelled') { $steps[1] = 'Dibatalkan'; }
     if ($failed === 'rejected') { $steps[3] = 'Ditolak'; }
     if ($failed === 'expired') { $steps[2] = 'Kedaluwarsa'; }
-    $failedStep = ['rejected' => 4, 'expired' => 3][$failed] ?? null;
+    $failedStep = ['cancelled' => 2, 'rejected' => 4, 'expired' => 3][$failed] ?? null;
 @endphp
 
 {{-- Progres 4 langkah. Pakai :reached="n" (statis) atau expr="ekspresi Alpine" (dinamis). --}}

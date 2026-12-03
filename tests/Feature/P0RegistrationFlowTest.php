@@ -244,7 +244,7 @@ class P0RegistrationFlowTest extends TestCase
         $this->assertSame($fiveK->id, $registration->category_id);
     }
 
-    public function test_downgrade_approval_requires_refund_proof_and_records_out_transaction(): void
+    public function test_downgrade_refund_uses_refund_queue_without_cancelling_registration(): void
     {
         Storage::fake('public');
         Storage::fake('private');
@@ -252,34 +252,207 @@ class P0RegistrationFlowTest extends TestCase
         $event = $this->createEvent($admin, EventRole::Edit);
         $fiveK = $this->createCategory($event, 5, 100000);
         $tenK = $this->createCategory($event, 10, 150000);
-        $registration = $this->createRegistration($event, $tenK, RegistrationStatus::VERIFIED);
-        $changeRequest = CategoryChangeRequest::query()->create([
-            'registration_id' => $registration->id,
-            'type' => CategoryChangeType::DOWNGRADE->value,
-            'from_category_id' => $tenK->id,
-            'to_category_id' => $fiveK->id,
-            'status' => CategoryChangeStatus::PENDING->value,
-            'price_difference' => -50000,
+        $runner = User::factory()->create(['role' => 'runner']);
+        $registration = Registration::query()->create([
+            'runner_id' => $runner->id,
+            'event_id' => $event->id,
+            'category_id' => $tenK->id,
+            'status' => RegistrationStatus::VERIFIED->value,
+        ]);
+        $this->createApprovedPayment($registration, 150000);
+
+        $changeRequestResponse = $this->actingAs($runner, 'sanctum')
+            ->postJson("/api/registrations/{$registration->id}/change-requests", [
+                'to_category_id' => $fiveK->id,
+                'reason' => 'Perubahan jadwal latihan',
+            ]);
+
+        $changeRequestResponse->assertCreated()
+            ->assertJsonMissingPath('data.no_rekening');
+        $changeRequest = CategoryChangeRequest::query()->firstOrFail();
+
+        Storage::disk('public')->put('temp/change-refund.jpg', 'bukti');
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/change-requests/{$changeRequest->id}", [
+                'status' => 'APPROVED',
+                'amount' => 1,
+                'proof_path' => 'temp/change-refund.jpg',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Nominal refund downgrade dapat disesuaikan melalui refund request.');
+        $this->assertSame($tenK->id, $registration->fresh()->category_id);
+        $this->assertDatabaseMissing('refund_requests', [
+            'category_change_request_id' => $changeRequest->id,
         ]);
 
         $this->actingAs($admin, 'sanctum')
             ->patchJson("/api/change-requests/{$changeRequest->id}", ['status' => 'APPROVED'])
-            ->assertStatus(422);
-        $this->assertSame($tenK->id, $registration->fresh()->category_id);
+            ->assertOk();
+
+        $refund = RefundRequest::query()
+            ->where('category_change_request_id', $changeRequest->id)
+            ->firstOrFail();
+        $this->assertDatabaseHas('refund_requests', [
+            'id' => $refund->id,
+            'status' => 'PENDING',
+            'refund_amount' => 50000,
+            'provider' => null,
+            'no_rekening' => null,
+            'account_holder_name' => null,
+        ]);
+        $this->assertDatabaseHas('registrations', [
+            'id' => $registration->id,
+            'category_id' => $fiveK->id,
+            'status' => RegistrationStatus::VERIFIED->value,
+        ]);
+        $this->assertDatabaseMissing('transactions', [
+            'category_change_request_id' => $changeRequest->id,
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/refund-requests?status=PENDING')
+            ->assertOk()
+            ->assertJsonPath('data.0.category_change_request_id', $changeRequest->id);
+
+        $this->actingAs($runner, 'sanctum')
+            ->patchJson("/api/refund-requests/{$refund->id}/account", [
+                'provider' => 'BCA',
+                'no_rekening' => '1234567890',
+                'account_holder_name' => 'Budi',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.account_holder_name', 'Budi');
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/refund-requests/{$refund->id}", [
+                'status' => 'APPROVED',
+                'refund_amount' => 40000,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'APPROVED')
+            ->assertJsonPath('data.refund_amount', '40000.00');
 
         Storage::disk('public')->put('temp/refund.jpg', 'bukti');
         $this->actingAs($admin, 'sanctum')
-            ->patchJson("/api/change-requests/{$changeRequest->id}", [
-                'status' => 'APPROVED',
+            ->patchJson("/api/refund-requests/{$refund->id}", [
+                'status' => 'REFUNDED',
                 'proof_path' => 'temp/refund.jpg',
             ])
-            ->assertOk();
+            ->assertOk()
+            ->assertJsonPath('data.status', 'REFUNDED');
 
-        $this->assertSame($fiveK->id, $registration->fresh()->category_id);
         $this->assertDatabaseHas('transactions', [
+            'refund_request_id' => $refund->id,
             'category_change_request_id' => $changeRequest->id,
+            'transaction_type' => TransactionType::REFUND->value,
             'direction' => 'OUT',
             'payment_status' => 'APPROVED',
+            'amount' => 40000,
+        ]);
+        $this->assertDatabaseHas('registrations', [
+            'id' => $registration->id,
+            'category_id' => $fiveK->id,
+            'status' => RegistrationStatus::VERIFIED->value,
+        ]);
+    }
+
+    public function test_downgrade_request_does_not_require_refund_account_details(): void
+    {
+        $runner = User::factory()->create(['role' => 'runner']);
+        $event = $this->createEvent();
+        $fiveK = $this->createCategory($event, 5, 100000);
+        $tenK = $this->createCategory($event, 10, 150000);
+        $registration = Registration::query()->create([
+            'runner_id' => $runner->id,
+            'event_id' => $event->id,
+            'category_id' => $tenK->id,
+            'status' => RegistrationStatus::VERIFIED->value,
+        ]);
+
+        $this->actingAs($runner, 'sanctum')
+            ->postJson("/api/registrations/{$registration->id}/change-requests", [
+                'to_category_id' => $fiveK->id,
+            ])
+            ->assertCreated();
+
+        $this->assertDatabaseHas('category_change_requests', [
+            'registration_id' => $registration->id,
+            'type' => CategoryChangeType::DOWNGRADE->value,
+        ]);
+    }
+
+    public function test_downgrade_is_not_approved_when_refund_exceeds_paid_balance(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $event = $this->createEvent($admin, EventRole::Edit);
+        $fiveK = $this->createCategory($event, 5, 100000);
+        $tenK = $this->createCategory($event, 10, 150000);
+        $runner = User::factory()->create(['role' => 'runner']);
+        $registration = Registration::query()->create([
+            'runner_id' => $runner->id,
+            'event_id' => $event->id,
+            'category_id' => $tenK->id,
+            'status' => RegistrationStatus::VERIFIED->value,
+        ]);
+        $this->createApprovedPayment($registration, 25000);
+
+        $this->actingAs($runner, 'sanctum')
+            ->postJson("/api/registrations/{$registration->id}/change-requests", [
+                'to_category_id' => $fiveK->id,
+            ])
+            ->assertCreated();
+        $changeRequest = CategoryChangeRequest::query()->firstOrFail();
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/change-requests/{$changeRequest->id}", ['status' => 'APPROVED'])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Nominal refund melebihi saldo pembayaran bersih peserta.');
+
+        $this->assertDatabaseHas('category_change_requests', [
+            'id' => $changeRequest->id,
+            'status' => CategoryChangeStatus::PENDING->value,
+        ]);
+        $this->assertDatabaseHas('registrations', [
+            'id' => $registration->id,
+            'category_id' => $tenK->id,
+            'status' => RegistrationStatus::VERIFIED->value,
+        ]);
+        $this->assertDatabaseMissing('refund_requests', [
+            'category_change_request_id' => $changeRequest->id,
+        ]);
+    }
+
+    public function test_downgrade_request_is_blocked_while_another_refund_is_active(): void
+    {
+        $runner = User::factory()->create(['role' => 'runner']);
+        $event = $this->createEvent();
+        $fiveK = $this->createCategory($event, 5, 100000);
+        $tenK = $this->createCategory($event, 10, 150000);
+        $registration = Registration::query()->create([
+            'runner_id' => $runner->id,
+            'event_id' => $event->id,
+            'category_id' => $tenK->id,
+            'status' => RegistrationStatus::VERIFIED->value,
+        ]);
+        RefundRequest::query()->create([
+            'registration_id' => $registration->id,
+            'status' => 'PENDING',
+            'refund_amount' => 50000,
+            'no_rekening' => '1234567890',
+            'provider' => 'BCA',
+            'account_holder_name' => 'Budi',
+            'requested_at' => now(),
+        ]);
+
+        $this->actingAs($runner, 'sanctum')
+            ->postJson("/api/registrations/{$registration->id}/change-requests", [
+                'to_category_id' => $fiveK->id,
+            ])
+            ->assertConflict()
+            ->assertJsonPath('message', 'Masih ada refund request aktif.');
+
+        $this->assertDatabaseMissing('category_change_requests', [
+            'registration_id' => $registration->id,
         ]);
     }
 

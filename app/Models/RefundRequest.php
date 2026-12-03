@@ -21,6 +21,7 @@ class RefundRequest extends Model
 
     protected $fillable = [
         'registration_id',
+        'category_change_request_id',
         'reason',
         'refund_terms',
         'status',
@@ -51,6 +52,11 @@ class RefundRequest extends Model
     public function registration(): BelongsTo
     {
         return $this->belongsTo(Registration::class, 'registration_id', 'id');
+    }
+
+    public function categoryChangeRequest(): BelongsTo
+    {
+        return $this->belongsTo(CategoryChangeRequest::class, 'category_change_request_id', 'id');
     }
 
     public function reviewer(): BelongsTo

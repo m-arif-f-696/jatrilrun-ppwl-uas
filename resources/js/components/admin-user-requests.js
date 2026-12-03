@@ -344,10 +344,15 @@ export default () => ({
         const account = [item.provider, item.no_rekening, item.account_holder_name].filter(Boolean).join(' · ');
 
         const rows = [
-            { label: 'Jenis refund', value: item.is_event_cancellation ? 'Event dibatalkan (refund 100%)' : 'Pengajuan peserta' },
+            {
+                label: 'Jenis refund',
+                value: item.category_change_request_id
+                    ? 'Downgrade kategori'
+                    : (item.is_event_cancellation ? 'Event dibatalkan (refund 100%)' : 'Pengajuan peserta'),
+            },
             { label: 'Pembayaran awal', value: formatRupiah(item.paid_amount) },
             { label: 'Kebijakan', value: orDash(policy) },
-            { label: this.isRefundEditable ? 'Nominal sesuai kebijakan' : 'Nominal refund', value: formatRupiah(item.refund_amount) },
+            { label: this.isRefundEditable ? 'Nominal refund (dapat disesuaikan)' : 'Nominal refund', value: formatRupiah(item.refund_amount) },
             { label: 'Rekening tujuan', value: account || 'Belum diisi peserta', wide: true },
             { label: 'Email', value: orDash(item.runner_email) },
             { label: 'Alasan', value: orDash(item.reason), wide: true },
@@ -398,11 +403,12 @@ export default () => ({
         return this.tab === 'refund' && this.activeItem !== null && this.statusOf(this.activeItem) === 'APPROVED';
     },
 
-    // Rekening peserta harus lengkap sebelum transfer dicatat (refund event dibatalkan dibuat tanpa rekening).
+    // Rekening peserta harus lengkap sebelum transfer dicatat.
     get isAccountMissing() {
         const item = this.activeItem;
 
-        return Boolean(item) && (!item.provider || !item.no_rekening || (item.is_event_cancellation && !item.account_holder_name));
+        return Boolean(item) && (!item.provider || !item.no_rekening
+            || ((item.is_event_cancellation || item.category_change_request_id) && !item.account_holder_name));
     },
 
     pickProof(file) {
