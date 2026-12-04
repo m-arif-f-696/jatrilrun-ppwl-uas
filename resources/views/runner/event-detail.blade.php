@@ -34,7 +34,7 @@
                     <p class="text-body text-ink-soft" x-text="'Informasi peserta dan persiapan ' + registration.name + '.'"></p>
                 </div>
 
-                <x-runner.progress :reached="4" />
+                <x-runner.progress :reached="4" free-expr="registration.isFree" />
 
                 <x-runner.notice tone="success" icon="check-circle" title="Registrasimu sudah terverifikasi">
                     QR ticket sudah tersedia. Simpan tiket dan periksa perlengkapan sebelum race day.

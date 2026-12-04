@@ -5,8 +5,10 @@ namespace App\Services\Event;
 use App\Models\Category;
 use App\Models\CategoryType;
 use App\Models\User;
+use App\Services\Registration\CategoryQuotaService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class CategoryService
@@ -16,7 +18,8 @@ class CategoryService
      */
     public function __construct(
         protected MandatoryGearService $gearService,
-        protected RouteService $routeService
+        protected RouteService $routeService,
+        protected CategoryQuotaService $categoryQuotaService
     ) {
         //
     }
@@ -31,13 +34,15 @@ class CategoryService
         $createdCategories = [];
 
         foreach ($categoriesData as $categoryInput) {
+            $maxParticipant = $categoryInput['max_participant'] ?? $categoryInput['quota'] ?? null;
+
             // 1. Simpan Category
             $category = Category::create([
                 'event_id' => $eventId,
                 'category_type_id' => $categoryInput['category_type_id'] ?? null,
                 'price' => $categoryInput['price'] ?? null,
-                'max_participant' => $categoryInput['max_participant'] ?? null,
-                'quota' => $categoryInput['max_participant'] ?? null,
+                'max_participant' => $maxParticipant,
+                'quota' => $maxParticipant,
             ]);
 
             // 2. Simpan Mandatory Gear dengan membawa $category->id dan $eventId
@@ -97,6 +102,10 @@ class CategoryService
             'userId' => $user?->id,
         ]);
 
+        if ($category->max_participant !== null) {
+            $category->quota = $this->categoryQuotaService->remainingQuota($category->id, $category->max_participant);
+        }
+
         return $category;
     }
 
@@ -125,13 +134,37 @@ class CategoryService
 
         $category = $this->getCategoryById($id);
 
-        $category->update($data);
+        DB::transaction(function () use ($category, $data): void {
+            $hasMandatoryGears = array_key_exists('mandatory_gears', $data);
+            $mandatoryGears = $data['mandatory_gears'] ?? [];
+            unset($data['mandatory_gears']);
+
+            // max_participant bersifat statis; jika client mengirim quota tanpa max_participant, anggap sebagai max_participant baru.
+            if (! array_key_exists('max_participant', $data) && array_key_exists('quota', $data)) {
+                $data['max_participant'] = $data['quota'];
+            }
+            unset($data['quota']);
+
+            if ($data !== []) {
+                $category->update($data);
+            }
+
+            $this->categoryQuotaService->syncQuota($category->id);
+
+            if ($hasMandatoryGears) {
+                $this->gearService->syncMandatoryGears(
+                    $mandatoryGears ?? [],
+                    $category->event_id,
+                    $category->id
+                );
+            }
+        });
 
         Log::info('CategoryService: Category updated successfully', [
             'categoryId' => $id,
         ]);
 
-        return $category;
+        return $category->refresh();
     }
 
     public function deleteCategory(string $id): void // masih  perlu dipertimbangkan apakah perlu dihapus atau tidak, karena bisa jadi ada data yang terkait dengan category ini

@@ -13,6 +13,9 @@ class CategoryUpdateRequest extends ApiRequest
             'price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'quota' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'max_participant' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'mandatory_gears' => ['sometimes', 'array'],
+            'mandatory_gears.*.name' => ['required', 'string', 'max:255'],
+            'mandatory_gears.*.is_required' => ['sometimes', 'boolean'],
         ];
     }
 }

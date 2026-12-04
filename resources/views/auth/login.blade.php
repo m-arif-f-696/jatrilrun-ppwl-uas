@@ -27,7 +27,7 @@
     <hr class="border-line">
 
     @session('error')
-        <x-ui.alert type="error" :message="session('google-login-error')" />
+        <p role="alert" class="rounded-control bg-error-bg px-4 py-3 text-body-sm text-error-text">{{ $value }}</p>
     @endsession
 
     <x-ui.button variant="secondary" :href="url('/api/auth/google')" class="w-full">Lanjutkan dengan Google</x-ui.button>

@@ -24,6 +24,9 @@ class CategoryStoreRequest extends ApiRequest
             'price' => ['nullable', 'numeric', 'min:0'],
             'max_participant' => ['nullable', 'integer', 'min:0'],
             'quota' => ['nullable', 'integer', 'min:0'],
+            'mandatory_gears' => ['nullable', 'array'],
+            'mandatory_gears.*.name' => ['required', 'string', 'max:255'],
+            'mandatory_gears.*.is_required' => ['sometimes', 'boolean'],
         ];
     }
 }

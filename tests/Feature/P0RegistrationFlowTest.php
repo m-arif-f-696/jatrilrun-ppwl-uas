@@ -422,6 +422,47 @@ class P0RegistrationFlowTest extends TestCase
         ]);
     }
 
+    public function test_zero_rupiah_refund_does_not_require_proof_or_bank_account(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $event = $this->createEvent($admin, EventRole::Edit);
+        $fiveK = $this->createCategory($event, 5, 100000);
+        $registration = $this->createRegistration($event, $fiveK, RegistrationStatus::VERIFIED);
+        $this->createApprovedPayment($registration, 100000);
+
+        $refund = RefundRequest::query()->create([
+            'registration_id' => $registration->id,
+            'status' => 'PENDING',
+            'refund_amount' => 50000,
+            'requested_at' => now(),
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/refund-requests/{$refund->id}", [
+                'status' => 'APPROVED',
+                'refund_amount' => 0,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'APPROVED')
+            ->assertJsonPath('data.refund_amount', '0.00');
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/refund-requests/{$refund->id}", [
+                'status' => 'REFUNDED',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'REFUNDED');
+
+        $this->assertDatabaseHas('transactions', [
+            'refund_request_id' => $refund->id,
+            'transaction_type' => TransactionType::REFUND->value,
+            'direction' => 'OUT',
+            'payment_status' => 'APPROVED',
+            'amount' => 0,
+            'proof_path' => null,
+        ]);
+    }
+
     public function test_downgrade_request_is_blocked_while_another_refund_is_active(): void
     {
         $runner = User::factory()->create(['role' => 'runner']);

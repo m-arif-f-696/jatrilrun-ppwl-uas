@@ -96,7 +96,10 @@ class UserRequestListTest extends TestCase
 
     public function test_runner_can_open_category_change_index_and_create_pages(): void
     {
-        $runner = User::factory()->create(['role' => 'runner']);
+        $runner = User::factory()->create([
+            'role' => 'runner',
+            'profile_status' => true,
+        ]);
 
         $this->actingAs($runner)
             ->get(route('runner.change-category'))

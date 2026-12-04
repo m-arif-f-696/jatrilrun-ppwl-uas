@@ -63,11 +63,17 @@ const toInteger = (value) => {
     return number === null ? null : Math.round(number);
 };
 
-// Body POST /api/categories (tambah kategori ke event yang sudah ada).
-export const buildCategoryPayload = (category) => compact({
-    category_type_id: category.category_type_id,
-    price: toPrice(category.price) ?? 0,
-    quota: toPrice(category.quota) ?? 0,
+// Body POST /api/categories & PUT /api/categories/{id}.
+export const buildCategoryPayload = (category) => ({
+    ...compact({
+        category_type_id: category.category_type_id,
+        price: toPrice(category.price) ?? 0,
+        quota: toPrice(category.quota) ?? 0,
+    }),
+    mandatory_gears: (category.mandatory_gears ?? []).map((gear) => ({
+        name: gear.gear_name,
+        is_required: Boolean(gear.is_required ?? true),
+    })),
 });
 
 // Body PUT /api/categories/{id}/route (profil rute + checkpoint; cut-off ikut per checkpoint).

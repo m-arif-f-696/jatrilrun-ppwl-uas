@@ -7,7 +7,9 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'home')->name('home');
 Route::view('/login', 'auth.login')->middleware('guest.redirect')->name('login');
 Route::view('/register', 'auth.register')->middleware('guest.redirect')->name('register');
-Route::view('/complete-profile', 'auth.complete-profile')->middleware('auth');
+Route::view('/complete-profile', 'auth.complete-profile')
+    ->middleware(['auth', 'role:runner', 'profile.incomplete'])
+    ->name('complete-profile');
 
 Route::view('/events', 'events.index')->name('events');
 Route::view('/reset-password', 'auth.reset-password')->name('password.reset');
@@ -32,7 +34,7 @@ Route::view('/schedule', 'schedule')->name('schedule');
 Route::view('/faq', 'faq')->name('faq');
 
 // Runner
-Route::middleware(['auth', 'role:runner'])->group(function () {
+Route::middleware(['auth', 'role:runner', 'profile.completed'])->group(function () {
     Route::view('/runner', 'runner.overview')->name('runner');
     Route::view('/runner/events', 'runner.my-events')->name('runner.events');
     Route::view('/runner/events/{id}', 'runner.event-detail')->name('runner.events.show');

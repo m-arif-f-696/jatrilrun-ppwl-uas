@@ -11,9 +11,9 @@ class ReviewRefundRequest extends AdminRequest
         return [
             'status' => ['required', 'in:APPROVED,REJECTED,REFUNDED'],
             'rejection_reason' => ['nullable', 'string', 'max:1000'],
-            // Nominal refund bisa disesuaikan admin saat menyetujui (default: hasil kebijakan event).
-            'refund_amount' => ['exclude_unless:status,APPROVED', 'nullable', 'numeric', 'gt:0'],
-            'proof_path' => ['required_if:status,REFUNDED', 'nullable', 'string', 'starts_with:temp/', 'max:255'],
+            // Nominal refund bisa disesuaikan admin saat menyetujui (default: hasil kebijakan event, boleh 0).
+            'refund_amount' => ['exclude_unless:status,APPROVED', 'nullable', 'numeric', 'min:0'],
+            'proof_path' => ['nullable', 'string', 'starts_with:temp/', 'max:255'],
         ];
     }
 }

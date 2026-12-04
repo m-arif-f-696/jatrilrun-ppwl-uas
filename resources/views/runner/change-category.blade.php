@@ -73,7 +73,6 @@
                 <x-runner.icon name="magnifying-glass" class="size-9!" />
                 <p class="text-title font-bold">Belum ada permintaan perubahan kategori</p>
                 <p class="max-w-150 text-body-sm text-ink-soft">Permintaan yang kamu ajukan akan muncul di sini.</p>
-                <x-runner.button :href="route('runner.change-category.create')" class="w-full sm:w-70">Ajukan perubahan kategori</x-runner.button>
             </div>
         </template>
 

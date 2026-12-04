@@ -190,10 +190,10 @@ class RegistrationService
 
             // get category price, max_quota from category service
             $category = $this->categoryService->getCategoryById($categoryId);
-            $categoryMaxQuota = $category->max_participant;
+            $categoryMaxQuota = $category->max_participant ?? $category->quota;
 
             // check if category quota is full
-            if ($this->getQuotaFromCategory($categoryId) + 1 > $categoryMaxQuota) {
+            if (! $this->categoryQuotaService->hasCapacity($categoryId, $categoryMaxQuota)) {
                 Log::warning('Category quota is full', [
                     'category_id' => $categoryId,
                     'current_quota' => $this->getQuotaFromCategory($categoryId),
@@ -254,7 +254,7 @@ class RegistrationService
             }
 
             // Kode unik 1-999 per transaksi agar nominal transfer tiap peserta berbeda dan mudah dicocokkan.
-            $finalPrice = $basePrice + $this->generateUniquePaymentCode($basePrice);
+            $finalPrice = $basePrice + $this->transactionService->generateUniquePaymentCode($basePrice);
 
             $transaction = $this->transactionService->createTransactionForRegistration(
                 $registration->id,
@@ -274,6 +274,8 @@ class RegistrationService
                 null,
                 $categoryId,
                 'Registrasi dibuat oleh pelari dengan ID: '.$runner->id);
+
+            $this->categoryQuotaService->syncQuota($categoryId);
 
             Log::info('Registration created', [
                 'registration_id' => $registration->id,
@@ -318,6 +320,8 @@ class RegistrationService
             notes: 'Kategori gratis: registrasi langsung terverifikasi dan tiket diterbitkan.'
         );
 
+        $this->categoryQuotaService->syncQuota($registration->category_id);
+
         return $registration->refresh();
     }
 
@@ -337,30 +341,6 @@ class RegistrationService
         if ($message !== null) {
             throw new HttpResponseException(response()->json(['message' => $message], 422));
         }
-    }
-
-    /**
-     * Cari kode unik (1-999) yang belum dipakai transaksi PENDING lain dengan nominal yang sama.
-     */
-    private function generateUniquePaymentCode(int|float $basePrice): int
-    {
-        $code = random_int(1, 999);
-
-        for ($attempt = 0; $attempt < 50; $attempt++) {
-            $isTaken = Transaction::query()
-                ->where('payment_status', 'PENDING')
-                ->where('direction', 'IN')
-                ->where('amount', $basePrice + $code)
-                ->exists();
-
-            if (! $isTaken) {
-                return $code;
-            }
-
-            $code = $code % 999 + 1;
-        }
-
-        return $code;
     }
 
     public function getQuotaFromCategory(string $categoryId): int
@@ -419,8 +399,16 @@ class RegistrationService
             }
         }
 
+        $oldCategoryId = $registration->category_id;
+
         try {
-            DB::transaction(fn () => $registration->update($data));
+            DB::transaction(function () use ($registration, $data, $oldCategoryId): void {
+                $registration->update($data);
+                $this->categoryQuotaService->syncQuota($registration->category_id);
+                if ($oldCategoryId !== $registration->category_id) {
+                    $this->categoryQuotaService->syncQuota($oldCategoryId);
+                }
+            });
         } catch (QueryException $exception) {
             if ($exception->getCode() === '23000') {
                 throw new HttpResponseException(response()->json([
@@ -541,6 +529,7 @@ class RegistrationService
                 'status' => RegistrationStatus::CANCELLED->value,
                 'slot_reserved_until' => null,
             ]);
+            $this->categoryQuotaService->syncQuota($registration->category_id);
 
             return $registration;
         });

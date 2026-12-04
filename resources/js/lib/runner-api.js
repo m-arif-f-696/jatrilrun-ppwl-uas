@@ -69,6 +69,7 @@ export async function fetchRegistration(id) {
 
     return {
         ...base,
+        isFree: base.price <= 0,
         participant: r.runner?.name ?? '',
         categoryId: r.category_id,
         start: startTime(r.event?.start_date),
@@ -127,6 +128,7 @@ export async function fetchRegistrationDraft(slug, categoryId) {
         category: category.category_type?.name ?? '',
         date: formatDateRange(event.start_date, event.end_date, { long: true }),
         price: formatRupiah(category.price),
+        isFree: (Number(category.price) || 0) <= 0,
     };
 }
 

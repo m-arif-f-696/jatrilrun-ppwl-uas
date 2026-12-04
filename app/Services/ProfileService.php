@@ -68,7 +68,7 @@ class ProfileService
                 'gender' => $data['gender'] ?? null,
                 'date_of_birth' => $data['date_of_birth'] ?? null,
                 'id_card' => $data['id_card'] ?? null,
-                'type_id_card' => $data['type_id_card'] ?? null,
+                'type_id_card' => $data['type_id_card'] ?? 'ktp',
                 'blood_type' => $data['blood_type'] ?? null,
             ], fn ($value) => ! is_null($value)));
 

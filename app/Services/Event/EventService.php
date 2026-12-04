@@ -96,15 +96,16 @@ class EventService
         ]);
 
         $event = Event::visibleTo($user)
-    ->where('slug', $slug)
-    ->with([
-        'categories' => function ($query) {
-            $query->select('categories.*')
-                ->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
-                ->orderBy('category_types.distance_km', 'asc');
-        },
-        'categories.categoryType',
-    ])->first();
+            ->where('slug', $slug)
+            ->with([
+                'categories' => function ($query) {
+                    $query->select('categories.*')
+                        ->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
+                        ->orderBy('category_types.distance_km', 'asc');
+                },
+                'categories.categoryType',
+                'categories.mandatoryGears',
+            ])->first();
 
         if (! $event) {
             Log::warning('EventService: Event not found', [

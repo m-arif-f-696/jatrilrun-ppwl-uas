@@ -2,6 +2,7 @@
 
 namespace App\Services\Refund;
 
+use App\Enums\CategoryChangeType;
 use App\Enums\NotificationType;
 use App\Enums\PaymentStatus;
 use App\Enums\RefundStatus;
@@ -9,7 +10,6 @@ use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
 use App\Enums\TransactionDirection;
 use App\Enums\TransactionType;
-use App\Enums\CategoryChangeType;
 use App\Models\CategoryChangeRequest;
 use App\Models\Event;
 use App\Models\RefundRequest;
@@ -250,18 +250,22 @@ class RefundRequestService
                 }
 
                 if ($nextStatus === RefundStatus::REFUNDED) {
-                    if ($proofPath === null) {
+                    $isZeroRefund = (float) $refund->refund_amount <= 0;
+
+                    if (! $isZeroRefund && $proofPath === null) {
                         throw $this->error('Bukti transfer refund wajib diisi.', 422);
                     }
-                    if (blank($refund->no_rekening) || blank($refund->provider)
+                    if (! $isZeroRefund && (blank($refund->no_rekening) || blank($refund->provider)
                         || (($refund->is_event_cancellation || $refund->category_change_request_id !== null)
-                            && blank($refund->account_holder_name))) {
+                            && blank($refund->account_holder_name)))) {
                         throw $this->error('Data rekening peserta belum lengkap. Minta peserta melengkapi rekening sebelum mencatat transfer.', 422);
                     }
                     if ((float) $refund->refund_amount > $this->balance($refund->registration_id)) {
                         throw $this->error('Nominal refund melebihi saldo pembayaran bersih peserta.', 422);
                     }
-                    $permanentProofPath = $this->fileUploadService->moveToPermanent($proofPath, 'refund-proofs', 'private');
+                    if ($proofPath !== null) {
+                        $permanentProofPath = $this->fileUploadService->moveToPermanent($proofPath, 'refund-proofs', 'private');
+                    }
                     Transaction::create([
                         'registration_id' => $refund->registration_id,
                         'refund_request_id' => $refund->id,

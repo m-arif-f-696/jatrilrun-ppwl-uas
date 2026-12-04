@@ -14,8 +14,8 @@
         <p x-show="loading" class="text-body text-ink-soft">Memuat data registrasi…</p>
 
         {{-- Gagal memuat (event/kategori tidak ditemukan, dll) --}}
-        <div x-cloak x-show="!loading && !registration && error" class="flex flex-col items-start gap-6">
-            <p role="alert" class="text-body text-error-text" x-text="error"></p>
+        <div x-cloak x-show="!loading && !registration" class="flex flex-col items-start gap-6">
+            <p x-show="error" role="alert" class="text-body text-error-text" x-text="error"></p>
             <x-runner.button :href="url('/events')" variant="secondary">Kembali ke daftar event</x-runner.button>
         </div>
 
@@ -28,7 +28,7 @@
                     <p class="text-body text-ink-soft">Periksa data peserta dan kategori sebelum melanjutkan.</p>
                 </div>
 
-                <x-runner.progress :reached="1" />
+                <x-runner.progress :reached="1" free-expr="registration.isFree" />
 
                 <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
                     {{-- Data peserta + persetujuan --}}
@@ -54,9 +54,6 @@
                             <x-ui.checkbox name="agree_rules" x-model="agreeRules" label="Saya telah membaca ketentuan dan aturan event." />
                             <x-ui.checkbox name="agree_data" x-model="agreeData" label="Data yang saya isi sudah benar." />
                         </div>
-
-
-                        <p x-show="error" x-cloak role="alert" class="text-body-sm text-error-text" x-text="error"></p>
                     </section>
 
                     {{-- Ringkasan order --}}
@@ -95,5 +92,18 @@
                 </x-runner.action-card>
             </div>
         </template>
+
+        <x-ui.confirm-modal
+            show="Boolean(error)"
+            close="error = ''"
+            on-confirm="error = ''"
+            variant="danger"
+            icon="x-circle"
+            title="Registrasi tidak dapat dilanjutkan"
+            confirm-label="Mengerti"
+            :cancel-label="null"
+        >
+            <p class="text-body-sm text-ink-soft" x-text="error"></p>
+        </x-ui.confirm-modal>
     </div>
 @endsection

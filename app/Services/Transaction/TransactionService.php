@@ -2,7 +2,6 @@
 
 namespace App\Services\Transaction;
 
-use App\Enums\CategoryChangeType;
 use App\Enums\EventRole;
 use App\Enums\NotificationType;
 use App\Enums\PaymentStatus;
@@ -17,6 +16,7 @@ use App\Models\User;
 use App\Services\FileUploadService;
 use App\Services\Notification\DomainNotifier;
 use App\Services\Registration\BibNumberService;
+use App\Services\Registration\CategoryQuotaService;
 use App\Services\Registration\RegistrationLogService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -31,7 +31,8 @@ class TransactionService
         private RegistrationLogService $registrationLogService,
         private FileUploadService $fileUploadService,
         private BibNumberService $bibNumberService,
-        private DomainNotifier $domainNotifier
+        private DomainNotifier $domainNotifier,
+        private CategoryQuotaService $categoryQuotaService
     ) {}
 
     public function createTransactionForRegistration(string $registrationId, float $amount): Transaction
@@ -71,7 +72,10 @@ class TransactionService
 
     public function createUpgradeTransactionForCategoryChange(CategoryChangeRequest $categoryChangeRequest): Transaction
     {
-        $amount = abs((float) $categoryChangeRequest->price_difference);
+        $baseAmount = abs((float) $categoryChangeRequest->price_difference);
+        $amount = $baseAmount > 0
+            ? $baseAmount + $this->generateUniquePaymentCode($baseAmount)
+            : 0;
 
         return Transaction::create([
             'registration_id' => $categoryChangeRequest->registration_id,
@@ -83,6 +87,30 @@ class TransactionService
             'expired' => now()->addHours((int) config('duration.slot_reserved_duration')),
             'notes' => 'Pembayaran upgrade kategori.',
         ]);
+    }
+
+    /**
+     * Cari kode unik (1-999) yang belum dipakai transaksi PENDING lain dengan nominal yang sama.
+     */
+    public function generateUniquePaymentCode(int|float $basePrice): int
+    {
+        $code = random_int(1, 999);
+
+        for ($attempt = 0; $attempt < 50; $attempt++) {
+            $isTaken = Transaction::query()
+                ->where('payment_status', PaymentStatus::PENDING->value)
+                ->where('direction', TransactionDirection::IN->value)
+                ->where('amount', $basePrice + $code)
+                ->exists();
+
+            if (! $isTaken) {
+                return $code;
+            }
+
+            $code = $code % 999 + 1;
+        }
+
+        return $code;
     }
 
     public function expirePendingTransactions(): int
@@ -127,11 +155,15 @@ class TransactionService
                             'payment_status' => PaymentStatus::EXPIRED->value,
                         ]);
                         if ($this->isUpgradePayment($lockedTransaction)) {
+                            $upgradeCategoryId = $lockedTransaction->registration->category_id;
                             $this->revertFailedUpgrade($lockedTransaction);
+                            $this->categoryQuotaService->syncQuota($upgradeCategoryId);
+                            $this->categoryQuotaService->syncQuota($lockedTransaction->registration->fresh()->category_id);
                         } else {
                             $lockedTransaction->registration->update([
                                 'status' => RegistrationStatus::EXPIRED->value,
                             ]);
+                            $this->categoryQuotaService->syncQuota($lockedTransaction->registration->category_id);
                         }
                         Log::warning('TransactionService: Transaction and registration expired', [
                             'transaction_id' => $lockedTransaction->id,
@@ -305,9 +337,13 @@ class TransactionService
 
                     $transaction->update(['payment_status' => PaymentStatus::EXPIRED->value]);
                     if ($this->isUpgradePayment($transaction)) {
+                        $upgradeCategoryId = $registration->category_id;
                         $this->revertFailedUpgrade($transaction);
+                        $this->categoryQuotaService->syncQuota($upgradeCategoryId);
+                        $this->categoryQuotaService->syncQuota($registration->fresh()->category_id);
                     } else {
                         $registration->update(['status' => RegistrationStatus::EXPIRED->value]);
+                        $this->categoryQuotaService->syncQuota($registration->category_id);
                     }
 
                     return $transaction->fresh('registration');
@@ -421,15 +457,19 @@ class TransactionService
             $isUpgradePayment = $this->isUpgradePayment($transaction);
 
             if ($paymentStatus === PaymentStatus::REJECTED && $isUpgradePayment) {
+                $upgradeCategoryId = $transaction->registration->category_id;
                 $this->revertFailedUpgrade($transaction);
+                $this->categoryQuotaService->syncQuota($upgradeCategoryId);
+                $this->categoryQuotaService->syncQuota($transaction->registration->fresh()->category_id);
             } else {
                 $transaction->registration->update([
                     'status' => $registrationStatus->value,
                     'slot_reserved_until' => $isUpgradePayment ? null : $transaction->registration->slot_reserved_until,
                 ]);
+                $this->categoryQuotaService->syncQuota($transaction->registration->category_id);
             }
             if ($paymentStatus === PaymentStatus::APPROVED) {
-                $this->bibNumberService->assign($transaction->registration);
+                $this->bibNumberService->assign($transaction->registration, force: $isUpgradePayment);
             }
 
             $this->registrationLogService->log(

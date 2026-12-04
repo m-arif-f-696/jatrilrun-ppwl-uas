@@ -403,12 +403,18 @@ export default () => ({
         return this.tab === 'refund' && this.activeItem !== null && this.statusOf(this.activeItem) === 'APPROVED';
     },
 
-    // Rekening peserta harus lengkap sebelum transfer dicatat.
+    get isZeroRefund() {
+        return Number(this.activeItem?.refund_amount ?? 0) <= 0;
+    },
+
+    // Rekening peserta harus lengkap sebelum transfer dicatat (kecuali refund Rp 0).
     get isAccountMissing() {
         const item = this.activeItem;
 
-        return Boolean(item) && (!item.provider || !item.no_rekening
-            || ((item.is_event_cancellation || item.category_change_request_id) && !item.account_holder_name));
+        if (!item || this.isZeroRefund) return false;
+
+        return !item.provider || !item.no_rekening
+            || ((item.is_event_cancellation || item.category_change_request_id) && !item.account_holder_name);
     },
 
     pickProof(file) {
@@ -440,7 +446,7 @@ export default () => ({
 
             return;
         }
-        if (!this.proofFile) {
+        if (!this.isZeroRefund && !this.proofFile) {
             this.proofError = 'Pilih bukti transfer refund terlebih dahulu.';
 
             return;
@@ -450,10 +456,15 @@ export default () => ({
         this.proofError = '';
 
         try {
-            const proofPath = await uploadProof(this.proofFile);
-            if (!proofPath) throw new Error('Upload gagal');
+            const payload = { status: 'REFUNDED' };
 
-            await api.patch(`${tabConfig.refund.updateEndpoint}/${item.id}`, { status: 'REFUNDED', proof_path: proofPath });
+            if (this.proofFile) {
+                const proofPath = await uploadProof(this.proofFile);
+                if (!proofPath) throw new Error('Upload gagal');
+                payload.proof_path = proofPath;
+            }
+
+            await api.patch(`${tabConfig.refund.updateEndpoint}/${item.id}`, payload);
 
             this.proofFile = null;
             await this.load();
@@ -481,7 +492,7 @@ export default () => ({
     },
 
     get refundAmountPreview() {
-        return this.refundAmountValue > 0 ? formatRupiah(this.refundAmountValue) : dash;
+        return String(this.refundAmount ?? '').trim() !== '' ? formatRupiah(this.refundAmountValue) : dash;
     },
 
     get policyAmountText() {
@@ -507,7 +518,7 @@ export default () => ({
         const amount = this.refundAmountValue;
         const paid = Number(item?.paid_amount);
 
-        if (amount <= 0) return 'Nominal refund harus lebih dari 0.';
+        if (amount < 0) return 'Nominal refund tidak boleh negatif.';
         if (Number.isFinite(paid) && paid > 0 && amount > paid) return `Nominal refund tidak boleh melebihi total pembayaran (${formatRupiah(paid)}).`;
 
         return '';

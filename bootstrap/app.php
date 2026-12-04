@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsureProfileIsCompleted;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\ErrorHandlerMiddleware;
+use App\Http\Middleware\RedirectIfProfileCompleted;
 use App\Http\Middleware\web\RedirectIfAuthenticated;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
@@ -41,6 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'error.handler' => ErrorHandlerMiddleware::class,
             'guest.redirect' => RedirectIfAuthenticated::class,
+            'profile.completed' => EnsureProfileIsCompleted::class,
+            'profile.incomplete' => RedirectIfProfileCompleted::class,
             'role' => EnsureUserHasRole::class,
         ]);
     })

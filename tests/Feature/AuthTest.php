@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use App\Notifications\QueuedResetPassword;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -165,6 +166,40 @@ class AuthTest extends TestCase
         ]);
 
         $this->assertAuthenticatedAs($existingUser);
+    }
+
+    public function test_google_callback_rejects_existing_admin_and_superadmin(): void
+    {
+        foreach ([UserRole::Admin->value, UserRole::SuperAdmin->value] as $role) {
+            $email = "{$role}@example.com";
+            $existingUser = User::factory()->create([
+                'email' => $email,
+                'role' => $role,
+            ]);
+
+            $googleUser = Mockery::mock(SocialiteUser::class);
+            $googleUser->shouldReceive('getId')->andReturn("google-{$role}");
+            $googleUser->shouldReceive('getEmail')->andReturn($email);
+            $googleUser->shouldReceive('getName')->andReturn("Google {$role}");
+            $googleUser->shouldReceive('getAvatar')->andReturn('https://example.com/avatar.jpg');
+
+            Socialite::shouldReceive('driver->user')->andReturn($googleUser);
+
+            $response = $this->get('/api/auth/google/callback');
+
+            $response->assertRedirect(route('login'))
+                ->assertSessionHas('error');
+
+            $this->get(route('login'))
+                ->assertOk()
+                ->assertSee('Akun Admin atau Super Admin tidak dapat login menggunakan Google.');
+
+            $this->assertDatabaseMissing('accounts', [
+                'user_id' => $existingUser->id,
+                'provider' => 'google',
+            ]);
+            $this->assertGuest('web');
+        }
     }
 
     public function test_forgot_password_fails_for_google_oauth_user(): void

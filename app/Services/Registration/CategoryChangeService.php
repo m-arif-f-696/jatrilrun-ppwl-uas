@@ -5,9 +5,9 @@ namespace App\Services\Registration;
 use App\Enums\CategoryChangeStatus;
 use App\Enums\CategoryChangeType;
 use App\Enums\NotificationType;
+use App\Enums\RefundStatus;
 use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
-use App\Enums\RefundStatus;
 use App\Models\Category;
 use App\Models\CategoryChangeRequest;
 use App\Models\RefundRequest;
@@ -29,7 +29,8 @@ class CategoryChangeService
         private TransactionService $transactionService,
         private DomainNotifier $domainNotifier,
         private CategoryQuotaService $categoryQuotaService,
-        private RefundRequestService $refundRequestService
+        private RefundRequestService $refundRequestService,
+        private BibNumberService $bibNumberService
     ) {}
 
     public function create(
@@ -71,7 +72,7 @@ class CategoryChangeService
             if ($target->id === $registration->category_id) {
                 throw $this->error('Kategori tujuan harus berbeda.', 422);
             }
-            if (! $this->categoryQuotaService->hasCapacity($target->id, (int) $target->max_participant)) {
+            if (! $this->categoryQuotaService->hasCapacity($target->id, $target->max_participant ?? $target->quota)) {
                 throw $this->error('Kuota kategori tujuan sudah penuh.', 409);
             }
 
@@ -103,6 +104,8 @@ class CategoryChangeService
                 'target_slot_reserved_until' => $reservedUntil,
                 'reason' => $reason,
             ]);
+
+            $this->categoryQuotaService->syncQuota($target->id);
 
             $this->registrationLogService->log(
                 $registration->id,
@@ -260,7 +263,7 @@ class CategoryChangeService
                 $target = Category::query()->lockForUpdate()->findOrFail($request->to_category_id);
                 // Reservasi sudah habis: kapasitas kategori tujuan harus dicek ulang.
                 if (($request->target_slot_reserved_until === null || $request->target_slot_reserved_until->isPast())
-                    && ! $this->categoryQuotaService->hasCapacity($target->id, (int) $target->max_participant)) {
+                    && ! $this->categoryQuotaService->hasCapacity($target->id, $target->max_participant ?? $target->quota)) {
                     throw $this->error('Kuota kategori tujuan sudah penuh.', 409);
                 }
 
@@ -277,6 +280,7 @@ class CategoryChangeService
                     ]);
                 } else {
                     $this->refundRequestService->createCategoryChangeRefund($request);
+                    $this->bibNumberService->assign($registration, force: true);
                 }
                 $action = RegistrationAction::CATEGORY_CHANGE_APPROVED;
             } else {
@@ -290,6 +294,9 @@ class CategoryChangeService
                 'reviewed_at' => now(),
                 'reason' => $reason ?: $request->reason,
             ]);
+
+            $this->categoryQuotaService->syncQuota($request->from_category_id);
+            $this->categoryQuotaService->syncQuota($request->to_category_id);
             $this->registrationLogService->log(
                 $request->registration_id,
                 $action,

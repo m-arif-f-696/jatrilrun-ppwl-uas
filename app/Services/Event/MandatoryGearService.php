@@ -48,4 +48,17 @@ class MandatoryGearService
 
         return $mandatoryGearsToInsert;
     }
+
+    public function syncMandatoryGears(array $data, string $eventId, string $categoryId): array
+    {
+        DB::table('mandatory_gears')
+            ->where('category_id', $categoryId)
+            ->delete();
+
+        if ($data === []) {
+            return [];
+        }
+
+        return $this->createMandatoryGears($data, $eventId, $categoryId);
+    }
 }

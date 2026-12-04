@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Socialite;
+use RuntimeException;
 
 class AuthService
 {
@@ -133,17 +134,20 @@ class AuthService
 
         if ($account) {
             $user = $account->user;
+            $this->ensureGoogleLoginAllowed($user);
         } else {
             // 3. Jika akun belum terikat, cek apakah email user sudah terdaftar di database
             $user = User::where('email', $googleUser->getEmail())->first();
 
-            if (! $user) {
+            if ($user) {
+                $this->ensureGoogleLoginAllowed($user);
+            } else {
                 // Buat user baru jika belum ada
                 $user = User::create([
                     'name' => $googleUser->getName(),
                     'email' => $googleUser->getEmail(),
                     'password' => null, // Nullable karena login via OAuth
-                    'role' => 'runner',
+                    'role' => UserRole::Runner->value,
                     'profile_status' => false,
                     'email_verified_at' => now(),
                     'avatar' => $googleUser->getAvatar(),
@@ -165,6 +169,13 @@ class AuthService
         }
 
         return $user;
+    }
+
+    private function ensureGoogleLoginAllowed(User $user): void
+    {
+        if (in_array($user->role, [UserRole::Admin->value, UserRole::SuperAdmin->value], true)) {
+            throw new RuntimeException('Akun Admin atau Super Admin tidak dapat login menggunakan Google.');
+        }
     }
 
     public function sendResetLinkEmail(string $email)

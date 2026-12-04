@@ -15,9 +15,14 @@
             <p x-show="loading" class="text-body text-ink-soft">Memuat registrasi…</p>
 
             {{-- Kosong: belum ada registrasi Verified (belum ada di Figma) --}}
-            <div x-cloak x-show="!loading && !events.length" class="flex flex-col items-start gap-6">
-                <p class="text-body text-ink-soft">Ganti kategori hanya bisa untuk registrasi yang sudah terverifikasi.</p>
-                <x-runner.button :href="route('runner.events')" variant="secondary" class="w-full sm:w-56">Buka My Events</x-runner.button>
+            {{-- Kosong: belum ada registrasi Verified (belum ada di Figma) --}}
+            <div x-cloak x-show="!loading && !events.length" class="flex flex-col items-start gap-6 w-full">
+                <div class="flex flex-col items-center gap-4 rounded-panel border border-line bg-surface p-10 text-center w-full">
+                    <x-runner.icon name="magnifying-glass" class="size-9!" />
+                    <p class="text-title font-bold">Belum bisa ajukan perubahan kategori</p>
+                    <p class="max-w-150 text-body-sm text-ink-soft">Perubahan kategori hanya bisa dilakukan untuk registrasi yang sudah terverifikasi dan dibayar.</p>
+                    <x-runner.button :href="route('runner.events')" class="w-full sm:w-70">Cari event lain</x-runner.button>
+                </div>
             </div>
 
             {{-- Card hasil (Figma 2026:9886) --}}

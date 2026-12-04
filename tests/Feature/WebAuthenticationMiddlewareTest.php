@@ -37,7 +37,10 @@ class WebAuthenticationMiddlewareTest extends TestCase
 
     public function test_logged_out_users_cannot_access_protected_web_pages(): void
     {
-        $user = User::factory()->create(['role' => UserRole::Runner->value]);
+        $user = User::factory()->create([
+            'role' => UserRole::Runner->value,
+            'profile_status' => true,
+        ]);
 
         $this->actingAs($user)->get(route('runner'))->assertStatus(200);
         auth()->logout();
@@ -52,5 +55,47 @@ class WebAuthenticationMiddlewareTest extends TestCase
         $this->actingAs($runner)
             ->get(route('admin.overview'))
             ->assertForbidden();
+    }
+
+    public function test_runner_with_incomplete_profile_is_redirected_from_runner_pages_to_complete_profile(): void
+    {
+        $runner = User::factory()->create([
+            'role' => UserRole::Runner->value,
+            'profile_status' => false,
+        ]);
+
+        $this->actingAs($runner)->get(route('runner'))->assertRedirect(route('complete-profile'));
+        $this->actingAs($runner)->get(route('runner.events'))->assertRedirect(route('complete-profile'));
+        $this->actingAs($runner)->get(route('runner.profile'))->assertRedirect(route('complete-profile'));
+    }
+
+    public function test_runner_with_incomplete_profile_can_access_complete_profile(): void
+    {
+        $runner = User::factory()->create([
+            'role' => UserRole::Runner->value,
+            'profile_status' => false,
+        ]);
+
+        $this->actingAs($runner)
+            ->get(route('complete-profile'))
+            ->assertOk();
+    }
+
+    public function test_runner_with_completed_profile_is_redirected_from_complete_profile_to_runner(): void
+    {
+        $runner = User::factory()->create([
+            'role' => UserRole::Runner->value,
+            'profile_status' => true,
+        ]);
+
+        $this->actingAs($runner)
+            ->get(route('complete-profile'))
+            ->assertRedirect(route('runner'));
+    }
+
+    public function test_guest_cannot_access_complete_profile(): void
+    {
+        $this->get(route('complete-profile'))
+            ->assertRedirect(route('login'));
     }
 }

@@ -16,20 +16,20 @@ class BibNumberService
      * Beri nomor BIB dengan format {inisial event}{jarak kategori}-{urutan per kategori}, misal JR5-001.
      * Jika nomor sudah terpakai (misal diisi manual admin), counter kategori dinaikkan sampai menemukan nomor kosong.
      */
-    public function assign(Registration $registration): string
+    public function assign(Registration $registration, bool $force = false): string
     {
-        if ($registration->bib_number !== null) {
+        if (! $force && $registration->bib_number !== null) {
             return $registration->bib_number;
         }
 
-        return DB::transaction(function () use ($registration): string {
+        return DB::transaction(function () use ($registration, $force): string {
             $category = Category::query()
                 ->with(['event:id,name', 'categoryType:id,distance_km'])
                 ->lockForUpdate()
                 ->findOrFail($registration->category_id);
 
             $registration->refresh();
-            if ($registration->bib_number !== null) {
+            if (! $force && $registration->bib_number !== null) {
                 return $registration->bib_number;
             }
 

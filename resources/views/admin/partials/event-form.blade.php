@@ -298,7 +298,7 @@
                     <x-ui.input label="Jarak (km)" name="modal_point_km" placeholder="22" x-model="draftPoint.km" />
                     <x-ui.input label="Elevasi (m)" name="modal_point_elevation" placeholder="1200" x-model="draftPoint.elevation" />
                 </div>
-                <x-ui.input label="Cut-off time" name="modal_point_cutoff" placeholder="HH:MM dari start" x-model="draftPoint.cutoff" />
+                <x-ui.input label="Cut-off time" name="modal_point_cutoff" placeholder="HH:MM dari start" x-model="draftPoint.cutoff" inputmode="numeric" pattern="[0-9]{1,3}:[0-5][0-9]" maxlength="6" error="modalErrors.cutoff" @input="modalErrors.cutoff = null" />
                 <div class="flex flex-col gap-2">
                     <x-runner.button class="w-full" @click="savePoint()" x-bind:disabled="isSaving"><span x-text="isSaving ? 'Menyimpan…' : 'Simpan checkpoint'">Simpan checkpoint</span></x-runner.button>
                     <x-runner.button variant="ghost" class="w-full !justify-start" @click="closeModal()">Batal</x-runner.button>
@@ -555,6 +555,11 @@
             async savePoint() {
                 if (!this.active) { this.modalErrors = { name: 'Tambahkan kategori terlebih dahulu.' }; return; }
                 if (!this.draftPoint.name.trim()) { this.modalErrors = { name: 'Nama titik wajib diisi.' }; return; }
+                const cutoff = String(this.draftPoint.cutoff ?? '').trim();
+                if (cutoff && !/^\d{1,3}:[0-5]\d$/.test(cutoff)) {
+                    this.modalErrors = { cutoff: 'Cut-off time harus berformat HH:MM, contoh 02:30.' };
+                    return;
+                }
                 const data = { ...this.draftPoint, name: this.draftPoint.name.trim() };
                 const target = this.active;
                 const snapshot = JSON.parse(JSON.stringify(target.points));
@@ -789,6 +794,7 @@
                     this.categories = (e.categories ?? []).map((c) => category({
                         id: c.id, name: c.category_type?.name ?? c.name ?? '', category_type_id: c.category_type_id, type_distance: c.category_type?.distance_km ?? null,
                         price: c.price !== null && c.price !== undefined ? String(Number(c.price)) : '', quota: c.quota ?? c.max_participant ?? '',
+                        mandatory_gears: c.mandatory_gears ?? [],
                     }));
                     this.sortCategories();
                     this.activeKey = this.categories[0]?.key ?? null;
