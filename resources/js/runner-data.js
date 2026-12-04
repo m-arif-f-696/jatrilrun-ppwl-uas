@@ -18,7 +18,6 @@ const registrations = [
         elevation: '1.450 m',
         cot: '8 jam',
         gear: 'hydration vest, peluit, dan headlamp',
-        racepack: '11 Oktober · 10.00–18.00 WITA',
     },
     {
         id: 2,

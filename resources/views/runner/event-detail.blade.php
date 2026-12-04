@@ -12,7 +12,6 @@
             'expired' => route('runner.events.expired', ['id' => '__ID__']),
             'ticket' => route('runner.tickets'),
             'events' => url('/events'),
-            'racepack' => route('racepack'),
             'refund' => route('runner.refund'),
         ];
     @endphp
@@ -88,13 +87,9 @@
                     <aside class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6">
                         <x-runner.icon name="ticket" class="size-9!" />
                         <h2 class="text-title font-bold">Tiket siap digunakan</h2>
-                        <p class="text-body-sm text-ink-soft">Buka QR ticket saat pengambilan racepack dan check-in.</p>
+                        <p class="text-body-sm text-ink-soft">Buka QR ticket saat check-in.</p>
 
                         <x-runner.button href="#" x-bind:href="ticketUrl" class="w-full">Buka QR ticket</x-runner.button>
-
-                        <div class="h-px bg-line"></div>
-
-                        <x-runner.link href="#" x-bind:href="urls.racepack">Lihat informasi racepack</x-runner.link>
                     </aside>
                 </div>
             </div>

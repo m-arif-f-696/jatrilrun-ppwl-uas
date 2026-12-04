@@ -3,7 +3,7 @@ import { registrationStatus } from '../lib/registrations';
 import { parseHttpError } from '../lib/http-error';
 
 // Halaman /runner/events/{id} ({id} = id REGISTRASI).
-// urls: { myEvents, payment, waiting, ticket, events, racepack }; payment/waiting memakai placeholder __ID__ (id transaksi).
+// urls: { myEvents, payment, waiting, ticket, events }; payment/waiting memakai placeholder __ID__ (id transaksi).
 export default (id, urls) => ({
     id,
     urls,

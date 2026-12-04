@@ -29,7 +29,6 @@ Route::get('/results/{slug}/{categoryId}', function (string $slug, string $categ
     return view('results.race', compact('slug', 'categoryId'));
 })->whereUuid('categoryId')->name('results.category');
 
-Route::view('/racepack', 'racepack')->name('racepack');
 Route::view('/schedule', 'schedule')->name('schedule');
 Route::view('/faq', 'faq')->name('faq');
 

@@ -19,7 +19,7 @@
 
         <header class="flex flex-col gap-2">
             <h1 class="text-heading font-bold">Kalender langkah berikutnya.</h1>
-            <p class="text-body text-ink-soft">Simpan tanggal penting, dari racepack collection hingga garis start.</p>
+            <p class="text-body text-ink-soft">Simpan tanggal penting menuju garis start.</p>
         </header>
 
         <p x-cloak x-show="error" x-text="error" class="text-body-sm text-error-text"></p>
