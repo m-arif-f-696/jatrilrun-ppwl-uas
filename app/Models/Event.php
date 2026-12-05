@@ -153,6 +153,7 @@ class Event extends Model
     protected $casts = [
         'start_date' => 'datetime',
         'end_date' => 'datetime',
+        'refund_terms' => 'datetime',
         'refund_percentage' => 'decimal:2',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',

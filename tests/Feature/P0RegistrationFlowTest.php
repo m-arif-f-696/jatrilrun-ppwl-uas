@@ -659,4 +659,56 @@ class P0RegistrationFlowTest extends TestCase
             'payment_status' => PaymentStatus::APPROVED->value,
         ]);
     }
+
+    public function test_refund_and_category_change_reject_requests_past_refund_terms_deadline(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $event = $this->createEvent($admin, EventRole::Edit);
+        $event->update(['refund_terms' => now()->subMinute()]);
+        $fiveK = $this->createCategory($event, 5, 100000);
+        $tenK = $this->createCategory($event, 10, 150000);
+        $registration = $this->createRegistration($event, $fiveK, RegistrationStatus::VERIFIED);
+        $this->createApprovedPayment($registration, 100000);
+
+        $this->actingAs($registration->runner, 'sanctum')
+            ->postJson('/api/refund-requests', [
+                'registration_id' => $registration->id,
+                'reason' => 'Terlambat mengajukan',
+                'no_rekening' => '1234567890',
+                'provider' => 'BCA',
+                'account_holder_name' => 'Runner',
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Batas waktu pengajuan refund telah berakhir.');
+
+        $this->actingAs($registration->runner, 'sanctum')
+            ->postJson("/api/registrations/{$registration->id}/change-requests", [
+                'to_category_id' => $tenK->id,
+                'reason' => 'Terlambat ganti kategori',
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Batas waktu pengajuan perubahan kategori telah berakhir.');
+
+        $event->update(['refund_terms' => now()->addDay()]);
+
+        $this->actingAs($registration->runner, 'sanctum')
+            ->postJson("/api/registrations/{$registration->id}/change-requests", [
+                'to_category_id' => $tenK->id,
+                'reason' => 'Masih dalam batas waktu',
+            ])
+            ->assertCreated();
+
+        $refundRegistration = $this->createRegistration($event, $fiveK, RegistrationStatus::VERIFIED);
+        $this->createApprovedPayment($refundRegistration, 100000);
+
+        $this->actingAs($refundRegistration->runner, 'sanctum')
+            ->postJson('/api/refund-requests', [
+                'registration_id' => $refundRegistration->id,
+                'reason' => 'Masih dalam batas waktu',
+                'no_rekening' => '1234567890',
+                'provider' => 'BCA',
+                'account_holder_name' => 'Runner',
+            ])
+            ->assertCreated();
+    }
 }

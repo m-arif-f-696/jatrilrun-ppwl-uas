@@ -340,7 +340,10 @@ export default () => ({
 
     refundDetail(item) {
         const percentage = Number(item.refund_percentage);
-        const policy = [percentage > 0 ? `${percentage}%` : null, item.refund_terms].filter(Boolean).join(' · ');
+        const termsLabel = item.refund_terms && !Number.isNaN(new Date(item.refund_terms).getTime())
+            ? `Batas ${formatDateTime(item.refund_terms)}`
+            : item.refund_terms;
+        const policy = [percentage > 0 ? `${percentage}%` : null, termsLabel].filter(Boolean).join(' · ');
         const account = [item.provider, item.no_rekening, item.account_holder_name].filter(Boolean).join(' · ');
 
         const rows = [

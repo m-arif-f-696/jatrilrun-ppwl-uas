@@ -55,6 +55,9 @@ class RefundRequestService
             if ($registration->event?->start_date === null || $registration->event->start_date->isPast()) {
                 throw $this->error('Refund hanya dapat diajukan sebelum event dimulai.', 409);
             }
+            if ($registration->event?->refund_terms !== null && now()->gt($registration->event->refund_terms)) {
+                throw $this->error('Batas waktu pengajuan refund telah berakhir.', 409);
+            }
             if (Ticket::query()->where('registration_id', $registration->id)->whereNotNull('checked_in')->exists()) {
                 throw $this->error('Peserta sudah check-in, refund tidak dapat diajukan.', 409);
             }
@@ -74,7 +77,7 @@ class RefundRequestService
             $refund = RefundRequest::create([
                 'registration_id' => $registration->id,
                 'reason' => $data['reason'] ?? null,
-                'refund_terms' => $registration->event->refund_terms,
+                'refund_terms' => $registration->event->refund_terms?->toIso8601String(),
                 'refund_percentage' => $percentage,
                 'refund_amount' => round($balance * $percentage / 100, 2),
                 'no_rekening' => $data['no_rekening'],

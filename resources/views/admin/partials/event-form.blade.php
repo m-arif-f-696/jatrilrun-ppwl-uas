@@ -35,7 +35,7 @@
                 </div>
                 <x-ui.select label="Jenis event" name="type" x-model="form.type" :options="['run' => 'Run', 'trail_run' => 'Trail Run']" />
                 <div x-data="organizerOptions()">
-                    <x-ui.select label="Penyelenggara" name="organizer_id" placeholder="Pilih penyelenggara" x-model="form.organizer_id" :sync-query="false" options-from="selectOptions" error="errors.organizer_id" />
+                    <x-ui.select label="Penyelenggara" name="organizer_id" placeholder="Pilih penyelenggara" x-model="form.organizer_id" :sync-query="false" options-from="organizerSelectOptions(selectOptions)" error="errors.organizer_id" x-bind:disabled="isEdit && !isLeader" />
                 </div>
                 <x-ui.input label="Tanggal mulai" name="start_date" type="date" iconEnd="calendar-blank" x-model="form.start_date" error="errors.start_date" />
                 <x-ui.input label="Tanggal selesai" name="end_date" type="date" iconEnd="calendar-blank" x-model="form.end_date" />
@@ -149,7 +149,7 @@
         <section class="{{ $panel }}">
             <h2 class="text-section font-bold">Kebijakan refund</h2>
             <div class="grid gap-6 md:grid-cols-2">
-                <x-ui.input label="Batas pengajuan" name="refund_deadline" placeholder="H-14" x-model="form.refund_deadline" />
+                <x-ui.input label="Batas pengajuan" name="refund_deadline" type="date" iconEnd="calendar-blank" x-model="form.refund_deadline" error="errors.refund_terms" />
                 <x-ui.input label="Persentase refund" name="refund_percent" placeholder="80%" x-model="form.refund_percent" />
             </div>
         </section>
@@ -382,6 +382,7 @@
             isChangingStatus: false,
             loading: cfg.mode === 'edit',
             eventId: null,
+            selectedOrganizer: null,
             isEdit: cfg.mode === 'edit',
             // Hak akses admin pada event ini (edit): LEADER | EDIT | VIEW | SUPERADMIN.
             permission: '',
@@ -399,6 +400,18 @@
             bannerName: init?.banner?.name ?? '',
             bannerPath: init?.banner?.path ?? '',
             get active() { return this.categories.find((c) => c.key === this.activeKey) ?? null; },
+            organizerSelectOptions(options) {
+                const list = [...(options ?? [])];
+                if (this.selectedOrganizer?.id && !list.some((opt) => String(opt.value) === String(this.selectedOrganizer.id))) {
+                    list.unshift({
+                        value: this.selectedOrganizer.id,
+                        label: this.selectedOrganizer.name,
+                        description: this.selectedOrganizer.email ?? null,
+                    });
+                }
+
+                return list;
+            },
             modal: null,
             modalErrors: {},
             dragging: false,
@@ -680,8 +693,8 @@
                 this.errors = {};
                 if (!this.form.name.trim()) this.errors.name = 'Nama event wajib diisi.';
                 if (!this.form.start_date) this.errors.start_date = 'Tanggal mulai wajib diisi.';
+                if ((cfg.mode === 'create' || this.isLeader) && !this.form.organizer_id) this.errors.organizer_id = 'Pilih penyelenggara.';
                 if (cfg.mode === 'create') {
-                    if (!this.form.organizer_id) this.errors.organizer_id = 'Pilih penyelenggara.';
                     if (!this.categories.length) this.errors.categories = 'Tambahkan minimal satu kategori.';
                 }
                 if (Object.keys(this.errors).length) return;
@@ -696,9 +709,10 @@
                         // Edit: hanya 1 request untuk data utama (informasi umum & kebijakan refund).
                         // Kategori, rute & checkpoint sudah tersimpan langsung saat aksinya dilakukan.
                         const { categories, ...payload } = window.buildEventPayload(this.form, this.categories, this.bannerPath);
-                        // PUT /api/events/{id} memakai nama field name, type, banner_image; organizer_id ikut agar organizer bisa diganti.
+                        // PUT /api/events/{id} memakai nama field name, type, banner_image; organizer_id hanya dikirim oleh leader/superadmin.
                         const { name_event, event_type, banner_image_path, ...rest } = payload;
                         const base = { ...rest, name: name_event, type: event_type, ...(banner_image_path ? { banner_image: banner_image_path } : {}) };
+                        if (!this.isLeader) delete base.organizer_id;
                         await window.axios.put('/api/events/' + this.eventId, base);
                     }
                     window.location.href = cfg.afterSave;
@@ -780,14 +794,15 @@
                     const e = data.data;
                     const day = (value) => (value ? String(value).slice(0, 10) : '');
                     this.eventId = e.id;
+                    this.selectedOrganizer = e.organizer ?? null;
                     this.permission = e.permission ?? '';
                     this.form = Object.assign({}, this.form, {
-                        name: e.name ?? '', slug: e.slug ?? '', type: e.type ?? 'run', organizer_id: e.organizer_id ?? '',
+                        name: e.name ?? '', slug: e.slug ?? '', type: e.type ?? 'run', organizer_id: e.organizer_id ?? e.organizer?.id ?? '',
                         start_date: day(e.start_date), end_date: day(e.end_date),
                         registration_start: day(e.registration_open_at), registration_end: day(e.registration_close_at),
                         location: e.start_location ?? '', status: e.status ?? 'draft',
                         latitude: e.latitude ?? '', longitude: e.longitude ?? '', description: e.description ?? '',
-                        refund_deadline: e.refund_terms ?? '', refund_percent: e.refund_percentage ?? '',
+                        refund_deadline: day(e.refund_terms), refund_percent: e.refund_percentage ?? '',
                     });
                     this.bannerUrl = e.banner_image ?? '';
                     this.bannerName = e.banner_image ? e.banner_image.split('/').pop() : '';

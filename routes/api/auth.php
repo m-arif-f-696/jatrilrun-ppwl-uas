@@ -6,7 +6,6 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/signup', [AuthController::class, 'register'])->middleware('throttle:auth-sensitive');
-Route::get('verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])->middleware('signed')->name('verification.verify');
 Route::post('/signin', [AuthController::class, 'login'])->middleware('throttle:auth-login');
 Route::post('/signout', [AuthController::class, 'signout'])->middleware('auth:sanctum');
 Route::get('/session', [AuthController::class, 'session'])->middleware('auth:sanctum');

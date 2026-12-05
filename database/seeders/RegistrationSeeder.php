@@ -73,9 +73,11 @@ class RegistrationSeeder extends Seeder
         $open = Carbon::parse($event->registration_open_at);
         $registrationEnd = Carbon::parse($event->registration_close_at)->min($this->now);
 
-        $count = $isCancelledEvent ? $this->faker->numberBetween(8, 15) : $this->faker->numberBetween(14, 35);
-        $selected = $this->faker->randomElements($runnerIds, $count);
-        if ($isDemoEvent) {
+        $existingRunnerIds = DB::table('registrations')->where('event_id', $event->id)->pluck('runner_id')->all();
+        $availableRunnerIds = array_values(array_diff($runnerIds, $existingRunnerIds));
+        $count = min(count($availableRunnerIds), $isCancelledEvent ? $this->faker->numberBetween(8, 15) : $this->faker->numberBetween(14, 35));
+        $selected = $this->faker->randomElements($availableRunnerIds, $count);
+        if ($isDemoEvent && ! in_array($demoRunnerId, $existingRunnerIds, true)) {
             $selected = array_values(array_unique(array_merge([$demoRunnerId], $selected)));
         }
 
@@ -277,7 +279,7 @@ class RegistrationSeeder extends Seeder
         $target = $change['target'];
         $status = $change['status'];
         $requestedAt = $this->now->copy()->subDays($this->faker->numberBetween(1, 5));
-        $difference = max(0, (float) $target->price - (float) $from->price);
+        $difference = (float) $target->price - (float) $from->price;
         $type = $target->price > $from->price ? CategoryChangeType::UPGRADE->value : CategoryChangeType::DOWNGRADE->value;
         $changeId = (string) Str::uuid();
         $reviewedAt = $status === CategoryChangeStatus::PENDING->value ? null : $requestedAt->copy()->addHours(6);
@@ -293,33 +295,46 @@ class RegistrationSeeder extends Seeder
         ];
         $this->log($registrationId, RegistrationAction::CATEGORY_CHANGE_REQUESTED->value, $from->id, $target->id, $runnerId, $changeId, 'Permintaan pindah kategori.', $requestedAt);
 
-        if ($difference > 0 && $status !== CategoryChangeStatus::REJECTED->value) {
-            $approved = $status === CategoryChangeStatus::APPROVED->value;
+        if ($type === CategoryChangeType::UPGRADE->value && $status === CategoryChangeStatus::APPROVED->value) {
             $this->buffer['transactions'][] = [
                 'id' => (string) Str::uuid(), 'registration_id' => $registrationId, 'refund_request_id' => null,
                 'category_change_request_id' => $changeId,
                 'transaction_type' => TransactionType::CATEGORY_CHANGE->value, 'direction' => TransactionDirection::IN->value,
                 'amount' => $difference, 'payment_method' => $method,
-                'payment_status' => $approved ? PaymentStatus::APPROVED->value : PaymentStatus::PENDING->value,
-                'expired' => $this->now->copy()->addDays(2), 'proof_path' => $approved ? $this->paymentProof() : null,
-                'verified_by' => $approved ? $reviewerId : null, 'verified_at' => $approved ? $reviewedAt : null,
-                'notes' => 'Selisih biaya pindah kategori.', 'created_at' => $requestedAt, 'updated_at' => $reviewedAt ?? $requestedAt,
+                'payment_status' => PaymentStatus::APPROVED->value,
+                'expired' => $this->now->copy()->addDays(2), 'proof_path' => $this->paymentProof(),
+                'verified_by' => $reviewerId, 'verified_at' => $reviewedAt,
+                'notes' => 'Selisih biaya pindah kategori.', 'created_at' => $requestedAt, 'updated_at' => $reviewedAt,
             ];
-            if ($approved) {
-                $this->log($registrationId, RegistrationAction::CATEGORY_CHANGE_PAYMENT_SUBMITTED->value, $from->id, $target->id, $runnerId, $changeId, 'Pembayaran selisih dikirim.', $requestedAt->copy()->addHour());
-            }
+            $this->log($registrationId, RegistrationAction::CATEGORY_CHANGE_PAYMENT_SUBMITTED->value, $from->id, $target->id, $runnerId, $changeId, 'Pembayaran selisih dikirim.', $requestedAt->copy()->addHour());
         }
         if ($status === CategoryChangeStatus::APPROVED->value && $type === CategoryChangeType::DOWNGRADE->value) {
-            // Downgrade: admin wajib mencatat bukti transfer pengembalian selisih.
-            $this->buffer['transactions'][] = [
-                'id' => (string) Str::uuid(), 'registration_id' => $registrationId, 'refund_request_id' => null,
+            // Downgrade: membuat refund_request dan transaksi REFUND setelah ditransfer.
+            $refundId = (string) Str::uuid();
+            $refundAmount = abs($difference);
+            $refundedAt = $reviewedAt->copy()->addDay()->min($this->now);
+
+            $this->buffer['refund_requests'][] = [
+                'id' => $refundId, 'registration_id' => $registrationId,
                 'category_change_request_id' => $changeId,
-                'transaction_type' => TransactionType::CATEGORY_CHANGE->value, 'direction' => TransactionDirection::OUT->value,
-                'amount' => (float) $from->price - (float) $target->price, 'payment_method' => PaymentMethod::TRANSFER_BANK->value,
+                'reason' => 'Pengembalian selisih harga downgrade kategori.',
+                'refund_terms' => 'Pengembalian selisih harga kategori.', 'status' => RefundStatus::REFUNDED->value,
+                'refund_percentage' => 0, 'refund_amount' => $refundAmount,
+                'rejection_reason' => null, 'no_rekening' => $this->faker->numerify('##########'),
+                'provider' => $this->faker->randomElement(self::BANKS), 'account_holder_name' => $this->faker->name(),
+                'is_event_cancellation' => false, 'requested_at' => $reviewedAt,
+                'reviewed_by' => $reviewerId, 'reviewed_at' => $reviewedAt, 'refunded_at' => $refundedAt,
+                'proof_path' => $this->paymentProof(),
+            ];
+            $this->buffer['transactions'][] = [
+                'id' => (string) Str::uuid(), 'registration_id' => $registrationId, 'refund_request_id' => $refundId,
+                'category_change_request_id' => $changeId,
+                'transaction_type' => TransactionType::REFUND->value, 'direction' => TransactionDirection::OUT->value,
+                'amount' => $refundAmount, 'payment_method' => PaymentMethod::TRANSFER_BANK->value,
                 'payment_status' => PaymentStatus::APPROVED->value,
                 'expired' => null, 'proof_path' => $this->paymentProof(),
-                'verified_by' => $reviewerId, 'verified_at' => $reviewedAt,
-                'notes' => 'Pengembalian selisih downgrade (bukti transfer dicatat admin).', 'created_at' => $reviewedAt, 'updated_at' => $reviewedAt,
+                'verified_by' => $reviewerId, 'verified_at' => $refundedAt,
+                'notes' => 'Pengembalian selisih downgrade (bukti transfer dicatat admin).', 'created_at' => $refundedAt, 'updated_at' => $refundedAt,
             ];
         }
         if ($status === CategoryChangeStatus::APPROVED->value) {
@@ -341,8 +356,9 @@ class RegistrationSeeder extends Seeder
 
         $this->buffer['refund_requests'][] = [
             'id' => $refundId, 'registration_id' => $registrationId,
+            'category_change_request_id' => null,
             'reason' => $isCancelledEvent ? 'Event dibatalkan oleh penyelenggara.' : $this->faker->randomElement(['Berhalangan hadir.', 'Cedera saat latihan.', 'Jadwal bentrok dengan pekerjaan.']),
-            'refund_terms' => $event->refund_terms, 'status' => $status,
+            'refund_terms' => $isCancelledEvent ? 'Event dibatalkan oleh penyelenggara: refund 100%.' : ($event->refund_terms ? Carbon::parse($event->refund_terms)->toIso8601String() : null), 'status' => $status,
             'refund_percentage' => $percentage, 'refund_amount' => $rejected ? 0 : $refundAmount,
             'rejection_reason' => $rejected ? 'Pengajuan melewati batas waktu refund.' : null,
             'no_rekening' => $isCancelledEvent ? null : $this->faker->numerify('##########'),

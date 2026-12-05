@@ -11,10 +11,10 @@ use App\Http\Requests\Auth\SendResetRequest;
 use App\Http\Resources\AuthResource;
 use App\Services\AuthService;
 use Exception;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Laravel\Socialite\Socialite;
-
 
 class AuthController extends Controller
 {
@@ -35,9 +35,29 @@ class AuthController extends Controller
 
     public function verifyEmail($id, $hash)
     {
-        $response = $this->authService->verifyEmail($id, $hash);
+        try {
+            $this->authService->verifyEmail($id, $hash);
 
-        return redirect()->route('login')->with('message', 'Email berhasil diverifikasi. Silakan login.');
+            return redirect()->route('login')->with([
+                'message' => 'Email berhasil diverifikasi. Silakan login.',
+                'verification_modal' => [
+                    'title' => 'Email berhasil diverifikasi',
+                    'message' => 'Akunmu sudah aktif. Silakan masuk dengan email dan password yang telah didaftarkan.',
+                    'variant' => 'primary',
+                ],
+            ]);
+        } catch (HttpResponseException $e) {
+            $content = json_decode((string) $e->getResponse()->getContent(), true);
+            $errorMessage = is_array($content) && isset($content['message'])
+                ? $content['message']
+                : 'Link verifikasi tidak valid atau telah kedaluwarsa.';
+
+            return redirect()->route('login')->with('verification_modal', [
+                'title' => 'Verifikasi email',
+                'message' => $errorMessage,
+                'variant' => 'danger',
+            ]);
+        }
     }
 
     // public function resendEmailVerification(Request $request) : JsonResponse {

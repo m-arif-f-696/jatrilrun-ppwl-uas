@@ -258,7 +258,7 @@ class CategoryChangeService
                 if ($registration->status !== RegistrationStatus::VERIFIED) {
                     throw $this->error('Registrasi belum memenuhi syarat untuk ganti kategori.', 409);
                 }
-                $this->assertRegistrationCanChangeCategory($registration);
+                $this->assertRegistrationCanChangeCategory($registration, checkDeadline: false);
 
                 $target = Category::query()->lockForUpdate()->findOrFail($request->to_category_id);
                 // Reservasi sudah habis: kapasitas kategori tujuan harus dicek ulang.
@@ -323,9 +323,9 @@ class CategoryChangeService
     }
 
     /**
-     * Ganti kategori hanya sebelum start_date event dan sebelum runner check-in.
+     * Ganti kategori hanya sebelum start_date event, tidak melewati batas refund_terms, dan sebelum runner check-in.
      */
-    private function assertRegistrationCanChangeCategory(Registration $registration): void
+    private function assertRegistrationCanChangeCategory(Registration $registration, bool $checkDeadline = true): void
     {
         $event = $registration->event;
 
@@ -334,6 +334,9 @@ class CategoryChangeService
         }
         if ($event?->start_date === null || $event->start_date->isPast()) {
             throw $this->error('Perubahan kategori hanya dapat dilakukan sebelum event dimulai.', 409);
+        }
+        if ($checkDeadline && $event?->refund_terms !== null && now()->gt($event->refund_terms)) {
+            throw $this->error('Batas waktu pengajuan perubahan kategori telah berakhir.', 409);
         }
         if (Ticket::query()->where('registration_id', $registration->id)->whereNotNull('checked_in')->exists()) {
             throw $this->error('Peserta sudah check-in, kategori tidak dapat diubah.', 409);

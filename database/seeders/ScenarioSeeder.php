@@ -175,7 +175,7 @@ class ScenarioSeeder extends Seeder
         $downgradeId = $reg('downgrade_pending', 21, RegistrationStatus::VERIFIED->value, 'VERIFIED + downgrade 21K→5K PENDING');
         $this->changeRequest($downgradeId, 'downgrade_pending', 'open', 21, 5, CategoryChangeStatus::PENDING->value);
 
-        $downgradeDoneId = $reg('downgrade_done', 10, RegistrationStatus::VERIFIED->value, 'Downgrade 21K→10K APPROVED, transaksi OUT otomatis (M-CC-3)', ['amount' => 250000]);
+        $downgradeDoneId = $reg('downgrade_done', 10, RegistrationStatus::VERIFIED->value, 'Downgrade 21K→10K APPROVED, refund downgrade selesai ditransfer (M-CC-3)', ['amount' => 250000]);
         $this->changeRequest($downgradeDoneId, 'downgrade_done', 'open', 21, 10, CategoryChangeStatus::APPROVED->value);
 
         $rejectedChangeId = $reg('change_rejected', 5, RegistrationStatus::VERIFIED->value, 'VERIFIED, pengajuan pindah ke 10K ditolak');
@@ -443,13 +443,14 @@ class ScenarioSeeder extends Seeder
     }
 
     /**
-     * @param  array{open?: Carbon, close?: Carbon, admins?: array<int|string, string>, refund?: int, gear?: bool}  $o
+     * @param  array{open?: Carbon, close?: Carbon, refund_terms?: Carbon, admins?: array<int|string, string>, refund?: int, gear?: bool}  $o
      */
     private function event(string $key, string $organizerKey, string $name, string $status, Carbon $start, array $o = []): void
     {
         $id = (string) Str::uuid();
         $slug = Str::slug($name);
         $creator = $organizerKey === 'b' ? $this->users['outsider'] : $this->users['leader'];
+        $refundTerms = $o['refund_terms'] ?? $start->copy()->subDays(14);
 
         DB::table('events')->insert([
             'id' => $id, 'organizer_id' => $this->organizers[$organizerKey], 'name' => $name, 'slug' => $slug,
@@ -457,14 +458,14 @@ class ScenarioSeeder extends Seeder
             'start_location' => 'Lapangan QA, Jakarta', 'latitude' => -6.2, 'longitude' => 106.816666,
             'description' => $name.' adalah event khusus skenario QA.',
             'banner_image' => $this->asset('images/events/'.$slug.'.svg', '#334155', strtoupper($name)),
-            'refund_terms' => 'Refund mengikuti kebijakan event QA.', 'refund_percentage' => $o['refund'] ?? 80,
+            'refund_terms' => $refundTerms, 'refund_percentage' => $o['refund'] ?? 80,
             'status' => $status, 'created_by' => $creator,
             'registration_open_at' => $o['open'] ?? $start->copy()->subDays(30),
             'registration_close_at' => $o['close'] ?? $start->copy()->subDays(2),
             'created_at' => $this->now, 'updated_at' => $this->now,
         ]);
 
-        $this->events[$key] = ['id' => $id, 'start' => $start, 'refund' => $o['refund'] ?? 80, 'gear' => $o['gear'] ?? true, 'name' => $name];
+        $this->events[$key] = ['id' => $id, 'start' => $start, 'refund' => $o['refund'] ?? 80, 'refund_terms' => $refundTerms, 'gear' => $o['gear'] ?? true, 'name' => $name];
 
         foreach ($o['admins'] ?? [] as $adminKey => $permission) {
             if (is_int($adminKey)) {
@@ -623,7 +624,7 @@ class ScenarioSeeder extends Seeder
         $to = $this->categories[$eventKey][$toKm];
         $runnerId = $this->users[$runnerKey];
         $isUpgrade = $to['price'] > $from['price'];
-        $difference = max(0, $to['price'] - $from['price']);
+        $difference = (float) $to['price'] - (float) $from['price'];
         $requestedAt = $this->now->copy()->subDays(4);
         $reviewedAt = $status === CategoryChangeStatus::PENDING->value ? null : $requestedAt->copy()->addHours(6);
         $changeId = (string) Str::uuid();
@@ -667,14 +668,31 @@ class ScenarioSeeder extends Seeder
             return;
         }
 
-        DB::table('transactions')->insert([
-            'id' => (string) Str::uuid(), 'registration_id' => $registrationId, 'refund_request_id' => null,
+        $refundAmount = abs($difference);
+        $refundId = (string) Str::uuid();
+        $refundedAt = $reviewedAt->copy()->addDay()->min($this->now);
+
+        DB::table('refund_requests')->insert([
+            'id' => $refundId, 'registration_id' => $registrationId,
             'category_change_request_id' => $changeId,
-            'transaction_type' => TransactionType::CATEGORY_CHANGE->value, 'direction' => TransactionDirection::OUT->value,
-            'amount' => $from['price'] - $to['price'], 'payment_method' => PaymentMethod::TRANSFER_BANK->value,
+            'reason' => 'Pengembalian selisih harga downgrade kategori.',
+            'refund_terms' => 'Pengembalian selisih harga kategori.', 'status' => RefundStatus::REFUNDED->value,
+            'refund_percentage' => 0, 'refund_amount' => $refundAmount,
+            'rejection_reason' => null, 'no_rekening' => '1234567890', 'provider' => 'BCA',
+            'account_holder_name' => 'QA Runner', 'is_event_cancellation' => false,
+            'requested_at' => $reviewedAt, 'reviewed_by' => $this->users['leader'],
+            'reviewed_at' => $reviewedAt, 'refunded_at' => $refundedAt,
+            'proof_path' => $this->paymentProof($changeId),
+        ]);
+
+        DB::table('transactions')->insert([
+            'id' => (string) Str::uuid(), 'registration_id' => $registrationId, 'refund_request_id' => $refundId,
+            'category_change_request_id' => $changeId,
+            'transaction_type' => TransactionType::REFUND->value, 'direction' => TransactionDirection::OUT->value,
+            'amount' => $refundAmount, 'payment_method' => PaymentMethod::TRANSFER_BANK->value,
             'payment_status' => PaymentStatus::APPROVED->value, 'expired' => null, 'proof_path' => $this->paymentProof($changeId),
-            'verified_by' => $this->users['leader'], 'verified_at' => $reviewedAt,
-            'notes' => 'Pengembalian selisih downgrade (bukti transfer dicatat admin).', 'created_at' => $reviewedAt, 'updated_at' => $reviewedAt,
+            'verified_by' => $this->users['leader'], 'verified_at' => $refundedAt,
+            'notes' => 'Pengembalian selisih downgrade (bukti transfer dicatat admin).', 'created_at' => $refundedAt, 'updated_at' => $refundedAt,
         ]);
     }
 
@@ -694,8 +712,9 @@ class ScenarioSeeder extends Seeder
 
         DB::table('refund_requests')->insert([
             'id' => $refundId, 'registration_id' => $registrationId,
+            'category_change_request_id' => null,
             'reason' => $isEventCancellation ? 'Event dibatalkan oleh penyelenggara.' : 'Berhalangan hadir.',
-            'refund_terms' => $isEventCancellation ? 'Event dibatalkan oleh penyelenggara: refund 100%.' : 'Refund mengikuti kebijakan event QA.', 'status' => $status,
+            'refund_terms' => $isEventCancellation ? 'Event dibatalkan oleh penyelenggara: refund 100%.' : $event['refund_terms']->toIso8601String(), 'status' => $status,
             'refund_percentage' => $percentage, 'refund_amount' => $rejected ? 0 : $refundAmount,
             'rejection_reason' => $rejected ? 'Pengajuan melewati batas waktu refund.' : null,
             // Refund massal event batal dibuat sistem: belum ada data rekening peserta.

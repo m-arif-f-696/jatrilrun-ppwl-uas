@@ -57,7 +57,7 @@ class CreateRequest extends AdminRequest
             'longitude' => 'nullable|decimal:8',
             'description' => 'nullable|string',
             'banner_image' => 'nullable|string|max:255',
-            'refund_terms' => 'nullable|string',
+            'refund_terms' => 'nullable|date',
             'refund_percentage' => 'nullable|decimal:0,2|min:0|max:100',
             'status' => 'nullable|string|in:draft',
             'registration_open_at' => 'nullable|date',

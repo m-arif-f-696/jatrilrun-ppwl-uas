@@ -65,9 +65,12 @@ class AppServiceProvider extends ServiceProvider
         Auth::resolved(function ($auth) {
             $auth->guard('web')->setRememberDuration(config('session.remember_lifetime', 20160));
         });
-        // Beritahu Laravel URL Frontend tempat user akan mereset passwordnya
+        // Beritahu Laravel URL web tempat user akan mereset passwordnya.
         ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
-            return config('app.frontend_url').'/reset-password?token='.$token.'&email='.$notifiable->getEmailForPasswordReset();
+            return route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ]);
         });
     }
 }

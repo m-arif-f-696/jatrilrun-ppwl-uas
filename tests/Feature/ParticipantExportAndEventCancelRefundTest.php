@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\EventRole;
+use App\Enums\NotificationType;
 use App\Enums\PaymentStatus;
 use App\Enums\RegistrationStatus;
 use App\Enums\TransactionDirection;
 use App\Enums\TransactionType;
+use App\Jobs\SendNotificationEmail;
 use App\Models\Category;
 use App\Models\CategoryType;
 use App\Models\Event;
@@ -17,6 +19,7 @@ use App\Models\Registration;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
@@ -63,6 +66,7 @@ class ParticipantExportAndEventCancelRefundTest extends TestCase
 
     public function test_runner_completes_account_for_event_cancellation_refund_and_admin_records_transfer(): void
     {
+        Queue::fake();
         Storage::fake('public');
         Storage::fake('private');
         $superadmin = User::factory()->create(['role' => 'superadmin']);
@@ -77,6 +81,12 @@ class ParticipantExportAndEventCancelRefundTest extends TestCase
         ]);
 
         $this->actingAs($superadmin, 'sanctum')->patchJson("/api/events/{$event->id}/cancel")->assertOk();
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $registration->runner_id,
+            'type' => NotificationType::EVENT_CANCELLED->value,
+            'related_id' => $event->id,
+        ]);
+        Queue::assertPushed(SendNotificationEmail::class);
         $refund = RefundRequest::query()->firstOrFail();
         Storage::disk('public')->put('temp/proof.jpg', 'bukti');
 

@@ -157,6 +157,35 @@ class EventManagementAccessTest extends TestCase
         $this->assertDatabaseHas('events', ['id' => $event->id, 'organizer_id' => $foreignOrganizer->id]);
     }
 
+    public function test_non_leader_edit_admin_cannot_change_event_organizer(): void
+    {
+        [, $event] = $this->createEventWithAdmin(status: 'draft');
+        $editAdmin = User::factory()->create(['role' => UserRole::Admin->value]);
+        $otherOrganizer = Organizer::factory()->create();
+
+        EventAdmin::query()->create([
+            'event_id' => $event->id,
+            'admin_id' => $editAdmin->id,
+            'permission' => EventRole::Edit->value,
+        ]);
+        OrganizerAdmin::query()->create([
+            'organizer_id' => $otherOrganizer->id,
+            'admin_id' => $editAdmin->id,
+            'position' => 'staff',
+        ]);
+
+        $this->actingAs($editAdmin, 'sanctum')
+            ->getJson("/api/events/{$event->slug}")
+            ->assertOk()
+            ->assertJsonPath('data.organizer.id', $event->organizer_id);
+
+        $this->actingAs($editAdmin, 'sanctum')
+            ->putJson("/api/events/{$event->id}", ['organizer_id' => $otherOrganizer->id])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('events', ['id' => $event->id, 'organizer_id' => $otherOrganizer->id]);
+    }
+
     public function test_admin_without_event_permission_still_cannot_manage_event(): void
     {
         $outsider = User::factory()->create(['role' => UserRole::Admin->value]);

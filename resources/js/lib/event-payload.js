@@ -149,7 +149,7 @@ export function buildEventPayload(form, categories, bannerPath) {
         longitude: toCoordinate(form.longitude),
         description: form.description.trim(),
         banner_image: bannerPath,
-        refund_terms: form.refund_deadline.trim(),
+        refund_terms: toDateTime(form.refund_deadline),
         refund_percentage: toNumber(form.refund_percent),
         registration_open_at: toDateTime(form.registration_start),
         registration_close_at: toDateTime(form.registration_end),

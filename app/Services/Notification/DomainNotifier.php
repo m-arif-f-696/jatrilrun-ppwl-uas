@@ -4,6 +4,7 @@ namespace App\Services\Notification;
 
 use App\Enums\NotificationRelatedType;
 use App\Enums\NotificationType;
+use App\Enums\RegistrationStatus;
 use App\Models\Event;
 use App\Models\RefundRequest;
 use App\Models\Registration;
@@ -114,6 +115,38 @@ class DomainNotifier
             'bib' => $registration->bib_number,
         ]);
         $this->send($registration->runner_id, $message, NotificationType::EVENT_REMINDER, NotificationRelatedType::REGISTRATION, $registration->id, 'event.reminder:'.$registration->id);
+    }
+
+    public function eventCancelled(Event $event): void
+    {
+        $this->afterCommit(function () use ($event): void {
+            $message = NotificationMessage::for(NotificationType::EVENT_CANCELLED, [
+                'event' => $event->name ?? 'event',
+            ]);
+
+            Registration::query()
+                ->where('event_id', $event->id)
+                ->whereNotIn('status', [
+                    RegistrationStatus::CANCELLED->value,
+                    RegistrationStatus::REJECTED->value,
+                    RegistrationStatus::EXPIRED->value,
+                ])
+                ->select('runner_id')
+                ->distinct()
+                ->orderBy('runner_id')
+                ->chunk(100, function ($registrations) use ($event, $message): void {
+                    foreach ($registrations as $registration) {
+                        $this->send(
+                            $registration->runner_id,
+                            $message,
+                            NotificationType::EVENT_CANCELLED,
+                            NotificationRelatedType::EVENT,
+                            $event->id,
+                            'event.cancelled:'.$event->id
+                        );
+                    }
+                });
+        });
     }
 
     private function send(string $userId, array $message, NotificationType $type, NotificationRelatedType $relatedType, string $relatedId, string $dedupeKey): void

@@ -176,7 +176,7 @@ class SecurityAndPaymentRegressionTest extends TestCase
         $user = User::factory()->create(['role' => 'runner', 'email_verified_at' => null]);
         $hash = sha1($user->getEmailForVerification());
 
-        $this->getJson("/api/auth/verify/{$user->id}/{$hash}")->assertForbidden();
+        $this->get("/email/verify/{$user->id}/{$hash}")->assertForbidden();
         $this->assertNull($user->fresh()->email_verified_at);
 
         $signedUrl = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
@@ -184,8 +184,25 @@ class SecurityAndPaymentRegressionTest extends TestCase
             'hash' => $hash,
         ]);
 
-        $this->getJson($signedUrl)->assertOk();
+        $this->assertStringNotContainsString('/api/', $signedUrl);
+
+        $this->get($signedUrl)
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('verification_modal.title', 'Email berhasil diverifikasi');
         $this->assertNotNull($user->fresh()->email_verified_at);
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Email berhasil diverifikasi');
+
+        // Klik tautan verifikasi kedua kalinya tetap tampil sebagai pesan modal (bukan 500).
+        $this->get($signedUrl)
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('verification_modal.variant', 'danger');
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Email sudah terverifikasi sebelumnya.');
     }
 
     private function createEvent(?User $admin = null, ?EventRole $role = null): Event

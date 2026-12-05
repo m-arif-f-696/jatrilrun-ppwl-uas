@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\EventAdmin;
 use App\Models\User;
 use App\Services\FileUploadService;
+use App\Services\Notification\DomainNotifier;
 use App\Services\Refund\RefundRequestService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -98,6 +99,7 @@ class EventService
         $event = Event::visibleTo($user)
             ->where('slug', $slug)
             ->with([
+                'organizer:id,name,email',
                 'categories' => function ($query) {
                     $query->select('categories.*')
                         ->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
@@ -442,6 +444,8 @@ class EventService
 
             $refundCount = app(RefundRequestService::class)
                 ->createEventCancellationRefunds($lockedEvent, User::query()->findOrFail($adminId));
+
+            app(DomainNotifier::class)->eventCancelled($lockedEvent);
 
             Log::info('EventService: Event cancellation refunds created', [
                 'eventId' => $eventId,

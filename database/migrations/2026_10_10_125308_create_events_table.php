@@ -28,8 +28,8 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->string('banner_image')->nullable();
 
-            // Kebijakan refund default event (dicopy ke Transaction saat refund)
-            $table->text('refund_terms')->nullable();
+            // Batas waktu pengajuan refund & perubahan kategori event
+            $table->dateTime('refund_terms')->nullable();
             $table->decimal('refund_percentage', 5, 2)->default(0.00);
 
             $table->enum('status', [

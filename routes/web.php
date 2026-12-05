@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\API\AuthController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,9 @@ Route::view('/complete-profile', 'auth.complete-profile')
 
 Route::view('/events', 'events.index')->name('events');
 Route::view('/reset-password', 'auth.reset-password')->name('password.reset');
+Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+    ->middleware('signed')
+    ->name('verification.verify');
 Route::get('/events/{slug}', function ($slug) {
     return view('events.show', ['slug' => $slug]);
 })->name('events.show');
