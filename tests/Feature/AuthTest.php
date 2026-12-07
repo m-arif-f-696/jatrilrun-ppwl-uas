@@ -275,4 +275,36 @@ class AuthTest extends TestCase
             }
         );
     }
+
+    public function test_google_callback_attaches_session_payload_cookie_when_using_cookie_driver(): void
+    {
+        config(['session.driver' => 'cookie']);
+        $this->app['session']->forgetDrivers();
+
+        $googleUser = Mockery::mock(SocialiteUser::class);
+        $googleUser->shouldReceive('getId')->andReturn('google-cookie-driver');
+        $googleUser->shouldReceive('getName')->andReturn('Cookie Driver User');
+        $googleUser->shouldReceive('getEmail')->andReturn('cookiedriver@example.com');
+        $googleUser->shouldReceive('getAvatar')->andReturn('https://example.com/avatar.jpg');
+
+        Socialite::shouldReceive('driver->user')->andReturn($googleUser);
+
+        $response = $this->get('/api/auth/google/callback');
+
+        $response->assertRedirect(route('runner'));
+
+        $cookieNames = array_map(
+            fn ($cookie) => $cookie->getName(),
+            $response->headers->getCookies()
+        );
+
+        $sessionCookieName = config('session.cookie');
+        $this->assertContains($sessionCookieName, $cookieNames);
+
+        $payloadCookies = array_values(array_filter(
+            $cookieNames,
+            fn (string $name): bool => $name !== $sessionCookieName
+        ));
+        $this->assertNotEmpty($payloadCookies, 'Cookie driver should attach the queued session payload cookie to the response.');
+    }
 }

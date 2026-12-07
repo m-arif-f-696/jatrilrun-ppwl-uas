@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\AuthController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
@@ -12,6 +13,7 @@ Route::get('/session', [AuthController::class, 'session'])->middleware('auth:san
 // Google OAuth
 Route::middleware([
     EncryptCookies::class,
+    AddQueuedCookiesToResponse::class,
     StartSession::class,
 ])->group(function () {
     Route::get('/google', [AuthController::class, 'redirectToGoogle']);
