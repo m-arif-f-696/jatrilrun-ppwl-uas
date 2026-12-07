@@ -89,9 +89,18 @@ export default (config = {}) => ({
         }));
     },
 
-    // Template hasil lomba (.xlsx) seluruh peserta terverifikasi event ini.
+    // Data peserta (.xlsx) event ini, mengikuti filter kategori, status, dan pencarian yang sedang aktif.
+    // Template race result punya tombol sendiri di halaman Events.
     get exportUrl() {
-        return this.event?.id ? `/api/events/${encodeURIComponent(this.event.id)}/race-results/export` : '#';
+        if (!this.event?.id) return '#';
+
+        const params = new URLSearchParams();
+        if (this.filters.category_id) params.set('category_id', this.filters.category_id);
+        if (this.filters.status) params.set('status', this.filters.status);
+        if (this.filters.search.trim()) params.set('search', this.filters.search.trim());
+        const query = params.toString();
+
+        return `/api/events/${encodeURIComponent(this.event.id)}/participants/export${query ? `?${query}` : ''}`;
     },
 
     get categoryOptions() {

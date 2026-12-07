@@ -3,111 +3,108 @@
 @section('title', 'Refund Request')
 
 @section('content')
-    <div x-data="runnerRefund">
-        <div class="flex flex-col gap-8">
-            <p class="text-caption text-ink-soft">Runner / Refund Request</p>
+    @php
+        $urls = [
+            'edit' => route('runner.refund.edit', ['id' => '__ID__']),
+        ];
+    @endphp
+    <div class="flex flex-col gap-8" x-data="runnerRefunds(@js($urls))"
+        @page-change.window="load($event.detail)"
+        @input.debounce.500ms="apply()">
+        <p class="text-caption text-ink-soft">Runner / Refund Request</p>
 
+        <div class="flex flex-wrap items-end justify-between gap-4">
             <div class="flex flex-col gap-2">
                 <h1 class="text-heading font-bold">Refund Request</h1>
-                <p class="text-body text-ink-soft">Periksa kebijakan event dan estimasi pengembalian dana.</p>
+                <p class="text-body text-ink-soft">Pantau pengajuan refund dan lengkapi rekening tujuan pengembalian dana.</p>
             </div>
-
-            {{-- Card konfirmasi (Figma 2026:9895) --}}
-            <x-runner.action-card open="confirming" icon="receipt" title="Ajukan refund?">
-                <p class="text-body-sm text-ink-soft"
-                    x-text="(reg ? reg.name + ' · ' + reg.distance + '. ' : '') + 'Estimasi refund ' + estimateText + '. Permintaan akan ditinjau berdasarkan ketentuan event.'"></p>
-                <x-runner.notice title="Tinjau sebelum mengirim" class="w-full">
-                    Pastikan alasan dan data yang kamu masukkan sudah benar.
-                </x-runner.notice>
-                <x-slot:actions>
-                    <x-runner.button variant="danger" x-on:click="confirmSubmit()" x-bind:disabled="submitting" class="w-full disabled:cursor-not-allowed disabled:opacity-60">
-                        <span x-text="submitting ? 'Mengirim…' : 'Ya, ajukan refund'">Ya, ajukan refund</span>
-                    </x-runner.button>
-                    <x-runner.button variant="secondary" x-on:click="confirming = false" class="w-full">Kembali periksa data</x-runner.button>
-                </x-slot:actions>
-            </x-runner.action-card>
-
-            {{-- Card hasil (Figma 2026:9886) --}}
-            <x-runner.action-card open="submitted" close="closeResult()" icon="check-circle" title="Permintaan terkirim"
-                description="Permintaan menunggu tinjauan admin. Status registrasi belum berubah sampai ada persetujuan.">
-                <span class="inline-flex h-7 w-44 items-center justify-center rounded-full bg-warning-bg px-2 text-caption text-warning-text">Pending review</span>
-                <x-slot:actions>
-                    <x-runner.button :href="url('/runner')" class="w-full">Kembali ke dashboard</x-runner.button>
-                </x-slot:actions>
-            </x-runner.action-card>
-
-            <p x-show="loading" class="text-body text-ink-soft">Memuat registrasi…</p>
-
-            {{-- Kosong: belum ada registrasi Verified (belum ada di Figma) --}}
-            <div x-cloak x-show="!loading && !events.length" class="flex flex-col items-start gap-6">
-                <p class="text-body text-ink-soft">Refund hanya bisa diajukan untuk registrasi yang sudah terverifikasi dan dibayar.</p>
-                <x-runner.button :href="route('runner.events')" variant="secondary" class="w-full sm:w-56">Buka My Events</x-runner.button>
-            </div>
-
-            <div x-cloak x-show="events.length" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-                <section class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6">
-                    <x-ui.select label="Event" name="rf-event" placeholder="Pilih event"
-                        :syncQuery="false"
-                        optionsFrom="events.map(r => ({ value: r.id, label: r.name + ' · ' + r.distance }))"
-                        x-model="regId" x-on:change="onEventChange()" />
-
-                    {{-- Tujuan pengembalian dana: wajib di backend (provider dan no_rekening). Belum ada di Figma. --}}
-                    <div class="grid gap-6 md:grid-cols-2">
-                        <div class="flex flex-col gap-2">
-                            <label for="rf-provider" class="text-label font-medium">Bank / e-wallet</label>
-                            <input id="rf-provider" type="text" x-model="provider" maxlength="100" placeholder="Contoh: BCA"
-                                class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none">
-                        </div>
-                        <div class="flex flex-col gap-2">
-                            <label for="rf-account" class="text-label font-medium">Nomor rekening</label>
-                            <input id="rf-account" type="text" inputmode="numeric" x-model="account" maxlength="100" placeholder="Nomor rekening atau e-wallet"
-                                class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none">
-                        </div>
-                    </div>
-
-                    <div class="flex flex-col gap-2">
-                        <label for="rf-holder" class="text-label font-medium">Nama pemilik rekening</label>
-                        <input id="rf-holder" type="text" x-model="accountHolder" maxlength="150" placeholder="Sesuai nama di rekening atau e-wallet"
-                            class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none">
-                    </div>
-
-                    <div class="flex flex-col gap-2">
-                        <label for="rf-reason" class="text-label font-medium">Alasan refund</label>
-                        <input id="rf-reason" type="text" x-model="reason" placeholder="Saya tidak dapat mengikuti event."
-                            class="h-13 w-full rounded-control border border-line bg-surface px-4 text-body-sm text-ink transition-colors placeholder:text-ink-soft hover:border-line-strong focus:border-brand focus:outline-none">
-                    </div>
-
-                    <x-runner.notice title="Kebijakan refund event">
-                        <span x-text="policyText"></span>
-                    </x-runner.notice>
-
-                    <x-ui.checkbox name="agree_refund" x-model="agree" label="Saya memahami kebijakan pengembalian dana." />
-
-                    <p x-show="error" x-cloak role="alert" class="text-body-sm text-error-text" x-text="error"></p>
-
-                    {{-- Tidak aktif (merah muda, sesuai Figma) sampai kebijakan disetujui. --}}
-                    <button type="button" x-on:click="submit()" :aria-disabled="!agree"
-                        :class="agree ? 'bg-error-text text-on-solid hover:opacity-90' : 'bg-error-bg text-error-text cursor-not-allowed'"
-                        class="inline-flex h-12 w-full items-center justify-center rounded-control px-4 py-3 font-button text-label font-semibold transition-colors duration-220 ease-out">
-                        Ajukan refund
-                    </button>
-                </section>
-
-                <aside class="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6">
-                    <h2 class="text-section font-bold">Estimasi refund</h2>
-                    <div class="flex flex-col gap-1.5">
-                        <p class="text-caption text-ink-soft">Pembayaran awal</p>
-                        <p class="text-label font-medium" x-text="paidText"></p>
-                    </div>
-                    <div class="flex flex-col gap-1.5">
-                        <p class="text-caption text-ink-soft">Persentase refund</p>
-                        <p class="text-label font-medium" x-text="percentText"></p>
-                    </div>
-                    <div class="h-px bg-line"></div>
-                    <p class="text-heading font-bold" x-text="estimateText"></p>
-                    <p class="text-caption text-ink-soft">Estimasi, belum merupakan persetujuan refund.</p>
-                </aside>
-            </div>
+            <x-runner.button :href="route('runner.refund.create')" class="w-full sm:w-56">Ajukan refund</x-runner.button>
         </div>
+
+        {{-- Tab status --}}
+        <div class="flex flex-wrap gap-2" role="tablist" aria-label="Status refund">
+            <template x-for="t in tabs" :key="t.key">
+                <button type="button" role="tab" @click="setStatus(t.key)"
+                    :aria-selected="filters.status === t.key"
+                    :class="filters.status === t.key ? 'text-accent' : 'text-ink'"
+                    class="h-11 rounded-full bg-surface px-4 text-label font-medium transition-colors duration-150 ease-out hover:bg-surface-subtle hover:text-accent active:bg-brand-soft active:duration-100"
+                    x-text="t.label"></button>
+            </template>
+        </div>
+
+        <x-ui.input label="Cari refund" name="search" placeholder="Nama event" x-model="filters.search" />
+
+        <p x-show="loading" class="text-body text-ink-soft">Memuat refund request…</p>
+        <p x-cloak x-show="error" role="alert" class="text-body-sm text-error-text" x-text="error"></p>
+
+        {{-- Tabel refund (informasi ringkas) --}}
+        <div x-cloak x-show="items.length" class="flex flex-col gap-6">
+            <div class="w-full max-w-full overflow-x-auto rounded-2xl border border-line bg-surface shadow-xs transition-opacity duration-200"
+                :class="loading ? 'opacity-60' : 'opacity-100'">
+                <div class="min-w-180">
+                    <div class="grid h-12 grid-cols-[1.6fr_0.9fr_1.1fr_1fr_1fr_1.2fr] items-center px-6 text-center text-caption text-ink-soft bg-surface-subtle">
+                        <span class="text-left">Event</span>
+                        <span>Kategori</span>
+                        <span>Estimasi refund</span>
+                        <span>Diajukan</span>
+                        <span>Status</span>
+                        <span>Rekening</span>
+                    </div>
+
+                    <template x-for="r in items" :key="r.id">
+                        <div class="grid min-h-18 grid-cols-[1.6fr_0.9fr_1.1fr_1fr_1fr_1.2fr] items-center border-t border-l-4 border-l-transparent border-t-line px-6 py-3 text-center text-body-sm transition-all duration-200 ease-out hover:bg-surface-subtle/50">
+                            <span class="min-w-0 truncate px-1 text-left font-medium text-ink"
+                                :title="r.event_name"
+                                x-text="r.event_name || '—'"></span>
+
+                            <span class="min-w-0 truncate px-1 text-ink"
+                                :title="r.category_name"
+                                x-text="r.category_name || '—'"></span>
+
+                            <span class="px-1 tabular-nums text-ink"
+                                x-text="amount(r)"></span>
+
+                            <span class="px-1 tabular-nums text-ink"
+                                x-text="requestedAt(r)"></span>
+
+                            <span class="flex justify-center">
+                                <span class="inline-flex h-7 items-center justify-center whitespace-nowrap rounded-full px-3 text-caption font-medium"
+                                    :class="badge(r).cls"
+                                    x-text="badge(r).label"></span>
+                            </span>
+
+                            <span class="flex justify-center">
+                                <a x-show="canEditAccount(r)" :href="editUrl(r)"
+                                    class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface px-4 text-caption font-medium text-ink transition-all duration-200 hover:bg-surface-subtle active:scale-95"
+                                    x-text="accountLabel(r)"></a>
+                                <span x-show="!canEditAccount(r)" class="text-ink-soft">—</span>
+                            </span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <x-ui.pagination meta="meta" label="refund" />
+        </div>
+
+        {{-- Kosong: belum pernah mengajukan refund (pola sama dengan My Events) --}}
+        <template x-if="isEmptyAll">
+            <div class="flex flex-col gap-8">
+                <div class="flex flex-col items-center gap-4 rounded-panel border border-line bg-surface p-10 text-center">
+                    <x-runner.icon name="magnifying-glass" class="size-9!" />
+                    <p class="text-title font-bold">Belum ada refund request</p>
+                    <p class="max-w-150 text-body-sm text-ink-soft">Pengajuan refund kamu akan muncul di sini.</p>
+                </div>
+            </div>
+        </template>
+
+        {{-- Kosong: tidak ada yang cocok dengan pencarian/filter --}}
+        <template x-if="isEmptyFiltered">
+            <div class="flex flex-col items-center gap-4 rounded-panel border border-line bg-surface p-10 text-center">
+                <x-runner.icon name="magnifying-glass" class="size-9!" />
+                <p class="text-title font-bold">Refund tidak ditemukan</p>
+                <p class="max-w-150 text-body-sm text-ink-soft">Ubah kata kunci atau pilih status lain.</p>
+            </div>
+        </template>
     </div>
 @endsection

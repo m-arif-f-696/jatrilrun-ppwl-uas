@@ -23,7 +23,8 @@ class EnsureEventAdminPermission
         // Superadmin mengelola semua event tanpa perlu terdaftar sebagai admin event.
         if ($request->user()?->hasRole('superadmin')
             || ($request->user()?->hasRole('runner') && $request->isMethod('GET')
-                && ($request->is('api/registrations/*')
+                && ($request->is('api/change-requests')
+                    || $request->is('api/registrations/*')
                     || $request->is('api/transactions/*')
                     || $request->is('api/refund-requests/*')))) {
             return $next($request);

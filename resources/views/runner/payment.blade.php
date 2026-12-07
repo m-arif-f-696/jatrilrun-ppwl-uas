@@ -8,6 +8,8 @@
             'myEvents' => route('runner.events'),
             'show' => route('runner.events.show', ['id' => '__ID__']),
             'waiting' => route('runner.events.waiting', ['id' => '__ID__']),
+            'rejected' => route('runner.events.rejected', ['id' => '__ID__']),
+            'expired' => route('runner.events.expired', ['id' => '__ID__']),
         ];
     @endphp
     <div x-data="runnerPayment(@js(request()->route('id')), @js($urls))">
@@ -108,7 +110,7 @@
                         </x-runner.button>
 
                         {{-- Batalkan mandiri: hanya selama belum ada bukti pembayaran (WAITING_PAYMENT). --}}
-                        <button type="button" x-on:click="cancelRegistration()" x-bind:disabled="cancelling || submitting"
+                        <button type="button" x-on:click="confirmCancel = true" x-bind:disabled="cancelling || submitting"
                             class="inline-flex h-12 w-full items-center justify-center rounded-control border border-line px-4 py-3 font-button text-label font-semibold text-error-text transition-colors hover:bg-error-bg disabled:cursor-not-allowed disabled:opacity-60">
                             <span x-text="cancelling ? 'Membatalkan…' : 'Batalkan registrasi'">Batalkan registrasi</span>
                         </button>
@@ -146,5 +148,16 @@
 
             </div>
         </template>
+
+        <x-ui.confirm-modal
+            show="confirmCancel"
+            on-confirm="cancelRegistration()"
+            loading="cancelling"
+            variant="danger"
+            icon="x-circle"
+            title="Batalkan registrasi?"
+            description="Slot akan dilepas dan tidak ada pengembalian dana."
+            confirm-label="Ya, batalkan"
+            cancel-label="Kembali" />
     </div>
 @endsection

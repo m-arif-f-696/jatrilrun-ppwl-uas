@@ -27,7 +27,7 @@
     <hr class="border-line">
 
     @session('error')
-        <x-ui.alert type="error" :message="session('google-login-error')" />
+        <p role="alert" class="rounded-control bg-error-bg px-4 py-3 text-body-sm text-error-text">{{ $value }}</p>
     @endsession
 
     <x-ui.button variant="secondary" :href="url('/api/auth/google')" class="w-full">Lanjutkan dengan Google</x-ui.button>
@@ -66,4 +66,20 @@
         <x-ui.button variant="link" size="sm" class="self-start px-0!" @click="close()">Batal</x-ui.button>
     </div>
 </div>
+
+@if (session('verification_modal'))
+    @php $verificationModal = session('verification_modal'); @endphp
+    <div x-data="{ open: true }">
+        <x-ui.confirm-modal
+            show="open"
+            :title="$verificationModal['title']"
+            :description="$verificationModal['message']"
+            :variant="$verificationModal['variant'] ?? 'primary'"
+            :icon="($verificationModal['variant'] ?? 'primary') === 'danger' ? 'x-circle' : 'check-circle'"
+            confirm-label="Mengerti"
+            cancel-label=""
+            on-confirm="open = false"
+        />
+    </div>
+@endif
 @endsection

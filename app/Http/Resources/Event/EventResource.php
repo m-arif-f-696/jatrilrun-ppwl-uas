@@ -18,6 +18,11 @@ class EventResource extends JsonResource
         return [
             'id' => $this->id,
             'organizer_id' => $this->whenHas('organizer_id'),
+            'organizer' => $this->whenLoaded('organizer', fn () => [
+                'id' => $this->organizer->id,
+                'name' => $this->organizer->name,
+                'email' => $this->organizer->email,
+            ]),
             'name' => $this->name,
             'slug' => $this->whenHas('slug'),
             'type' => $this->whenHas('type'),
@@ -28,7 +33,7 @@ class EventResource extends JsonResource
             'longitude' => $this->whenHas('longitude'),
             'description' => $this->whenHas('description'),
             'banner_image' => $this->whenHas('banner_image', fn () => $this->banner_image ? Storage::disk('public')->url($this->banner_image) : null),
-            'refund_terms' => $this->whenHas('refund_terms'),
+            'refund_terms' => $this->whenHas('refund_terms', fn () => $this->refund_terms?->toIso8601String()),
             'refund_percentage' => $this->whenHas('refund_percentage'),
             'status' => $this->whenHas('status'),
             'phase' => $this->whenHas('phase'),

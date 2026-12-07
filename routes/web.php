@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\API\AuthController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
@@ -7,10 +8,15 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'home')->name('home');
 Route::view('/login', 'auth.login')->middleware('guest.redirect')->name('login');
 Route::view('/register', 'auth.register')->middleware('guest.redirect')->name('register');
-Route::view('/complete-profile', 'auth.complete-profile')->middleware('auth');
+Route::view('/complete-profile', 'auth.complete-profile')
+    ->middleware(['auth', 'role:runner', 'profile.incomplete'])
+    ->name('complete-profile');
 
 Route::view('/events', 'events.index')->name('events');
 Route::view('/reset-password', 'auth.reset-password')->name('password.reset');
+Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+    ->middleware('signed')
+    ->name('verification.verify');
 Route::get('/events/{slug}', function ($slug) {
     return view('events.show', ['slug' => $slug]);
 })->name('events.show');
@@ -27,20 +33,24 @@ Route::get('/results/{slug}/{categoryId}', function (string $slug, string $categ
     return view('results.race', compact('slug', 'categoryId'));
 })->whereUuid('categoryId')->name('results.category');
 
-Route::view('/racepack', 'racepack')->name('racepack');
 Route::view('/schedule', 'schedule')->name('schedule');
 Route::view('/faq', 'faq')->name('faq');
 
 // Runner
-Route::middleware(['auth', 'role:runner'])->group(function () {
+Route::middleware(['auth', 'role:runner', 'profile.completed'])->group(function () {
     Route::view('/runner', 'runner.overview')->name('runner');
     Route::view('/runner/events', 'runner.my-events')->name('runner.events');
     Route::view('/runner/events/{id}', 'runner.event-detail')->name('runner.events.show');
     Route::view('/runner/events/{slug}/confirm', 'runner.confirm')->name('runner.events.confirm');
     Route::view('/runner/events/{id}/payment', 'runner.payment')->name('runner.events.payment');
     Route::view('/runner/events/{id}/waiting', 'runner.waiting')->name('runner.events.waiting');
+    Route::view('/runner/events/{id}/rejected', 'runner.rejected')->name('runner.events.rejected');
+    Route::view('/runner/events/{id}/expired', 'runner.expired')->name('runner.events.expired');
     Route::view('/runner/change-category', 'runner.change-category')->name('runner.change-category');
+    Route::view('/runner/change-category/create', 'runner.change-category-create')->name('runner.change-category.create');
     Route::view('/runner/refund', 'runner.refund')->name('runner.refund');
+    Route::view('/runner/refund/create', 'runner.refund-create')->name('runner.refund.create');
+    Route::view('/runner/refund/{id}/edit', 'runner.refund-edit')->name('runner.refund.edit');
     Route::view('/runner/profile', 'runner.profile')->name('runner.profile');
     Route::view('/runner/tickets', 'runner.tickets')->name('runner.tickets');
 });

@@ -84,7 +84,7 @@ class CategoryController extends Controller
 
         $category = $this->categoryService->createCategories([$data], $eventId)[0];
 
-        return (new CategoryResource($category->load('categoryType')))->additional([
+        return (new CategoryResource($category->load(['categoryType', 'mandatoryGears'])))->additional([
             'message' => 'Kategori berhasil dibuat',
         ])->response()->setStatusCode(201);
     }
@@ -108,7 +108,7 @@ class CategoryController extends Controller
 
         $category = $this->categoryService->updateCategory($id, $request->validated());
 
-        return (new CategoryResource($category->load('categoryType')))->additional([
+        return (new CategoryResource($category->load(['categoryType', 'mandatoryGears'])))->additional([
             'message' => 'Kategori berhasil diupdate',
         ])->response()->setStatusCode(200);
     }

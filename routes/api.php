@@ -31,9 +31,11 @@ Route::prefix('change-requests')->group(function () {
 Route::prefix('transactions')->group(base_path('routes/api/transaction.php'));
 Route::prefix('refund-requests')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
-        Route::get('/', [RefundRequestController::class, 'index'])
-            ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader));
+        // Akses dibatasi per role di RefundRequestService::list (runner: miliknya, admin: event yang dikelola).
+        Route::get('/', [RefundRequestController::class, 'index']);
         Route::post('/', [RefundRequestController::class, 'store']);
+        // runner melengkapi rekening tujuan refund miliknya (refund massal event dibatalkan)
+        Route::patch('/{id}/account', [RefundRequestController::class, 'updateAccount']);
         Route::get('/{id}', [RefundRequestController::class, 'show'])
             ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader));
         Route::patch('/{id}', [RefundRequestController::class, 'update'])

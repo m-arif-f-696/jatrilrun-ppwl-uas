@@ -2,6 +2,7 @@
 
 namespace App\Services\Refund;
 
+use App\Enums\CategoryChangeType;
 use App\Enums\NotificationType;
 use App\Enums\PaymentStatus;
 use App\Enums\RefundStatus;
@@ -9,6 +10,7 @@ use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
 use App\Enums\TransactionDirection;
 use App\Enums\TransactionType;
+use App\Models\CategoryChangeRequest;
 use App\Models\Event;
 use App\Models\RefundRequest;
 use App\Models\Registration;
@@ -53,6 +55,9 @@ class RefundRequestService
             if ($registration->event?->start_date === null || $registration->event->start_date->isPast()) {
                 throw $this->error('Refund hanya dapat diajukan sebelum event dimulai.', 409);
             }
+            if ($registration->event?->refund_terms !== null && now()->gt($registration->event->refund_terms)) {
+                throw $this->error('Batas waktu pengajuan refund telah berakhir.', 409);
+            }
             if (Ticket::query()->where('registration_id', $registration->id)->whereNotNull('checked_in')->exists()) {
                 throw $this->error('Peserta sudah check-in, refund tidak dapat diajukan.', 409);
             }
@@ -72,7 +77,7 @@ class RefundRequestService
             $refund = RefundRequest::create([
                 'registration_id' => $registration->id,
                 'reason' => $data['reason'] ?? null,
-                'refund_terms' => $registration->event->refund_terms,
+                'refund_terms' => $registration->event->refund_terms?->toIso8601String(),
                 'refund_percentage' => $percentage,
                 'refund_amount' => round($balance * $percentage / 100, 2),
                 'no_rekening' => $data['no_rekening'],
@@ -93,6 +98,35 @@ class RefundRequestService
 
             return $refund;
         });
+    }
+
+    public function createCategoryChangeRefund(CategoryChangeRequest $changeRequest): RefundRequest
+    {
+        if ($changeRequest->type !== CategoryChangeType::DOWNGRADE) {
+            throw $this->error('Refund hanya dapat dibuat untuk downgrade kategori.', 422);
+        }
+        if (RefundRequest::query()
+            ->where('registration_id', $changeRequest->registration_id)
+            ->whereIn('status', [RefundStatus::PENDING->value, RefundStatus::APPROVED->value])
+            ->exists()) {
+            throw $this->error('Masih ada refund request aktif.', 409);
+        }
+
+        $amount = abs((float) $changeRequest->price_difference);
+        if ($amount > $this->balance($changeRequest->registration_id)) {
+            throw $this->error('Nominal refund melebihi saldo pembayaran bersih peserta.', 422);
+        }
+
+        return RefundRequest::query()->create([
+            'registration_id' => $changeRequest->registration_id,
+            'category_change_request_id' => $changeRequest->id,
+            'reason' => $changeRequest->reason ?: 'Pengembalian selisih harga downgrade kategori.',
+            'refund_terms' => 'Pengembalian selisih harga kategori.',
+            'status' => RefundStatus::PENDING->value,
+            'refund_percentage' => 0,
+            'refund_amount' => $amount,
+            'requested_at' => now(),
+        ]);
     }
 
     public function list(User $user, array $filters = [], int $perPage = 10): LengthAwarePaginator
@@ -116,7 +150,7 @@ class RefundRequestService
             ->latest('requested_at');
 
         if (! empty($filters['status'])) {
-            $query->where('status', $filters['status']);
+            $query->whereIn('status', explode(',', $filters['status']));
         }
 
         return $query->paginate($perPage, ['*'], 'page', (int) ($filters['page'] ?? 1));
@@ -196,7 +230,10 @@ class RefundRequestService
         $permanentProofPath = null;
         try {
             $refund = DB::transaction(function () use ($id, $admin, $status, $reason, $proofPath, $refundAmount, &$permanentProofPath): RefundRequest {
-                $refund = RefundRequest::query()->with(['registration.event'])->lockForUpdate()->find($id);
+                $refund = RefundRequest::query()
+                    ->with(['registration.event', 'categoryChangeRequest'])
+                    ->lockForUpdate()
+                    ->find($id);
                 if (! $refund) {
                     throw $this->error('Refund request tidak ditemukan.', 404);
                 }
@@ -216,16 +253,26 @@ class RefundRequestService
                 }
 
                 if ($nextStatus === RefundStatus::REFUNDED) {
-                    if ($proofPath === null) {
+                    $isZeroRefund = (float) $refund->refund_amount <= 0;
+
+                    if (! $isZeroRefund && $proofPath === null) {
                         throw $this->error('Bukti transfer refund wajib diisi.', 422);
+                    }
+                    if (! $isZeroRefund && (blank($refund->no_rekening) || blank($refund->provider)
+                        || (($refund->is_event_cancellation || $refund->category_change_request_id !== null)
+                            && blank($refund->account_holder_name)))) {
+                        throw $this->error('Data rekening peserta belum lengkap. Minta peserta melengkapi rekening sebelum mencatat transfer.', 422);
                     }
                     if ((float) $refund->refund_amount > $this->balance($refund->registration_id)) {
                         throw $this->error('Nominal refund melebihi saldo pembayaran bersih peserta.', 422);
                     }
-                    $permanentProofPath = $this->fileUploadService->moveToPermanent($proofPath, 'refund-proofs', 'private');
+                    if ($proofPath !== null) {
+                        $permanentProofPath = $this->fileUploadService->moveToPermanent($proofPath, 'refund-proofs', 'private');
+                    }
                     Transaction::create([
                         'registration_id' => $refund->registration_id,
                         'refund_request_id' => $refund->id,
+                        'category_change_request_id' => $refund->category_change_request_id,
                         'transaction_type' => TransactionType::REFUND->value,
                         'direction' => TransactionDirection::OUT->value,
                         'amount' => $refund->refund_amount,
@@ -234,7 +281,9 @@ class RefundRequestService
                         'verified_by' => $admin->id,
                         'verified_at' => now(),
                     ]);
-                    $refund->registration->update(['status' => RegistrationStatus::CANCELLED->value]);
+                    if ($refund->category_change_request_id === null) {
+                        $refund->registration->update(['status' => RegistrationStatus::CANCELLED->value]);
+                    }
                     $action = RegistrationAction::REFUNDED;
                 } elseif ($nextStatus === RefundStatus::APPROVED) {
                     $action = RegistrationAction::REFUND_APPROVED;
@@ -250,7 +299,15 @@ class RefundRequestService
                     'refunded_at' => $nextStatus === RefundStatus::REFUNDED ? now() : $refund->refunded_at,
                     'proof_path' => $permanentProofPath,
                 ]);
-                $this->registrationLogService->log($refund->registration_id, $action, $admin->id, notes: $reason);
+                $this->registrationLogService->log(
+                    $refund->registration_id,
+                    $action,
+                    $admin->id,
+                    $refund->categoryChangeRequest?->from_category_id,
+                    $refund->categoryChangeRequest?->to_category_id,
+                    $reason,
+                    $refund->category_change_request_id
+                );
 
                 return $refund->fresh(['registration', 'transaction']);
             });
@@ -327,6 +384,32 @@ class RefundRequestService
             });
 
         return $count;
+    }
+
+    /**
+     * Runner melengkapi rekening tujuan refund (terutama refund massal event dibatalkan yang dibuat tanpa rekening).
+     *
+     * @param  array{no_rekening: string, provider: string, account_holder_name: string}  $data
+     */
+    public function updateAccount(string $id, User $runner, array $data): RefundRequest
+    {
+        return DB::transaction(function () use ($id, $runner, $data): RefundRequest {
+            $refund = RefundRequest::query()->with('registration')->lockForUpdate()->find($id);
+            if (! $refund || $refund->registration?->runner_id !== $runner->id) {
+                throw $this->error('Refund request tidak ditemukan.', 404);
+            }
+            if (! in_array($refund->status, [RefundStatus::PENDING, RefundStatus::APPROVED], true)) {
+                throw $this->error('Rekening tidak dapat diubah pada status refund saat ini.', 409);
+            }
+
+            $refund->update([
+                'no_rekening' => $data['no_rekening'],
+                'provider' => $data['provider'],
+                'account_holder_name' => $data['account_holder_name'],
+            ]);
+
+            return $refund->fresh('registration');
+        });
     }
 
     private function balance(string $registrationId): float

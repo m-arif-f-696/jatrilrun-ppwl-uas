@@ -82,8 +82,6 @@
                     <p x-show="!event.categories.length" class="text-body text-ink-soft">Kategori belum tersedia.</p>
 
                     <x-ui.notice title="Periksa informasi kategori">Rute, perlengkapan wajib, dan fasilitas mengikuti informasi resmi pada masing-masing kategori.</x-ui.notice>
-
-                    <x-ui.button variant="secondary" size="cta" :href="url('/schedule')" class="min-w-54 self-start">Jadwal racepack</x-ui.button>
                 </div>
             </section>
         </div>

@@ -16,7 +16,17 @@ class IndexRefundRequest extends ApiRequest
         return [
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
-            'status' => ['nullable', 'string', 'in:'.implode(',', array_column(RefundStatus::cases(), 'value'))],
+            // Satu status atau beberapa dipisah koma, mis. PENDING,APPROVED (refund yang masih perlu ditangani admin).
+            'status' => ['nullable', 'string', function (string $attribute, mixed $value, \Closure $fail): void {
+                $allowed = array_column(RefundStatus::cases(), 'value');
+                foreach (explode(',', (string) $value) as $status) {
+                    if (! in_array($status, $allowed, true)) {
+                        $fail('Status refund tidak valid.');
+
+                        return;
+                    }
+                }
+            }],
             'search' => ['nullable', 'string', 'max:255'],
             'event_id' => ['nullable', 'uuid'],
         ];

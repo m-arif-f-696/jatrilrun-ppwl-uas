@@ -77,7 +77,10 @@ export async function payTransaction(id, { method, proofPath }) {
 }
 
 // POST /api/registrations/{id}/change-requests
-export async function requestCategoryChange(registrationId, { toCategoryId, reason = null }) {
+export async function requestCategoryChange(registrationId, {
+    toCategoryId,
+    reason = null,
+}) {
     await csrf();
     return unwrap(await api.post(`/api/registrations/${encodeURIComponent(registrationId)}/change-requests`, {
         to_category_id: toCategoryId,

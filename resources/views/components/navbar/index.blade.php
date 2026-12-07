@@ -22,7 +22,7 @@
         <div class="hidden flex-1 items-center justify-center gap-4 md:flex">
             <x-navbar.item label="Home" :href="url('/')" :active="request()->is('/')" />
             <x-navbar.item label="Result" :href="url('/results')" :active="request()->is('results*')" />
-            <x-navbar.item label="Information" :items="[['Racepack collection', url('/racepack')], ['Jadwal event', url('/schedule')], ['FAQ', url('/faq')]]" :active="request()->is('faq', 'racepack', 'schedule')" />
+            <x-navbar.item label="Information" :items="[['Jadwal event', url('/schedule')], ['FAQ', url('/faq')]]" :active="request()->is('faq', 'schedule')" />
             <x-navbar.item label="Event" :href="url('/events')" :active="request()->is('events*')" />
         </div>
 

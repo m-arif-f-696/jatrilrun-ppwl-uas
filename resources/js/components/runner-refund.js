@@ -1,10 +1,10 @@
 import { createRefundRequest, fetchRefundInfo, fetchVerifiedRegistrations } from '../lib/runner-api';
-import { formatRupiah } from '../lib/format';
+import { formatDateTime, formatRupiah } from '../lib/format';
 import { parseHttpError } from '../lib/http-error';
 
 const DEFAULT_POLICY = 'Pengajuan maksimal H-14. Nilai akhir dan persetujuan ditentukan admin berdasarkan kebijakan event.';
 
-// Halaman /runner/refund?event={id registrasi}. Hanya registrasi Verified.
+// Halaman /runner/refund/create?event={id registrasi}. Hanya registrasi Verified.
 export default () => ({
     events: [],
     regId: '',
@@ -52,7 +52,13 @@ export default () => ({
     },
 
     get reg() { return this.events.find((r) => String(r.id) === String(this.regId)) ?? null; },
-    get policyText() { return this.info.terms || DEFAULT_POLICY; },
+    get policyText() {
+        if (!this.info.terms) return DEFAULT_POLICY;
+        const date = new Date(this.info.terms);
+        if (Number.isNaN(date.getTime())) return this.info.terms;
+
+        return `Pengajuan maksimal ${formatDateTime(this.info.terms)}. Nilai akhir dan persetujuan ditentukan admin berdasarkan kebijakan event.`;
+    },
     get percentText() { return this.info.percentage == null ? '—' : `${this.info.percentage}%`; },
     // Estimasi dari harga kategori saat ini. Nilai final dihitung backend dari total pembayaran yang sudah disetujui.
     get paidText() { return this.reg ? formatRupiah(this.reg.price) : '—'; },

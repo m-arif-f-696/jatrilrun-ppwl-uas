@@ -7,7 +7,7 @@ import { parseHttpError } from '../lib/http-error';
 const DASH = '—';
 const num = (value) => (value === null || value === undefined || value === '' ? null : Number(value));
 const meters = (value) => (num(value) === null ? DASH : `${num(value).toLocaleString('id-ID')} M`);
-const rupiah = (value) => (Number(value) > 0 ? `Rp${Number(value).toLocaleString('id-ID')}` : 'Segera diumumkan');
+const rupiah = (value) => (Number(value) >= 0 ? `Rp${Number(value).toLocaleString('id-ID')}` : 'Segera diumumkan');
 
 const DEFAULT_RULES = [
     'Ikuti jalur resmi, patuhi instruksi marshal, dan jaga kebersihan sepanjang rute.',

@@ -7,7 +7,9 @@ use App\Models\Event;
 use App\Models\EventAdmin;
 use App\Models\User;
 use App\Services\FileUploadService;
+use App\Services\Notification\DomainNotifier;
 use App\Services\Refund\RefundRequestService;
+use App\Services\Registration\CategoryQuotaService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -21,7 +23,8 @@ class EventService
      */
     public function __construct(
         protected CategoryService $categoryService,
-        protected FileUploadService $fileUploadService
+        protected FileUploadService $fileUploadService,
+        protected CategoryQuotaService $categoryQuotaService
     ) {}
 
     public function getListEvent(array $filter = [], int $perPage = 10, ?User $user = null): LengthAwarePaginator
@@ -96,15 +99,17 @@ class EventService
         ]);
 
         $event = Event::visibleTo($user)
-    ->where('slug', $slug)
-    ->with([
-        'categories' => function ($query) {
-            $query->select('categories.*')
-                ->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
-                ->orderBy('category_types.distance_km', 'asc');
-        },
-        'categories.categoryType',
-    ])->first();
+            ->where('slug', $slug)
+            ->with([
+                'organizer:id,name,email',
+                'categories' => function ($query) {
+                    $query->select('categories.*')
+                        ->join('category_types', 'categories.category_type_id', '=', 'category_types.id')
+                        ->orderBy('category_types.distance_km', 'asc');
+                },
+                'categories.categoryType',
+                'categories.mandatoryGears',
+            ])->first();
 
         if (! $event) {
             Log::warning('EventService: Event not found', [
@@ -129,6 +134,14 @@ class EventService
                 ->where('event_id', $event->id)
                 ->where('admin_id', $user->id)
                 ->value('permission'));
+        }
+
+        foreach ($event->categories as $category) {
+            $maxParticipant = $category->max_participant ?? $category->quota;
+
+            if ($maxParticipant !== null) {
+                $category->quota = $this->categoryQuotaService->remainingQuota($category->id, $maxParticipant);
+            }
         }
 
         return $event;
@@ -441,6 +454,8 @@ class EventService
 
             $refundCount = app(RefundRequestService::class)
                 ->createEventCancellationRefunds($lockedEvent, User::query()->findOrFail($adminId));
+
+            app(DomainNotifier::class)->eventCancelled($lockedEvent);
 
             Log::info('EventService: Event cancellation refunds created', [
                 'eventId' => $eventId,

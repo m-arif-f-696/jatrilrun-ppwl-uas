@@ -15,8 +15,13 @@ class EnsureUserHasRole
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
+        // Ubah jadi redirect ke halaman login kalau belum login, supaya bisa pakai middleware ini di route web.
+        if ($request->user() === null) {
+            return redirect()->route('login');
+        }
+
         abort_unless(
-            $request->user() !== null && in_array($request->user()->role, $roles, true),
+            in_array($request->user()->role, $roles, true),
             403
         );
 

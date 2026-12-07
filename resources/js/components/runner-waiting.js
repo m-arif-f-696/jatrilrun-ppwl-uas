@@ -1,4 +1,4 @@
-import { closedMessage, fetchTransaction, stageOf } from '../lib/transactions';
+import { closedMessage, closedPageOf, fetchTransaction, stageOf } from '../lib/transactions';
 import { parseHttpError } from '../lib/http-error';
 
 // Halaman /runner/events/{id}/waiting. {id} = id TRANSAKSI.
@@ -18,6 +18,8 @@ export default (id, urls) => ({
             if (stage === 'verified') return window.location.replace(this.urls.show.replace('__ID__', tx.registrationId));
             if (stage === 'pay') return window.location.replace(this.urls.payment.replace('__ID__', tx.id));
             if (stage === 'closed') {
+                const page = closedPageOf(tx);
+                if (page) return window.location.replace(this.urls[page].replace('__ID__', encodeURIComponent(tx.registrationId)));
                 this.error = closedMessage(tx);
                 return;
             }

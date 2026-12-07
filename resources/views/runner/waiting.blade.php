@@ -8,6 +8,8 @@
             'myEvents' => route('runner.events'),
             'show' => route('runner.events.show', ['id' => '__ID__']),
             'payment' => route('runner.events.payment', ['id' => '__ID__']),
+            'rejected' => route('runner.events.rejected', ['id' => '__ID__']),
+            'expired' => route('runner.events.expired', ['id' => '__ID__']),
         ];
     @endphp
     <div x-data="runnerWaiting(@js(request()->route('id')), @js($urls))">

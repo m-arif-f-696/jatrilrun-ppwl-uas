@@ -36,6 +36,7 @@ export function mapRegistration(r) {
         image: event.banner_image ?? null,
         bib: r.bib_number ?? '',
         backendStatus: r.status,
+        eventCancelled: event.status === 'cancelled',
         // Terverifikasi dan eventnya sudah lewat = Selesai. Backend tidak punya status ini.
         status: r.status === 'VERIFIED' && ended ? 'finished' : base.key,
         transactionId: r.transaction?.id ?? null,
@@ -68,6 +69,7 @@ export async function fetchRegistration(id) {
 
     return {
         ...base,
+        isFree: base.price <= 0,
         participant: r.runner?.name ?? '',
         categoryId: r.category_id,
         start: startTime(r.event?.start_date),
@@ -75,6 +77,8 @@ export async function fetchRegistration(id) {
         endDate: r.event?.end_date ?? null,
         description: r.event?.description ?? '',
         location: base.location || r.event?.start_location || '',
+        total: formatRupiah(r.transaction?.amount ?? r.category?.price ?? 0),
+        notes: r.transaction?.notes ?? '',
     };
 }
 
@@ -124,6 +128,7 @@ export async function fetchRegistrationDraft(slug, categoryId) {
         category: category.category_type?.name ?? '',
         date: formatDateRange(event.start_date, event.end_date, { long: true }),
         price: formatRupiah(category.price),
+        isFree: (Number(category.price) || 0) <= 0,
     };
 }
 
@@ -186,6 +191,45 @@ export async function fetchRefundInfo(registrationId) {
         percentage: event.refund_percentage != null ? Number(event.refund_percentage) : null,
         terms: event.refund_terms ?? '',
     };
+}
+
+// GET /api/refund-requests (runner: hanya miliknya). `counts` mengikuti pencarian, bukan filter status.
+export async function fetchRefundRequests({ page = 1, search = '', status = '', perPage = 10 } = {}) {
+    const params = { page, per_page: perPage };
+    if (search) params.search = search;
+    if (status) params.status = status;
+
+    const { data } = await api.get('/api/refund-requests', { params });
+
+    return { items: data?.data ?? [], counts: data?.counts ?? {}, meta: data?.meta ?? null };
+}
+
+// GET /api/change-requests (runner: hanya permintaan miliknya).
+export async function fetchCategoryChangeRequests({ page = 1, search = '', status = '', perPage = 10 } = {}) {
+    const params = { page, per_page: perPage };
+    if (search) params.search = search;
+    if (status) params.status = status;
+
+    const { data } = await api.get('/api/change-requests', { params });
+
+    return { items: data?.data ?? [], counts: data?.counts ?? {}, meta: data?.meta ?? null };
+}
+
+// GET /api/refund-requests/{id}
+export async function fetchRefundRequest(id) {
+    const { data } = await api.get(`/api/refund-requests/${encodeURIComponent(id)}`);
+
+    return data?.data ?? data;
+}
+
+// PATCH /api/refund-requests/{id}/account: lengkapi rekening tujuan refund.
+export async function saveRefundAccount(refundId, { noRekening, provider, accountHolderName }) {
+    await api.get('/sanctum/csrf-cookie');
+    await api.patch(`/api/refund-requests/${encodeURIComponent(refundId)}/account`, {
+        no_rekening: noRekening,
+        provider,
+        account_holder_name: accountHolderName,
+    });
 }
 
 // POST /api/refund-requests

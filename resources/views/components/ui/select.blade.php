@@ -102,7 +102,7 @@
             aria-describedby="{{ $id }}-error"
         @endif
         {{ $attributes->except(['id', 'x-model'])->whereDoesntStartWith('x-on:')->class([
-            'flex w-full cursor-pointer items-center justify-between rounded-control border border-line bg-surface px-4 text-left text-body-sm text-ink transition-colors hover:border-line-strong focus:border-brand focus:outline-none aria-invalid:border-error-text',
+            'flex w-full cursor-pointer items-center justify-between rounded-control border border-line bg-surface px-4 text-left text-body-sm text-ink transition-colors hover:border-line-strong focus:border-brand focus:outline-none aria-invalid:border-error-text disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-soft disabled:hover:border-line',
             'h-13' => ! $compact,
             'h-11' => $compact,
         ]) }}

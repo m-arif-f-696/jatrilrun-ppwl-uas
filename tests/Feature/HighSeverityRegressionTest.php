@@ -94,7 +94,7 @@ class HighSeverityRegressionTest extends TestCase
         $this->assertTrue($expired->fresh()->slot_reserved_until->isFuture());
     }
 
-    public function test_h3_runner_cannot_register_again_after_registration_cancelled(): void
+    public function test_h3_runner_can_register_again_after_registration_cancelled(): void
     {
         $runner = User::factory()->create(['role' => 'runner']);
         $event = $this->createEvent();
@@ -107,10 +107,15 @@ class HighSeverityRegressionTest extends TestCase
         ]);
 
         $this->actingAs($runner, 'sanctum')
-            ->postJson('/api/registrations', ['event_id' => $event->id, 'category_id' => $category->id])
-            ->assertStatus(400);
+            ->postJson('/api/registrations', [
+                'event_id' => $event->id,
+                'category_id' => $category->id,
+            ])
+            ->assertCreated();
 
-        $this->assertSame(RegistrationStatus::CANCELLED, $cancelled->fresh()->status);
+        $this->assertSame(1, Registration::query()->where('runner_id', $runner->id)->count());
+        $this->assertSame(RegistrationStatus::WAITING_PAYMENT, $cancelled->fresh()->status);
+        $this->assertTrue($cancelled->fresh()->slot_reserved_until->isFuture());
     }
 
     public function test_h3_runner_cannot_register_twice_while_registration_is_active(): void
@@ -284,7 +289,7 @@ class HighSeverityRegressionTest extends TestCase
         $this->assertSame($admin->id, $user->id);
     }
 
-    public function test_h14_race_result_cannot_be_imported_before_event_starts(): void
+    public function test_h14_race_result_cannot_be_imported_before_event_ends(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $event = $this->createEvent(['start_date' => now()->addDays(3), 'end_date' => now()->addDays(4)], $admin, EventRole::Edit);
@@ -294,7 +299,7 @@ class HighSeverityRegressionTest extends TestCase
                 'file' => UploadedFile::fake()->create('results.csv', 1, 'text/csv'),
             ])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'Race result baru dapat diunggah setelah event dimulai.');
+            ->assertJsonPath('message', 'Race result baru dapat diunggah setelah event berakhir.');
 
         $this->assertSame('published', $event->fresh()->status);
     }

@@ -105,7 +105,7 @@ class EventTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->postJson('/api/events', ['name' => 'test','organizer_id' => $organizer->id]);
+            ->postJson('/api/events', ['name' => 'test', 'organizer_id' => $organizer->id]);
 
         $response->assertCreated()
             ->assertJsonPath('message', 'Event berhasil dibuat')
@@ -309,7 +309,7 @@ class EventTest extends TestCase
             'latitude' => '6.91746400',
             'longitude' => '107.61912300',
             'description' => 'Test event description',
-            'refund_terms' => 'Refund policy',
+            'refund_terms' => '2026-10-27 00:00:00',
             'refund_percentage' => '50.00',
             'status' => 'published',
             'registration_open_at' => '2026-09-01 00:00:00',

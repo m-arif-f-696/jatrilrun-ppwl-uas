@@ -174,6 +174,14 @@ export default (config = {}) => ({
         return event.canEdit && ['published', 'completed'].includes(event.status);
     },
 
+    isRaceResultEnabled(event) {
+        if (!this.canManageRaceResult(event)) return false;
+        if (event.status === 'completed') return true;
+        if (!event.end_date) return false;
+
+        return new Date(event.end_date).getTime() < Date.now();
+    },
+
     get raceResultIsUpdate() {
         return this.raceResult.event?.status === 'completed';
     },
@@ -189,6 +197,7 @@ export default (config = {}) => ({
     },
 
     openRaceResult(event) {
+        if (!this.isRaceResultEnabled(event)) return;
         this.raceResult = { open: true, event, file: null, previewing: false, submitting: false, preview: null, error: null, done: false };
     },
 

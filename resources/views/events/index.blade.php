@@ -63,7 +63,7 @@
         {{-- Pagination (server) --}}
         <x-ui.pagination meta="meta" label="event" />
 
-        <x-ui.notice title="Belum menemukan event yang cocok?">Cek jadwal untuk merencanakan race dan pengambilan racepack berikutnya.</x-ui.notice>
+        <x-ui.notice title="Belum menemukan event yang cocok?">Cek jadwal untuk merencanakan race berikutnya.</x-ui.notice>
 
         <x-ui.button variant="secondary" size="cta" :href="url('/schedule')" class="min-w-44 self-start">Buka jadwal</x-ui.button>
     </div>

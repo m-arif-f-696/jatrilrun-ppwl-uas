@@ -35,7 +35,7 @@
                 </div>
                 <x-ui.select label="Jenis event" name="type" x-model="form.type" :options="['run' => 'Run', 'trail_run' => 'Trail Run']" />
                 <div x-data="organizerOptions()">
-                    <x-ui.select label="Penyelenggara" name="organizer_id" placeholder="Pilih penyelenggara" x-model="form.organizer_id" :sync-query="false" options-from="selectOptions" error="errors.organizer_id" />
+                    <x-ui.select label="Penyelenggara" name="organizer_id" placeholder="Pilih penyelenggara" x-model="form.organizer_id" :sync-query="false" options-from="organizerSelectOptions(selectOptions)" error="errors.organizer_id" x-bind:disabled="isEdit && !isLeader" />
                 </div>
                 <x-ui.input label="Tanggal mulai" name="start_date" type="date" iconEnd="calendar-blank" x-model="form.start_date" error="errors.start_date" />
                 <x-ui.input label="Tanggal selesai" name="end_date" type="date" iconEnd="calendar-blank" x-model="form.end_date" />
@@ -70,14 +70,17 @@
             <h2 class="text-section font-bold">Kategori event</h2>
             <div class="overflow-x-auto rounded-control border border-line bg-surface">
                 <div class="min-w-160">
-                    <div class="grid grid-cols-[1fr_1.4fr_1fr_96px] items-center bg-surface-subtle">
-                        <span class="{{ $th }}">Kategori</span><span class="{{ $th }}">Harga</span><span class="{{ $th }}">Kuota</span><span></span>
+                    <div class="grid {{ $isEdit ? 'grid-cols-[1fr_1.2fr_0.9fr_0.9fr_96px]' : 'grid-cols-[1fr_1.4fr_1fr_96px]' }} items-center bg-surface-subtle">
+                        <span class="{{ $th }}">Kategori</span><span class="{{ $th }}">Harga</span><span class="{{ $th }}">Max kuota</span>@if ($isEdit)<span class="{{ $th }}">Sisa kuota</span>@endif<span></span>
                     </div>
                     <template x-for="(c, i) in categories" :key="c.key">
-                        <div class="grid grid-cols-[1fr_1.4fr_1fr_96px] items-center border-t border-line">
+                        <div class="grid {{ $isEdit ? 'grid-cols-[1fr_1.2fr_0.9fr_0.9fr_96px]' : 'grid-cols-[1fr_1.4fr_1fr_96px]' }} items-center border-t border-line">
                             <div class="{{ $cell }} truncate font-medium" x-text="c.name || '—'"></div>
                             <div class="{{ $cell }}" x-text="c.price || '—'"></div>
-                            <div class="{{ $cell }}" x-text="c.quota || '—'"></div>
+                            <div class="{{ $cell }}" x-text="c.max_participant !== '' && c.max_participant !== null && c.max_participant !== undefined ? c.max_participant : '—'"></div>
+                            @if ($isEdit)
+                                <div class="{{ $cell }}" x-text="c.quota !== '' && c.quota !== null && c.quota !== undefined ? c.quota : '—'"></div>
+                            @endif
                             <div class="flex items-center justify-end gap-1 pr-2">
                                 <button type="button" class="{{ $action }} hover:text-accent" :aria-label="'Edit kategori ' + (c.name || (i + 1))" @click="openModal('category', i)"><x-ui.icon name="pencil-simple" class="size-5" /></button>
                                 <button type="button" class="{{ $action }} hover:text-error-text" :aria-label="'Hapus kategori ' + (c.name || (i + 1))" @click="removeCategory(i)" x-bind:disabled="isSaving"><x-ui.icon name="trash" class="size-5" /></button>
@@ -149,7 +152,7 @@
         <section class="{{ $panel }}">
             <h2 class="text-section font-bold">Kebijakan refund</h2>
             <div class="grid gap-6 md:grid-cols-2">
-                <x-ui.input label="Batas pengajuan" name="refund_deadline" placeholder="H-14" x-model="form.refund_deadline" />
+                <x-ui.input label="Batas pengajuan" name="refund_deadline" type="date" iconEnd="calendar-blank" x-model="form.refund_deadline" error="errors.refund_terms" />
                 <x-ui.input label="Persentase refund" name="refund_percent" placeholder="80%" x-model="form.refund_percent" />
             </div>
         </section>
@@ -183,6 +186,11 @@
             <x-ui.confirm-modal show="confirmCancel" title="Batalkan event?" icon="trash" variant="danger"
                 on-confirm="cancelEvent()" loading="isChangingStatus" confirm-label="Batalkan event" cancel-label="Kembali">
                 <p class="text-body-sm text-ink-soft">Event <span class="font-medium text-ink" x-text="form.name"></span> akan dibatalkan dan tidak bisa dipublish kembali.</p>
+                <ul class="mt-3 list-disc space-y-1 pl-5 text-body-sm text-ink-soft">
+                    <li>Pendaftaran ditutup dan seluruh check-in diblokir.</li>
+                    <li>Semua peserta berbayar otomatis mendapat refund 100% dari saldo pembayaran bersih.</li>
+                    <li>Refund diproses di menu User Requests tab Refund: peserta melengkapi rekening, lalu admin mencatat bukti transfer.</li>
+                </ul>
             </x-ui.confirm-modal>
 
             {{-- Konfirmasi hapus (wajib sebelum menghapus) --}}
@@ -217,7 +225,12 @@
                     </x-slot:footer>
                 </x-ui.select>
                 <x-ui.input label="Harga (Rp)" name="modal_category_price" placeholder="750000" x-model="draftCategory.price" />
-                <x-ui.input label="Kuota" name="modal_category_quota" placeholder="200" x-model="draftCategory.quota" />
+                <div class="flex flex-col gap-1.5">
+                    <x-ui.input label="Max kuota" name="modal_category_max_participant" placeholder="200" x-model="draftCategory.max_participant" error="modalErrors.max_participant" />
+                    <p x-cloak x-show="isEdit && editIndex !== null && draftCategory.quota !== '' && draftCategory.quota !== null && draftCategory.quota !== undefined" class="text-caption text-ink-soft">
+                        Sisa kuota saat ini: <span class="font-medium text-ink" x-text="draftCategory.quota"></span>
+                    </p>
+                </div>
                 <div class="flex flex-col gap-2">
                     <input type="file" id="modal-gpx" accept=".gpx,.xml" class="sr-only" @change="uploadGpx($event.target.files[0]); $event.target.value = ''">
                     <x-runner.button variant="secondary" class="w-full" @click="document.getElementById('modal-gpx').click()" x-bind:disabled="uploading">
@@ -293,7 +306,7 @@
                     <x-ui.input label="Jarak (km)" name="modal_point_km" placeholder="22" x-model="draftPoint.km" />
                     <x-ui.input label="Elevasi (m)" name="modal_point_elevation" placeholder="1200" x-model="draftPoint.elevation" />
                 </div>
-                <x-ui.input label="Cut-off time" name="modal_point_cutoff" placeholder="HH:MM dari start" x-model="draftPoint.cutoff" />
+                <x-ui.input label="Cut-off time" name="modal_point_cutoff" placeholder="HH:MM dari start" x-model="draftPoint.cutoff" inputmode="numeric" pattern="[0-9]{1,3}:[0-5][0-9]" maxlength="6" error="modalErrors.cutoff" @input="modalErrors.cutoff = null" />
                 <div class="flex flex-col gap-2">
                     <x-runner.button class="w-full" @click="savePoint()" x-bind:disabled="isSaving"><span x-text="isSaving ? 'Menyimpan…' : 'Simpan checkpoint'">Simpan checkpoint</span></x-runner.button>
                     <x-runner.button variant="ghost" class="w-full !justify-start" @click="closeModal()">Batal</x-runner.button>
@@ -341,7 +354,8 @@
         const point = (p = {}) => ({ key: ++seq, name: p.name ?? '', km: p.km ?? '', elevation: p.elevation ?? '', cutoff: p.cutoff ?? '', type: p.type ?? 'checkpoint', lat: p.lat ?? null, lon: p.lon ?? null });
         const gears = (list) => (list ?? []).map((g) => ({ gear_name: g.gear_name, is_required: g.is_required ?? true }));
         const category = (c = {}) => ({
-            key: ++seq, id: c.id ?? null, name: c.name ?? '', category_type_id: c.category_type_id ?? '', type_distance: c.type_distance ?? null, price: c.price ?? '', quota: c.quota ?? '',
+            key: ++seq, id: c.id ?? null, name: c.name ?? '', category_type_id: c.category_type_id ?? '', type_distance: c.type_distance ?? null, price: c.price ?? '',
+            max_participant: c.max_participant ?? c.quota ?? '', quota: c.quota ?? '',
             distance: c.distance ?? '', gain: c.gain ?? '', loss: c.loss ?? '', peak: c.peak ?? '', gpx: c.gpx ?? '', gpx_path: c.gpx_path ?? '', geo: c.geo ?? null, mandatory_gears: gears(c.mandatory_gears),
             points: (c.points ?? []).map(point),
         });
@@ -377,6 +391,7 @@
             isChangingStatus: false,
             loading: cfg.mode === 'edit',
             eventId: null,
+            selectedOrganizer: null,
             isEdit: cfg.mode === 'edit',
             // Hak akses admin pada event ini (edit): LEADER | EDIT | VIEW | SUPERADMIN.
             permission: '',
@@ -394,10 +409,22 @@
             bannerName: init?.banner?.name ?? '',
             bannerPath: init?.banner?.path ?? '',
             get active() { return this.categories.find((c) => c.key === this.activeKey) ?? null; },
+            organizerSelectOptions(options) {
+                const list = [...(options ?? [])];
+                if (this.selectedOrganizer?.id && !list.some((opt) => String(opt.value) === String(this.selectedOrganizer.id))) {
+                    list.unshift({
+                        value: this.selectedOrganizer.id,
+                        label: this.selectedOrganizer.name,
+                        description: this.selectedOrganizer.email ?? null,
+                    });
+                }
+
+                return list;
+            },
             modal: null,
             modalErrors: {},
             dragging: false,
-            draftCategory: { name: '', category_type_id: '', type_distance: null, price: '', quota: '', gpx: '', gpx_path: '', mandatory_gears: [], route: null },
+            draftCategory: { name: '', category_type_id: '', type_distance: null, price: '', max_participant: '', quota: '', gpx: '', gpx_path: '', mandatory_gears: [], route: null },
             gearName: '',
             gearRequired: true,
             isSubmitting: false,
@@ -416,7 +443,7 @@
                 this.editIndex = index;
                 if (name === 'category') {
                     const c = index === null ? {} : this.categories[index];
-                    this.draftCategory = { name: c.name ?? '', category_type_id: c.category_type_id ?? '', type_distance: c.type_distance ?? null, price: c.price ?? '', quota: c.quota ?? '', gpx: c.gpx ?? '', gpx_path: c.gpx_path ?? '', mandatory_gears: gears(c.mandatory_gears), route: null };
+                    this.draftCategory = { name: c.name ?? '', category_type_id: c.category_type_id ?? '', type_distance: c.type_distance ?? null, price: c.price ?? '', max_participant: c.max_participant ?? c.quota ?? '', quota: c.quota ?? '', gpx: c.gpx ?? '', gpx_path: c.gpx_path ?? '', mandatory_gears: gears(c.mandatory_gears), route: null };
                     this.gearName = '';
                     this.gearRequired = true;
                 }
@@ -493,12 +520,20 @@
                     const saved = await this.mutate(async () => {
                         if (isNew) {
                             const { data: response } = await window.axios.post('/api/categories', { event_id: this.eventId, ...window.buildCategoryPayload(data) });
-                            target = category({ ...data, id: response.data.id });
+                            target = category({
+                                ...data,
+                                id: response.data.id,
+                                max_participant: response.data.max_participant ?? data.max_participant,
+                                quota: response.data.quota ?? response.data.max_participant ?? data.max_participant,
+                            });
                             this.categories.push(target);
                         } else {
                             target = this.categories[this.editIndex];
-                            await window.axios.put('/api/categories/' + target.id, window.buildCategoryPayload(data));
-                            Object.assign(target, data);
+                            const { data: response } = await window.axios.put('/api/categories/' + target.id, window.buildCategoryPayload(data));
+                            Object.assign(target, data, {
+                                max_participant: response.data?.max_participant ?? data.max_participant,
+                                quota: response.data?.quota ?? target.quota,
+                            });
                         }
                         // GPX yang baru dipilih di modal kategori baru: simpan rute-nya setelah kategori punya id.
                         if (route) {
@@ -550,6 +585,11 @@
             async savePoint() {
                 if (!this.active) { this.modalErrors = { name: 'Tambahkan kategori terlebih dahulu.' }; return; }
                 if (!this.draftPoint.name.trim()) { this.modalErrors = { name: 'Nama titik wajib diisi.' }; return; }
+                const cutoff = String(this.draftPoint.cutoff ?? '').trim();
+                if (cutoff && !/^\d{1,3}:[0-5]\d$/.test(cutoff)) {
+                    this.modalErrors = { cutoff: 'Cut-off time harus berformat HH:MM, contoh 02:30.' };
+                    return;
+                }
                 const data = { ...this.draftPoint, name: this.draftPoint.name.trim() };
                 const target = this.active;
                 const snapshot = JSON.parse(JSON.stringify(target.points));
@@ -670,8 +710,8 @@
                 this.errors = {};
                 if (!this.form.name.trim()) this.errors.name = 'Nama event wajib diisi.';
                 if (!this.form.start_date) this.errors.start_date = 'Tanggal mulai wajib diisi.';
+                if ((cfg.mode === 'create' || this.isLeader) && !this.form.organizer_id) this.errors.organizer_id = 'Pilih penyelenggara.';
                 if (cfg.mode === 'create') {
-                    if (!this.form.organizer_id) this.errors.organizer_id = 'Pilih penyelenggara.';
                     if (!this.categories.length) this.errors.categories = 'Tambahkan minimal satu kategori.';
                 }
                 if (Object.keys(this.errors).length) return;
@@ -686,9 +726,10 @@
                         // Edit: hanya 1 request untuk data utama (informasi umum & kebijakan refund).
                         // Kategori, rute & checkpoint sudah tersimpan langsung saat aksinya dilakukan.
                         const { categories, ...payload } = window.buildEventPayload(this.form, this.categories, this.bannerPath);
-                        // PUT /api/events/{id} memakai nama field name, type, banner_image; organizer_id ikut agar organizer bisa diganti.
+                        // PUT /api/events/{id} memakai nama field name, type, banner_image; organizer_id hanya dikirim oleh leader/superadmin.
                         const { name_event, event_type, banner_image_path, ...rest } = payload;
                         const base = { ...rest, name: name_event, type: event_type, ...(banner_image_path ? { banner_image: banner_image_path } : {}) };
+                        if (!this.isLeader) delete base.organizer_id;
                         await window.axios.put('/api/events/' + this.eventId, base);
                     }
                     window.location.href = cfg.afterSave;
@@ -770,20 +811,24 @@
                     const e = data.data;
                     const day = (value) => (value ? String(value).slice(0, 10) : '');
                     this.eventId = e.id;
+                    this.selectedOrganizer = e.organizer ?? null;
                     this.permission = e.permission ?? '';
                     this.form = Object.assign({}, this.form, {
-                        name: e.name ?? '', slug: e.slug ?? '', type: e.type ?? 'run', organizer_id: e.organizer_id ?? '',
+                        name: e.name ?? '', slug: e.slug ?? '', type: e.type ?? 'run', organizer_id: e.organizer_id ?? e.organizer?.id ?? '',
                         start_date: day(e.start_date), end_date: day(e.end_date),
                         registration_start: day(e.registration_open_at), registration_end: day(e.registration_close_at),
                         location: e.start_location ?? '', status: e.status ?? 'draft',
                         latitude: e.latitude ?? '', longitude: e.longitude ?? '', description: e.description ?? '',
-                        refund_deadline: e.refund_terms ?? '', refund_percent: e.refund_percentage ?? '',
+                        refund_deadline: day(e.refund_terms), refund_percent: e.refund_percentage ?? '',
                     });
                     this.bannerUrl = e.banner_image ?? '';
                     this.bannerName = e.banner_image ? e.banner_image.split('/').pop() : '';
                     this.categories = (e.categories ?? []).map((c) => category({
                         id: c.id, name: c.category_type?.name ?? c.name ?? '', category_type_id: c.category_type_id, type_distance: c.category_type?.distance_km ?? null,
-                        price: c.price !== null && c.price !== undefined ? String(Number(c.price)) : '', quota: c.quota ?? c.max_participant ?? '',
+                        price: c.price !== null && c.price !== undefined ? String(Number(c.price)) : '',
+                        max_participant: c.max_participant ?? c.quota ?? '',
+                        quota: c.quota ?? '',
+                        mandatory_gears: c.mandatory_gears ?? [],
                     }));
                     this.sortCategories();
                     this.activeKey = this.categories[0]?.key ?? null;

@@ -123,7 +123,7 @@ class EventSeeder extends Seeder
             'longitude' => $d['lng'],
             'description' => $d['name'].' adalah event '.str_replace('_', ' ', $d['type']).' di '.$d['location'].'. '.$this->faker->paragraph(3),
             'banner_image' => $this->asset('images/events/'.Str::slug($d['name']).'.svg', $d['color'], strtoupper($d['name'])),
-            'refund_terms' => 'Refund mengikuti kebijakan event. Pengembalian dana diproses maksimal 14 hari kerja.',
+            'refund_terms' => $start->copy()->subDays(14),
             'refund_percentage' => $this->faker->randomElement([50, 60, 75, 80, 90]),
             'status' => $d['status'],
             'created_by' => $creatorId,

@@ -6,6 +6,7 @@ use App\Enums\CategoryChangeStatus;
 use App\Enums\CategoryChangeType;
 use App\Enums\PaymentStatus;
 use App\Enums\RegistrationStatus;
+use App\Models\Category;
 use App\Models\CategoryChangeRequest;
 use App\Models\Registration;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,9 +51,43 @@ class CategoryQuotaService
         return $registrations + $targetReservations + $originReservations;
     }
 
-    public function hasCapacity(string $categoryId, int $maxParticipant, ?string $exceptRegistrationId = null): bool
+    public function hasCapacity(string $categoryId, ?int $maxParticipant, ?string $exceptRegistrationId = null): bool
     {
+        if ($maxParticipant === null || $maxParticipant <= 0) {
+            return false;
+        }
+
         return $this->usedQuota($categoryId, $exceptRegistrationId) < $maxParticipant;
+    }
+
+    public function remainingQuota(string $categoryId, ?int $maxParticipant): int
+    {
+        if ($maxParticipant === null || $maxParticipant <= 0) {
+            return 0;
+        }
+
+        return max(0, $maxParticipant - $this->usedQuota($categoryId));
+    }
+
+    /**
+     * Sinkronkan kolom quota (sisa kuota dinamis) berdasarkan max_participant statis dikurangi slot terpakai.
+     */
+    public function syncQuota(string $categoryId): int
+    {
+        $category = Category::query()->lockForUpdate()->find($categoryId);
+
+        if (! $category) {
+            return 0;
+        }
+
+        $maxParticipant = $category->max_participant ?? $category->quota;
+        $remaining = $this->remainingQuota($category->id, $maxParticipant);
+
+        if ($category->quota !== $remaining) {
+            $category->update(['quota' => $remaining]);
+        }
+
+        return $remaining;
     }
 
     /**

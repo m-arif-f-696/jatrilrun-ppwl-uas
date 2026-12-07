@@ -65,9 +65,9 @@
                             
                             {{-- Badge Status --}}
                             <span class="flex justify-center">
-                                <span class="inline-flex h-7 items-center justify-center rounded-full px-3.5 text-caption font-medium capitalize transition-colors"
-                                    :class="statusClass(p.payment_status)"
-                                    x-text="statusLabel(p.payment_status)"></span>
+                                <span class="inline-flex h-7 items-center justify-center rounded-full px-3.5 text-caption font-medium transition-colors"
+                                    :class="statusClass(p.payment_status, p.registration_status)"
+                                    x-text="statusLabel(p.payment_status, p.registration_status)"></span>
                             </span>
 
                             {{-- Tombol Aksi --}}
@@ -122,9 +122,9 @@
                         {{-- Header Peserta & Status --}}
                         <div class="flex items-center justify-between gap-3">
                             <div class="text-2xl font-bold text-ink truncate" x-text="selectedPayment.name"></div>
-                            <span class="inline-flex h-7 items-center justify-center rounded-full px-3.5 text-caption font-medium capitalize shrink-0"
-                                :class="statusClass(selectedPayment.status)"
-                                x-text="statusLabel(selectedPayment.status)"></span>
+                            <span class="inline-flex h-7 items-center justify-center rounded-full px-3.5 text-caption font-medium shrink-0"
+                                :class="statusClass(selectedPayment.status, selectedPayment.registrationStatusRaw)"
+                                x-text="statusLabel(selectedPayment.status, selectedPayment.registrationStatusRaw)"></span>
                         </div>
 
                         {{-- Detail Transaksi (Grid 2 Kolom) --}}
@@ -284,5 +284,17 @@
             :field-required="true"
             confirm-label="Konfirmasi penolakan"
             cancel-label="Batal" />
+
+        <x-ui.confirm-modal
+            show="Boolean(actionError)"
+            close="actionError = ''"
+            on-confirm="actionError = ''"
+            variant="danger"
+            icon="x-circle"
+            title="Gagal memproses pembayaran"
+            confirm-label="Tutup"
+            cancel-label="">
+            <p class="text-body-sm text-ink-soft" x-text="actionError"></p>
+        </x-ui.confirm-modal>
     </div>
 @endsection

@@ -5,15 +5,17 @@ namespace App\Services\Registration;
 use App\Enums\CategoryChangeStatus;
 use App\Enums\CategoryChangeType;
 use App\Enums\NotificationType;
+use App\Enums\RefundStatus;
 use App\Enums\RegistrationAction;
 use App\Enums\RegistrationStatus;
 use App\Models\Category;
 use App\Models\CategoryChangeRequest;
+use App\Models\RefundRequest;
 use App\Models\Registration;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Services\FileUploadService;
 use App\Services\Notification\DomainNotifier;
+use App\Services\Refund\RefundRequestService;
 use App\Services\Transaction\TransactionService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -27,7 +29,8 @@ class CategoryChangeService
         private TransactionService $transactionService,
         private DomainNotifier $domainNotifier,
         private CategoryQuotaService $categoryQuotaService,
-        private FileUploadService $fileUploadService
+        private RefundRequestService $refundRequestService,
+        private BibNumberService $bibNumberService
     ) {}
 
     public function create(
@@ -69,7 +72,7 @@ class CategoryChangeService
             if ($target->id === $registration->category_id) {
                 throw $this->error('Kategori tujuan harus berbeda.', 422);
             }
-            if (! $this->categoryQuotaService->hasCapacity($target->id, (int) $target->max_participant)) {
+            if (! $this->categoryQuotaService->hasCapacity($target->id, $target->max_participant ?? $target->quota)) {
                 throw $this->error('Kuota kategori tujuan sudah penuh.', 409);
             }
 
@@ -82,6 +85,14 @@ class CategoryChangeService
             $type = $toDistance > $fromDistance
                 ? CategoryChangeType::UPGRADE
                 : CategoryChangeType::DOWNGRADE;
+            if ($type === CategoryChangeType::DOWNGRADE
+                && RefundRequest::query()
+                    ->where('registration_id', $registration->id)
+                    ->whereIn('status', [RefundStatus::PENDING->value, RefundStatus::APPROVED->value])
+                    ->exists()) {
+                throw $this->error('Masih ada refund request aktif.', 409);
+            }
+
             $reservedUntil = now()->addHours(config('duration.slot_reserved_duration'));
             $request = CategoryChangeRequest::create([
                 'registration_id' => $registration->id,
@@ -93,6 +104,8 @@ class CategoryChangeService
                 'target_slot_reserved_until' => $reservedUntil,
                 'reason' => $reason,
             ]);
+
+            $this->categoryQuotaService->syncQuota($target->id);
 
             $this->registrationLogService->log(
                 $registration->id,
@@ -108,9 +121,9 @@ class CategoryChangeService
         });
     }
 
-    public function list(User $admin, array $filters = [], int $perPage = 10): LengthAwarePaginator
+    public function list(User $user, array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = $this->listQuery($admin, $filters)
+        $query = $this->listQuery($user, $filters)
             ->with([
                 'registration.runner:id,name,email,phone_number,avatar',
                 'registration.event:id,name',
@@ -132,9 +145,9 @@ class CategoryChangeService
      * @param  array<string, mixed>  $filters
      * @return array{pending: int, approved: int, rejected: int}
      */
-    public function counts(User $admin, array $filters = []): array
+    public function counts(User $user, array $filters = []): array
     {
-        $counts = $this->listQuery($admin, $filters)
+        $counts = $this->listQuery($user, $filters)
             ->select('status', DB::raw('COUNT(*) as aggregate'))
             ->groupBy('status')
             ->pluck('aggregate', 'status');
@@ -152,12 +165,18 @@ class CategoryChangeService
      * @param  array<string, mixed>  $filters
      * @return Builder<CategoryChangeRequest>
      */
-    private function listQuery(User $admin, array $filters): Builder
+    private function listQuery(User $user, array $filters): Builder
     {
-        $query = CategoryChangeRequest::query()
-            ->when($admin->hasRole('admin'), fn ($builder) => $builder
-                ->whereHas('registration.event.admins', fn ($adminQuery) => $adminQuery
-                    ->where('admin_id', $admin->id)));
+        $query = CategoryChangeRequest::query();
+        if ($user->hasRole('runner')) {
+            $query->whereHas('registration', fn (Builder $registrationQuery) => $registrationQuery
+                ->where('runner_id', $user->id));
+        } elseif ($user->hasRole('admin')) {
+            $query->whereHas('registration.event.admins', fn (Builder $adminQuery) => $adminQuery
+                ->where('admin_id', $user->id));
+        } elseif (! $user->hasRole('superadmin')) {
+            throw $this->error('Akses daftar change request tidak diizinkan.', 403);
+        }
 
         if (! empty($filters['type'])) {
             $query->where('type', $filters['type']);
@@ -211,95 +230,85 @@ class CategoryChangeService
         User $admin,
         CategoryChangeStatus $status,
         ?string $reason = null,
-        ?float $amount = null,
-        ?string $proofPath = null
+        ?float $amount = null
     ): CategoryChangeRequest {
-        $permanentProofPath = null;
-
-        try {
-            $request = DB::transaction(function () use ($requestId, $admin, $status, $reason, $amount, $proofPath, &$permanentProofPath): CategoryChangeRequest {
-                $request = CategoryChangeRequest::query()
-                    ->with(['registration.category', 'registration.event', 'toCategory'])
-                    ->lockForUpdate()
-                    ->find($requestId);
-                if (! $request || ! $request->registration) {
-                    throw $this->error('Change request tidak ditemukan.', 404);
-                }
-                if ($request->status !== CategoryChangeStatus::PENDING) {
-                    throw $this->error('Change request sudah direview.', 409);
-                }
-
-                if ($status === CategoryChangeStatus::APPROVED) {
-                    $registration = Registration::query()
-                        ->with('event')
-                        ->lockForUpdate()
-                        ->find($request->registration_id);
-                    $request->setRelation('registration', $registration);
-
-                    if ($registration->status !== RegistrationStatus::VERIFIED) {
-                        throw $this->error('Registrasi belum memenuhi syarat untuk ganti kategori.', 409);
-                    }
-                    $this->assertRegistrationCanChangeCategory($registration);
-
-                    $target = Category::query()->lockForUpdate()->findOrFail($request->to_category_id);
-                    // Reservasi sudah habis: kapasitas kategori tujuan harus dicek ulang.
-                    if (($request->target_slot_reserved_until === null || $request->target_slot_reserved_until->isPast())
-                        && ! $this->categoryQuotaService->hasCapacity($target->id, (int) $target->max_participant)) {
-                        throw $this->error('Kuota kategori tujuan sudah penuh.', 409);
-                    }
-
-                    if ($amount !== null) {
-                        $request->price_difference = $request->type === CategoryChangeType::UPGRADE
-                            ? abs($amount)
-                            : -abs($amount);
-                    }
-
-                    if ($request->type === CategoryChangeType::DOWNGRADE && $proofPath === null) {
-                        throw $this->error('Bukti transfer pengembalian dana wajib diisi untuk downgrade.', 422);
-                    }
-                    if ($request->type === CategoryChangeType::DOWNGRADE) {
-                        $permanentProofPath = $this->fileUploadService->moveToPermanent($proofPath, 'refund-proofs', 'private');
-                    }
-
-                    $registration->update(['category_id' => $request->to_category_id]);
-                    $this->transactionService->createTransactionForCategoryChange($request, $admin, $permanentProofPath);
-                    if ($request->type === CategoryChangeType::UPGRADE) {
-                        $registration->update([
-                            'status' => RegistrationStatus::WAITING_PAYMENT->value,
-                            'slot_reserved_until' => now()->addHours((int) config('duration.slot_reserved_duration')),
-                        ]);
-                    }
-                    $action = RegistrationAction::CATEGORY_CHANGE_APPROVED;
-                } else {
-                    $action = RegistrationAction::CATEGORY_CHANGE_REJECTED;
-                }
-
-                $request->update([
-                    'status' => $status->value,
-                    'price_difference' => $request->price_difference,
-                    'reviewed_by' => $admin->id,
-                    'reviewed_at' => now(),
-                    'reason' => $reason ?: $request->reason,
-                ]);
-                $this->registrationLogService->log(
-                    $request->registration_id,
-                    $action,
-                    $admin->id,
-                    $request->from_category_id,
-                    $request->to_category_id,
-                    $reason,
-                    $request->id
-                );
-
-                return $request->fresh(['registration', 'fromCategory', 'toCategory']);
-            });
-        } catch (\Throwable $exception) {
-            if ($permanentProofPath !== null) {
-                $this->fileUploadService->deleteFile($permanentProofPath, 'private');
+        $request = DB::transaction(function () use ($requestId, $admin, $status, $reason, $amount): CategoryChangeRequest {
+            $request = CategoryChangeRequest::query()
+                ->with(['registration.category', 'registration.event', 'toCategory'])
+                ->lockForUpdate()
+                ->find($requestId);
+            if (! $request || ! $request->registration) {
+                throw $this->error('Change request tidak ditemukan.', 404);
+            }
+            if ($request->status !== CategoryChangeStatus::PENDING) {
+                throw $this->error('Change request sudah direview.', 409);
             }
 
-            throw $exception;
-        }
+            if ($status === CategoryChangeStatus::APPROVED) {
+                if ($request->type === CategoryChangeType::DOWNGRADE && $amount !== null) {
+                    throw $this->error('Nominal refund downgrade dapat disesuaikan melalui refund request.', 422);
+                }
+
+                $registration = Registration::query()
+                    ->with('event')
+                    ->lockForUpdate()
+                    ->find($request->registration_id);
+                $request->setRelation('registration', $registration);
+
+                if ($registration->status !== RegistrationStatus::VERIFIED) {
+                    throw $this->error('Registrasi belum memenuhi syarat untuk ganti kategori.', 409);
+                }
+                $this->assertRegistrationCanChangeCategory($registration, checkDeadline: false);
+
+                $target = Category::query()->lockForUpdate()->findOrFail($request->to_category_id);
+                // Reservasi sudah habis: kapasitas kategori tujuan harus dicek ulang.
+                if (($request->target_slot_reserved_until === null || $request->target_slot_reserved_until->isPast())
+                    && ! $this->categoryQuotaService->hasCapacity($target->id, $target->max_participant ?? $target->quota)) {
+                    throw $this->error('Kuota kategori tujuan sudah penuh.', 409);
+                }
+
+                if ($amount !== null) {
+                    $request->price_difference = abs($amount);
+                }
+
+                $registration->update(['category_id' => $request->to_category_id]);
+                if ($request->type === CategoryChangeType::UPGRADE) {
+                    $this->transactionService->createUpgradeTransactionForCategoryChange($request);
+                    $registration->update([
+                        'status' => RegistrationStatus::WAITING_PAYMENT->value,
+                        'slot_reserved_until' => now()->addHours((int) config('duration.slot_reserved_duration')),
+                    ]);
+                } else {
+                    $this->refundRequestService->createCategoryChangeRefund($request);
+                    $this->bibNumberService->assign($registration, force: true);
+                }
+                $action = RegistrationAction::CATEGORY_CHANGE_APPROVED;
+            } else {
+                $action = RegistrationAction::CATEGORY_CHANGE_REJECTED;
+            }
+
+            $request->update([
+                'status' => $status->value,
+                'price_difference' => $request->price_difference,
+                'reviewed_by' => $admin->id,
+                'reviewed_at' => now(),
+                'reason' => $reason ?: $request->reason,
+            ]);
+
+            $this->categoryQuotaService->syncQuota($request->from_category_id);
+            $this->categoryQuotaService->syncQuota($request->to_category_id);
+            $this->registrationLogService->log(
+                $request->registration_id,
+                $action,
+                $admin->id,
+                $request->from_category_id,
+                $request->to_category_id,
+                $reason,
+                $request->id
+            );
+
+            return $request->fresh(['registration', 'fromCategory', 'toCategory']);
+        });
 
         $this->domainNotifier->categoryChangeReviewed(
             $request->registration,
@@ -314,9 +323,9 @@ class CategoryChangeService
     }
 
     /**
-     * Ganti kategori hanya sebelum start_date event dan sebelum runner check-in.
+     * Ganti kategori hanya sebelum start_date event, tidak melewati batas refund_terms, dan sebelum runner check-in.
      */
-    private function assertRegistrationCanChangeCategory(Registration $registration): void
+    private function assertRegistrationCanChangeCategory(Registration $registration, bool $checkDeadline = true): void
     {
         $event = $registration->event;
 
@@ -325,6 +334,9 @@ class CategoryChangeService
         }
         if ($event?->start_date === null || $event->start_date->isPast()) {
             throw $this->error('Perubahan kategori hanya dapat dilakukan sebelum event dimulai.', 409);
+        }
+        if ($checkDeadline && $event?->refund_terms !== null && now()->gt($event->refund_terms)) {
+            throw $this->error('Batas waktu pengajuan perubahan kategori telah berakhir.', 409);
         }
         if (Ticket::query()->where('registration_id', $registration->id)->whereNotNull('checked_in')->exists()) {
             throw $this->error('Peserta sudah check-in, kategori tidak dapat diubah.', 409);

@@ -81,10 +81,12 @@
                 ])>
                 <span x-text="({{ $loading }}) ? 'Memproses…' : @js($confirmLabel)">{{ $confirmLabel }}</span>
             </button>
-            <button type="button" @click="{{ $closeExpression }}" x-bind:disabled="({{ $loading }})"
-                class="flex h-12 w-full cursor-pointer items-center justify-center rounded-control border border-line bg-surface px-4 py-3 font-button text-label font-semibold text-ink transition-colors hover:border-inverse hover:bg-inverse hover:text-on-solid disabled:cursor-not-allowed disabled:opacity-50">
-                {{ $cancelLabel }}
-            </button>
+            @if ($cancelLabel)
+                <button type="button" @click="{{ $closeExpression }}" x-bind:disabled="({{ $loading }})"
+                    class="flex h-12 w-full cursor-pointer items-center justify-center rounded-control border border-line bg-surface px-4 py-3 font-button text-label font-semibold text-ink transition-colors hover:border-inverse hover:bg-inverse hover:text-on-solid disabled:cursor-not-allowed disabled:opacity-50">
+                    {{ $cancelLabel }}
+                </button>
+            @endif
         </div>
     </div>
 </div>

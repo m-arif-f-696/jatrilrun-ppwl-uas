@@ -22,7 +22,7 @@
                 <x-ui.input label="Cari peserta" name="q" placeholder="Nama, email, atau nomor BIB" x-model="filters.search" />
                 <x-ui.select label="Kategori" name="category" x-model="filters.category_id" :sync-query="false" options-from="categoryOptions" placeholder="Semua kategori" />
                 <x-ui.select label="Status" name="status" x-model="filters.status" :sync-query="false" options-from="statusOptions" placeholder="Semua status" />
-                {{-- Template hasil lomba (.xlsx) untuk satu event: GET /api/events/{id}/race-results/export (auth via session cookie). --}}
+                {{-- Export data peserta (.xlsx): GET /api/events/{id}/participants/export (auth via session cookie), mengikuti filter aktif. --}}
                 <div class="flex items-end">
                     <x-ui.button variant="primary" href="#" download x-bind:href="exportUrl" x-bind:aria-disabled="!event"
                         x-bind:class="!event && 'pointer-events-none opacity-55'" class="w-full">Export Excel</x-ui.button>

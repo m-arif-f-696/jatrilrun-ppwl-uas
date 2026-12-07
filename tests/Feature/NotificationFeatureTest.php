@@ -127,6 +127,28 @@ class NotificationFeatureTest extends TestCase
         ]);
     }
 
+    public function test_email_job_renders_and_sends_notification_mail_without_message_collision(): void
+    {
+        config(['mail.default' => 'array']);
+        app('mail.manager')->forgetMailers();
+
+        $user = User::factory()->create(['email' => 'runner-mail@example.com']);
+        $notification = $this->createNotification($user, ['email'], 'Pembayaran diverifikasi');
+        NotificationDelivery::create([
+            'notification_id' => $notification->id,
+            'channel' => 'email',
+            'status' => NotificationStatus::PENDING->value,
+        ]);
+
+        (new SendNotificationEmail($notification->id))->handle();
+
+        $this->assertDatabaseHas('notification_deliveries', [
+            'notification_id' => $notification->id,
+            'channel' => 'email',
+            'status' => NotificationStatus::SENT->value,
+        ]);
+    }
+
     public function test_push_job_removes_invalid_tokens_and_marks_delivery_failed_when_none_succeed(): void
     {
         config(['notifications.push_enabled' => true]);

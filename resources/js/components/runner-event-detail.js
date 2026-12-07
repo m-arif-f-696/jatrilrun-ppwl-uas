@@ -3,14 +3,16 @@ import { registrationStatus } from '../lib/registrations';
 import { parseHttpError } from '../lib/http-error';
 
 // Halaman /runner/events/{id} ({id} = id REGISTRASI).
-// urls: { myEvents, payment, waiting, ticket, events, racepack }; payment/waiting memakai placeholder __ID__ (id transaksi).
+// urls: { myEvents, payment, waiting, ticket, events }; payment/waiting memakai placeholder __ID__ (id transaksi).
 export default (id, urls) => ({
     id,
     urls,
     registration: null,
+    cancelledRegistration: null,
     prep: { elevationGain: null, gears: [] },
     loading: true,
     error: '',
+    cancelledNotice: false, // modal "event dibatalkan"
 
     async init() {
         try {
@@ -24,12 +26,21 @@ export default (id, urls) => ({
                     return window.location.replace(target.replace('__ID__', encodeURIComponent(txId)));
                 }
             }
+            if (reg.backendStatus === 'REJECTED' || reg.backendStatus === 'EXPIRED') {
+                const target = reg.backendStatus === 'REJECTED' ? this.urls.rejected : this.urls.expired;
+                return window.location.replace(target.replace('__ID__', encodeURIComponent(reg.id)));
+            }
+            if (reg.backendStatus === 'CANCELLED') {
+                this.cancelledRegistration = reg;
+                return;
+            }
             if (reg.backendStatus !== 'VERIFIED') {
                 this.error = `Registrasi ini berstatus ${registrationStatus(reg.backendStatus).label.toLowerCase()}.`;
                 return;
             }
 
             this.registration = reg;
+            this.cancelledNotice = reg.eventCancelled;
             this.loadPrep(reg.categoryId); // tidak menahan halaman
         } catch (e) {
             const status = e.response?.status;
@@ -40,6 +51,8 @@ export default (id, urls) => ({
             this.loading = false;
         }
     },
+
+    goToRefund() { window.location.href = this.urls.refund; },
 
     // Gagal memuat bahan persiapan bukan error fatal: bagian itu cukup tidak ditampilkan.
     async loadPrep(categoryId) {

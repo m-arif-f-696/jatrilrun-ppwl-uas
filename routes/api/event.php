@@ -5,6 +5,7 @@ use App\Http\Controllers\API\CategoryChangeController;
 use App\Http\Controllers\API\CheckInController;
 use App\Http\Controllers\API\Event\CategoryController;
 use App\Http\Controllers\API\Event\EventController;
+use App\Http\Controllers\API\ParticipantExportController;
 use App\Http\Controllers\API\RaceResultController;
 use App\Http\Middleware\EnsureEventAdminPermission;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/{id}/admins/{admin_id}', [EventController::class, 'updateAdmin']); // update admins in event (super admin only)
     Route::post('/{id}/categories', [CategoryController::class, 'store'])
         ->middleware(EnsureEventAdminPermission::has(EventRole::Edit, EventRole::Leader)); // add categories to event (event admin only)
+    Route::get('/{event_id}/participants/export', ParticipantExportController::class)
+        ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader)); // unduh data peserta (.xlsx), terpisah dari template race result
     Route::get('/{event_id}/race-results/export', [RaceResultController::class, 'export'])
         ->middleware(EnsureEventAdminPermission::has(EventRole::View, EventRole::Edit, EventRole::Leader)); // unduh template hasil lomba .xlsx (event admin)
     Route::post('/{event_id}/race-results/preview', [RaceResultController::class, 'preview'])

@@ -18,6 +18,7 @@ class RefundRequestResource extends JsonResource
         return [
             'id' => $this->id,
             'registration_id' => $this->registration_id,
+            'category_change_request_id' => $this->category_change_request_id,
             'reason' => $this->reason,
             'refund_terms' => $this->refund_terms,
             'status' => $this->status?->value ?? $this->status,

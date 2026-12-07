@@ -63,11 +63,17 @@ const toInteger = (value) => {
     return number === null ? null : Math.round(number);
 };
 
-// Body POST /api/categories (tambah kategori ke event yang sudah ada).
-export const buildCategoryPayload = (category) => compact({
-    category_type_id: category.category_type_id,
-    price: toPrice(category.price) ?? 0,
-    quota: toPrice(category.quota) ?? 0,
+// Body POST /api/categories & PUT /api/categories/{id}.
+export const buildCategoryPayload = (category) => ({
+    ...compact({
+        category_type_id: category.category_type_id,
+        price: toPrice(category.price) ?? 0,
+        max_participant: toPrice(category.max_participant ?? category.quota) ?? 0,
+    }),
+    mandatory_gears: (category.mandatory_gears ?? []).map((gear) => ({
+        name: gear.gear_name,
+        is_required: Boolean(gear.is_required ?? true),
+    })),
 });
 
 // Body PUT /api/categories/{id}/route (profil rute + checkpoint; cut-off ikut per checkpoint).
@@ -143,14 +149,14 @@ export function buildEventPayload(form, categories, bannerPath) {
         longitude: toCoordinate(form.longitude),
         description: form.description.trim(),
         banner_image: bannerPath,
-        refund_terms: form.refund_deadline.trim(),
+        refund_terms: toDateTime(form.refund_deadline),
         refund_percentage: toNumber(form.refund_percent),
         registration_open_at: toDateTime(form.registration_start),
         registration_close_at: toDateTime(form.registration_end),
         categories: categories.map((category) => compact({
             category_type_id: category.category_type_id,
             price: toPrice(category.price) ?? 0,
-            max_participant: toPrice(category.quota) ?? 0,
+            max_participant: toPrice(category.max_participant ?? category.quota) ?? 0,
             route: buildRoute(category),
             mandatory_gears: category.mandatory_gears.map((gear) => ({
                 name: gear.gear_name,

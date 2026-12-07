@@ -37,6 +37,13 @@ export function stageOf(tx) {
     return 'closed';
 }
 
+// Halaman khusus untuk transaksi closed: 'rejected' | 'expired' (dibatalkan: null).
+export function closedPageOf(tx) {
+    if (tx.registrationStatus === 'REJECTED') return 'rejected';
+    if (tx.registrationStatus === 'EXPIRED') return 'expired';
+    return null;
+}
+
 export function closedMessage(tx) {
     if (tx.registrationStatus === 'REJECTED') {
         return tx.notes ? `Pembayaran ditolak: ${tx.notes}` : 'Pembayaran ditolak oleh admin.';
