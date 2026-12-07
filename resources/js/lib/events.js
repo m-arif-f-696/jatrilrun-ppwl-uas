@@ -121,11 +121,12 @@ export function mapEventDetail(event, fallbackImage) {
         ],
         categories: (event.categories ?? []).map((category) => {
             const distance = category.category_type?.name ?? '-';
+            const maxQuota = category.max_participant ?? category.quota;
             return {
                 id: category.id,
                 distance,
                 price: formatRupiah(category.price),
-                info: category.quota ? `Kuota ${category.quota} peserta` : 'Informasi kategori sedang disiapkan',
+                info: maxQuota ? `Kuota ${maxQuota} peserta` : 'Informasi kategori sedang disiapkan',
                 href: `/events/${event.slug}/${category.id}`,
             };
         }),

@@ -135,6 +135,12 @@ class CategoryService
         $category = $this->getCategoryById($id);
 
         DB::transaction(function () use ($category, $data): void {
+            $lockedCategory = Category::query()->lockForUpdate()->find($category->id);
+
+            if (! $lockedCategory) {
+                return;
+            }
+
             $hasMandatoryGears = array_key_exists('mandatory_gears', $data);
             $mandatoryGears = $data['mandatory_gears'] ?? [];
             unset($data['mandatory_gears']);
@@ -145,17 +151,32 @@ class CategoryService
             }
             unset($data['quota']);
 
-            if ($data !== []) {
-                $category->update($data);
+            if (array_key_exists('max_participant', $data) && $data['max_participant'] !== null) {
+                $usedQuota = $this->categoryQuotaService->usedQuota($lockedCategory->id);
+
+                if ((int) $data['max_participant'] < $usedQuota) {
+                    throw new HttpResponseException(response()->json([
+                        'message' => "Max kuota tidak boleh kurang dari jumlah peserta yang sudah terdaftar ({$usedQuota}).",
+                        'errors' => [
+                            'max_participant' => [
+                                "Max kuota tidak boleh kurang dari jumlah peserta yang sudah terdaftar ({$usedQuota}).",
+                            ],
+                        ],
+                    ], 422));
+                }
             }
 
-            $this->categoryQuotaService->syncQuota($category->id);
+            if ($data !== []) {
+                $lockedCategory->update($data);
+            }
+
+            $this->categoryQuotaService->syncQuota($lockedCategory->id);
 
             if ($hasMandatoryGears) {
                 $this->gearService->syncMandatoryGears(
                     $mandatoryGears ?? [],
-                    $category->event_id,
-                    $category->id
+                    $lockedCategory->event_id,
+                    $lockedCategory->id
                 );
             }
         });

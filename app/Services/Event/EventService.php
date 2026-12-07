@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\FileUploadService;
 use App\Services\Notification\DomainNotifier;
 use App\Services\Refund\RefundRequestService;
+use App\Services\Registration\CategoryQuotaService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -22,7 +23,8 @@ class EventService
      */
     public function __construct(
         protected CategoryService $categoryService,
-        protected FileUploadService $fileUploadService
+        protected FileUploadService $fileUploadService,
+        protected CategoryQuotaService $categoryQuotaService
     ) {}
 
     public function getListEvent(array $filter = [], int $perPage = 10, ?User $user = null): LengthAwarePaginator
@@ -132,6 +134,14 @@ class EventService
                 ->where('event_id', $event->id)
                 ->where('admin_id', $user->id)
                 ->value('permission'));
+        }
+
+        foreach ($event->categories as $category) {
+            $maxParticipant = $category->max_participant ?? $category->quota;
+
+            if ($maxParticipant !== null) {
+                $category->quota = $this->categoryQuotaService->remainingQuota($category->id, $maxParticipant);
+            }
         }
 
         return $event;

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\EventRole;
+use App\Enums\RegistrationStatus;
 use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\CategoryType;
@@ -10,6 +11,7 @@ use App\Models\Event;
 use App\Models\EventAdmin;
 use App\Models\MandatoryGear;
 use App\Models\Organizer;
+use App\Models\Registration;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -281,6 +283,88 @@ class CategoryTest extends TestCase
             'id' => $categoryId,
             'max_participant' => 1,
             'quota' => 1,
+        ]);
+    }
+
+    public function test_event_detail_returns_remaining_quota_calculated_by_category_quota_service(): void
+    {
+        $category = $this->createCategory();
+        $category->update(['max_participant' => 10, 'quota' => 10]);
+
+        Registration::query()->create([
+            'event_id' => $category->event_id,
+            'category_id' => $category->id,
+            'runner_id' => User::factory()->create(['role' => UserRole::Runner->value])->id,
+            'status' => RegistrationStatus::VERIFIED->value,
+        ]);
+        Registration::query()->create([
+            'event_id' => $category->event_id,
+            'category_id' => $category->id,
+            'runner_id' => User::factory()->create(['role' => UserRole::Runner->value])->id,
+            'status' => RegistrationStatus::WAITING_PAYMENT->value,
+            'slot_reserved_until' => now()->addMinutes(15),
+        ]);
+        Registration::query()->create([
+            'event_id' => $category->event_id,
+            'category_id' => $category->id,
+            'runner_id' => User::factory()->create(['role' => UserRole::Runner->value])->id,
+            'status' => RegistrationStatus::WAITING_PAYMENT->value,
+            'slot_reserved_until' => now()->subMinutes(5),
+        ]);
+
+        $event = Event::query()->findOrFail($category->event_id);
+
+        $this->getJson("/api/events/{$event->slug}")
+            ->assertOk()
+            ->assertJsonPath('data.categories.0.max_participant', 10)
+            ->assertJsonPath('data.categories.0.quota', 8);
+    }
+
+    public function test_updating_category_rejects_max_participant_below_registered_participants(): void
+    {
+        $category = $this->createCategory();
+        $category->update(['max_participant' => 10, 'quota' => 10]);
+
+        $admin = User::factory()->create(['role' => UserRole::Admin->value]);
+        EventAdmin::query()->create([
+            'event_id' => $category->event_id,
+            'admin_id' => $admin->id,
+            'permission' => EventRole::Edit->value,
+        ]);
+
+        for ($i = 0; $i < 3; $i++) {
+            Registration::query()->create([
+                'event_id' => $category->event_id,
+                'category_id' => $category->id,
+                'runner_id' => User::factory()->create(['role' => UserRole::Runner->value])->id,
+                'status' => RegistrationStatus::VERIFIED->value,
+            ]);
+        }
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/categories/{$category->id}", [
+                'max_participant' => 2,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['max_participant']);
+
+        $this->assertDatabaseHas('categories', [
+            'id' => $category->id,
+            'max_participant' => 10,
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/categories/{$category->id}", [
+                'max_participant' => 5,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.max_participant', 5)
+            ->assertJsonPath('data.quota', 2);
+
+        $this->assertDatabaseHas('categories', [
+            'id' => $category->id,
+            'max_participant' => 5,
+            'quota' => 2,
         ]);
     }
 

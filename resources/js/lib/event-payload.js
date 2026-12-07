@@ -68,7 +68,7 @@ export const buildCategoryPayload = (category) => ({
     ...compact({
         category_type_id: category.category_type_id,
         price: toPrice(category.price) ?? 0,
-        quota: toPrice(category.quota) ?? 0,
+        max_participant: toPrice(category.max_participant ?? category.quota) ?? 0,
     }),
     mandatory_gears: (category.mandatory_gears ?? []).map((gear) => ({
         name: gear.gear_name,
@@ -156,7 +156,7 @@ export function buildEventPayload(form, categories, bannerPath) {
         categories: categories.map((category) => compact({
             category_type_id: category.category_type_id,
             price: toPrice(category.price) ?? 0,
-            max_participant: toPrice(category.quota) ?? 0,
+            max_participant: toPrice(category.max_participant ?? category.quota) ?? 0,
             route: buildRoute(category),
             mandatory_gears: category.mandatory_gears.map((gear) => ({
                 name: gear.gear_name,

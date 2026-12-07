@@ -70,14 +70,17 @@
             <h2 class="text-section font-bold">Kategori event</h2>
             <div class="overflow-x-auto rounded-control border border-line bg-surface">
                 <div class="min-w-160">
-                    <div class="grid grid-cols-[1fr_1.4fr_1fr_96px] items-center bg-surface-subtle">
-                        <span class="{{ $th }}">Kategori</span><span class="{{ $th }}">Harga</span><span class="{{ $th }}">Kuota</span><span></span>
+                    <div class="grid {{ $isEdit ? 'grid-cols-[1fr_1.2fr_0.9fr_0.9fr_96px]' : 'grid-cols-[1fr_1.4fr_1fr_96px]' }} items-center bg-surface-subtle">
+                        <span class="{{ $th }}">Kategori</span><span class="{{ $th }}">Harga</span><span class="{{ $th }}">Max kuota</span>@if ($isEdit)<span class="{{ $th }}">Sisa kuota</span>@endif<span></span>
                     </div>
                     <template x-for="(c, i) in categories" :key="c.key">
-                        <div class="grid grid-cols-[1fr_1.4fr_1fr_96px] items-center border-t border-line">
+                        <div class="grid {{ $isEdit ? 'grid-cols-[1fr_1.2fr_0.9fr_0.9fr_96px]' : 'grid-cols-[1fr_1.4fr_1fr_96px]' }} items-center border-t border-line">
                             <div class="{{ $cell }} truncate font-medium" x-text="c.name || '—'"></div>
                             <div class="{{ $cell }}" x-text="c.price || '—'"></div>
-                            <div class="{{ $cell }}" x-text="c.quota || '—'"></div>
+                            <div class="{{ $cell }}" x-text="c.max_participant !== '' && c.max_participant !== null && c.max_participant !== undefined ? c.max_participant : '—'"></div>
+                            @if ($isEdit)
+                                <div class="{{ $cell }}" x-text="c.quota !== '' && c.quota !== null && c.quota !== undefined ? c.quota : '—'"></div>
+                            @endif
                             <div class="flex items-center justify-end gap-1 pr-2">
                                 <button type="button" class="{{ $action }} hover:text-accent" :aria-label="'Edit kategori ' + (c.name || (i + 1))" @click="openModal('category', i)"><x-ui.icon name="pencil-simple" class="size-5" /></button>
                                 <button type="button" class="{{ $action }} hover:text-error-text" :aria-label="'Hapus kategori ' + (c.name || (i + 1))" @click="removeCategory(i)" x-bind:disabled="isSaving"><x-ui.icon name="trash" class="size-5" /></button>
@@ -222,7 +225,12 @@
                     </x-slot:footer>
                 </x-ui.select>
                 <x-ui.input label="Harga (Rp)" name="modal_category_price" placeholder="750000" x-model="draftCategory.price" />
-                <x-ui.input label="Kuota" name="modal_category_quota" placeholder="200" x-model="draftCategory.quota" />
+                <div class="flex flex-col gap-1.5">
+                    <x-ui.input label="Max kuota" name="modal_category_max_participant" placeholder="200" x-model="draftCategory.max_participant" error="modalErrors.max_participant" />
+                    <p x-cloak x-show="isEdit && editIndex !== null && draftCategory.quota !== '' && draftCategory.quota !== null && draftCategory.quota !== undefined" class="text-caption text-ink-soft">
+                        Sisa kuota saat ini: <span class="font-medium text-ink" x-text="draftCategory.quota"></span>
+                    </p>
+                </div>
                 <div class="flex flex-col gap-2">
                     <input type="file" id="modal-gpx" accept=".gpx,.xml" class="sr-only" @change="uploadGpx($event.target.files[0]); $event.target.value = ''">
                     <x-runner.button variant="secondary" class="w-full" @click="document.getElementById('modal-gpx').click()" x-bind:disabled="uploading">
@@ -346,7 +354,8 @@
         const point = (p = {}) => ({ key: ++seq, name: p.name ?? '', km: p.km ?? '', elevation: p.elevation ?? '', cutoff: p.cutoff ?? '', type: p.type ?? 'checkpoint', lat: p.lat ?? null, lon: p.lon ?? null });
         const gears = (list) => (list ?? []).map((g) => ({ gear_name: g.gear_name, is_required: g.is_required ?? true }));
         const category = (c = {}) => ({
-            key: ++seq, id: c.id ?? null, name: c.name ?? '', category_type_id: c.category_type_id ?? '', type_distance: c.type_distance ?? null, price: c.price ?? '', quota: c.quota ?? '',
+            key: ++seq, id: c.id ?? null, name: c.name ?? '', category_type_id: c.category_type_id ?? '', type_distance: c.type_distance ?? null, price: c.price ?? '',
+            max_participant: c.max_participant ?? c.quota ?? '', quota: c.quota ?? '',
             distance: c.distance ?? '', gain: c.gain ?? '', loss: c.loss ?? '', peak: c.peak ?? '', gpx: c.gpx ?? '', gpx_path: c.gpx_path ?? '', geo: c.geo ?? null, mandatory_gears: gears(c.mandatory_gears),
             points: (c.points ?? []).map(point),
         });
@@ -415,7 +424,7 @@
             modal: null,
             modalErrors: {},
             dragging: false,
-            draftCategory: { name: '', category_type_id: '', type_distance: null, price: '', quota: '', gpx: '', gpx_path: '', mandatory_gears: [], route: null },
+            draftCategory: { name: '', category_type_id: '', type_distance: null, price: '', max_participant: '', quota: '', gpx: '', gpx_path: '', mandatory_gears: [], route: null },
             gearName: '',
             gearRequired: true,
             isSubmitting: false,
@@ -434,7 +443,7 @@
                 this.editIndex = index;
                 if (name === 'category') {
                     const c = index === null ? {} : this.categories[index];
-                    this.draftCategory = { name: c.name ?? '', category_type_id: c.category_type_id ?? '', type_distance: c.type_distance ?? null, price: c.price ?? '', quota: c.quota ?? '', gpx: c.gpx ?? '', gpx_path: c.gpx_path ?? '', mandatory_gears: gears(c.mandatory_gears), route: null };
+                    this.draftCategory = { name: c.name ?? '', category_type_id: c.category_type_id ?? '', type_distance: c.type_distance ?? null, price: c.price ?? '', max_participant: c.max_participant ?? c.quota ?? '', quota: c.quota ?? '', gpx: c.gpx ?? '', gpx_path: c.gpx_path ?? '', mandatory_gears: gears(c.mandatory_gears), route: null };
                     this.gearName = '';
                     this.gearRequired = true;
                 }
@@ -511,12 +520,20 @@
                     const saved = await this.mutate(async () => {
                         if (isNew) {
                             const { data: response } = await window.axios.post('/api/categories', { event_id: this.eventId, ...window.buildCategoryPayload(data) });
-                            target = category({ ...data, id: response.data.id });
+                            target = category({
+                                ...data,
+                                id: response.data.id,
+                                max_participant: response.data.max_participant ?? data.max_participant,
+                                quota: response.data.quota ?? response.data.max_participant ?? data.max_participant,
+                            });
                             this.categories.push(target);
                         } else {
                             target = this.categories[this.editIndex];
-                            await window.axios.put('/api/categories/' + target.id, window.buildCategoryPayload(data));
-                            Object.assign(target, data);
+                            const { data: response } = await window.axios.put('/api/categories/' + target.id, window.buildCategoryPayload(data));
+                            Object.assign(target, data, {
+                                max_participant: response.data?.max_participant ?? data.max_participant,
+                                quota: response.data?.quota ?? target.quota,
+                            });
                         }
                         // GPX yang baru dipilih di modal kategori baru: simpan rute-nya setelah kategori punya id.
                         if (route) {
@@ -808,7 +825,9 @@
                     this.bannerName = e.banner_image ? e.banner_image.split('/').pop() : '';
                     this.categories = (e.categories ?? []).map((c) => category({
                         id: c.id, name: c.category_type?.name ?? c.name ?? '', category_type_id: c.category_type_id, type_distance: c.category_type?.distance_km ?? null,
-                        price: c.price !== null && c.price !== undefined ? String(Number(c.price)) : '', quota: c.quota ?? c.max_participant ?? '',
+                        price: c.price !== null && c.price !== undefined ? String(Number(c.price)) : '',
+                        max_participant: c.max_participant ?? c.quota ?? '',
+                        quota: c.quota ?? '',
                         mandatory_gears: c.mandatory_gears ?? [],
                     }));
                     this.sortCategories();
