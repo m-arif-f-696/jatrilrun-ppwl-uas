@@ -13,19 +13,22 @@ class WebAuthenticationMiddlewareTest extends TestCase
 
     public function test_authenticated_users_are_redirected_from_login_to_their_role_dashboard(): void
     {
-        $roleDashboard = [
-            UserRole::SuperAdmin->value => route('admin.overview'),
-            UserRole::Admin->value => route('admin.overview'),
-            UserRole::Runner->value => route('runner'),
+        $dashboards = [
+            UserRole::SuperAdmin->value => 'superadmin.overview',
+            UserRole::Admin->value => 'admin.overview',
+            UserRole::Runner->value => 'runner',
         ];
 
-        foreach ($roleDashboard as $role => $dashboard) {
+        foreach ($dashboards as $role => $expectedRoute) {
             $user = User::factory()->create(['role' => $role]);
 
-            $response = $this->actingAs($user)->get(route('login'));
+            $this->actingAs($user)
+                ->get(route('login'))
+                ->assertRedirect(route($expectedRoute));
 
-            $response->assertRedirect($dashboard);
-            $this->flushSession();
+            $this->actingAs($user)
+                ->get(route('register'))
+                ->assertRedirect(route($expectedRoute));
         }
     }
 

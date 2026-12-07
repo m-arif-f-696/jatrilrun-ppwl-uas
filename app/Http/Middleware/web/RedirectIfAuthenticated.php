@@ -5,7 +5,6 @@ namespace App\Http\Middleware\web;
 use App\Enums\UserRole;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class RedirectIfAuthenticated
@@ -17,11 +16,17 @@ class RedirectIfAuthenticated
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! Auth::check()) {
+        $user = $request->user();
+
+        if ($user === null) {
             return $next($request);
         }
 
-        return match (Auth::user()->role) {
+        $role = $user->role instanceof UserRole
+            ? $user->role->value
+            : $user->role;
+
+        return match ($role) {
             UserRole::SuperAdmin->value => redirect()->route('superadmin.overview'),
             UserRole::Admin->value => redirect()->route('admin.overview'),
             UserRole::Runner->value => redirect()->route('runner'),
