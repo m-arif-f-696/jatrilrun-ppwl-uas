@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\EventGalleryController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,9 @@ Route::get('/events/{slug}', function ($slug) {
 Route::get('/events/{slug}/{categoryId}', function (string $slug, string $categoryId) {
     return view('events.category', compact('slug', 'categoryId'));
 })->whereUuid('categoryId')->name('events.category');
+
+Route::get('/gallery', [EventGalleryController::class, 'index'])->name('gallery.index');
+Route::get('/gallery/{event:slug}', [EventGalleryController::class, 'show'])->name('gallery.show');
 
 // Hasil lomba publik: arsip event selesai, hasil satu event (semua kategori), dan hasil per kategori (id kategori).
 Route::view('/results', 'results.index')->name('results');
@@ -73,6 +77,11 @@ Route::prefix('admin')
         // Peserta per Event
         Route::view('/events/{slug}/runners', 'admin.runners')->name('runners');
         Route::view('/events/{slug}/runners/{runnerId}', 'admin.runner-detail')->whereNumber('runnerId')->name('runners.show');
+        Route::get('/events/{event:slug}/gallery', [EventGalleryController::class, 'manage'])->name('events.gallery.manage');
+        Route::post('/events/{event:slug}/gallery', [EventGalleryController::class, 'store'])->name('events.gallery.store');
+        Route::get('/events/{event:slug}/gallery/{image}/edit', [EventGalleryController::class, 'edit'])->name('events.gallery.edit');
+        Route::put('/events/{event:slug}/gallery/{image}', [EventGalleryController::class, 'update'])->name('events.gallery.update');
+        Route::delete('/events/{event:slug}/gallery/{image}', [EventGalleryController::class, 'destroy'])->name('events.gallery.destroy');
 
         // Payment Verify
         Route::view('/payments', 'admin.payments')->name('payments');
@@ -102,6 +111,11 @@ Route::prefix('superadmin')
         // Peserta per Event
         Route::view('/events/{slug}/runners', 'admin.runners')->name('runners');
         Route::view('/events/{slug}/runners/{runnerId}', 'admin.runner-detail')->whereNumber('runnerId')->name('runners.show');
+        Route::get('/events/{event:slug}/gallery', [EventGalleryController::class, 'manage'])->name('events.gallery.manage');
+        Route::post('/events/{event:slug}/gallery', [EventGalleryController::class, 'store'])->name('events.gallery.store');
+        Route::get('/events/{event:slug}/gallery/{image}/edit', [EventGalleryController::class, 'edit'])->name('events.gallery.edit');
+        Route::put('/events/{event:slug}/gallery/{image}', [EventGalleryController::class, 'update'])->name('events.gallery.update');
+        Route::delete('/events/{event:slug}/gallery/{image}', [EventGalleryController::class, 'destroy'])->name('events.gallery.destroy');
 
         // Payment Verify
         Route::view('/payments', 'admin.payments')->name('payments');

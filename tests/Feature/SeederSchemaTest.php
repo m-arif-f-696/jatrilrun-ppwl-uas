@@ -22,6 +22,13 @@ class SeederSchemaTest extends TestCase
         $this->seed(RegistrationSeeder::class);
 
         $this->assertGreaterThan(0, DB::table('events')->count());
+        $galleryImage = DB::table('gallery_images')->first();
+        $this->assertNotNull($galleryImage);
+        $this->assertStringStartsWith('<svg', Storage::disk('public')->get($galleryImage->image_path));
+        $this->assertSame(
+            DB::table('galleries')->count(),
+            DB::table('galleries')->distinct('event_id')->count('event_id')
+        );
         $this->assertDatabaseHas('events', [
             'slug' => 'qa-open-registration',
         ]);

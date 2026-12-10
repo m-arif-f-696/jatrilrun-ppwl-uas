@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
                 UserSeeder::class,
                 EventSeeder::class,
                 ScenarioSeeder::class,
+                GallerySeeder::class,
                 NotificationSeeder::class,
             ]);
         });

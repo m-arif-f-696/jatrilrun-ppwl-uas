@@ -43,6 +43,7 @@ export default (config = {}) => ({
     endpoint: config.endpoint ?? '/api/events/my-events',
     editBase: config.editBase,
     runnersBase: config.runnersBase,
+    galleryBase: config.galleryBase,
     fallbackImage: config.fallbackImage,
     filters: { ...defaultFilters },
     events: [],
@@ -158,6 +159,10 @@ export default (config = {}) => ({
     // Halaman peserta event: {prefix}/events/{slug}/runners
     runnersUrl(event) {
         return `${this.runnersBase}/${event.slug}/runners`;
+    },
+
+    galleryUrl(event) {
+        return `${this.galleryBase}/${event.slug}/gallery`;
     },
 
     statusLabel(status) {

@@ -68,6 +68,7 @@ class RaceResultImportService
             $this->recalculateRanks($event);
 
             $event->update(['status' => 'completed']);
+            $event->gallery()->firstOrCreate([]);
         });
 
         return $this->publicShape($analysis);

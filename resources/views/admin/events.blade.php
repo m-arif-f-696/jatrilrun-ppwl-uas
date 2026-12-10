@@ -23,6 +23,7 @@
         x-data="adminEvents({
             editBase: @js($editBase),
             runnersBase: @js(url('/'.request()->segment(1).'/events')),
+            galleryBase: @js(url('/'.request()->segment(1).'/events')),
             fallbackImage: @js(asset('images/events/bali-trail-run.jpg')),
         })"
         @page-change.window="load($event.detail)"
@@ -71,6 +72,7 @@
                             <div class="flex w-full flex-col gap-3 md:w-56">
                                 <x-ui.button href="#" x-bind:href="runnersUrl(e)" class="w-full">Lihat pelari</x-ui.button>
                                 @if ($canEdit)
+                                    <x-ui.button href="#" x-bind:href="galleryUrl(e)" x-show="e.status === 'completed' && e.canEdit" variant="secondary" class="w-full">Kelola galeri</x-ui.button>
                                     <x-ui.button href="#" x-bind:href="editBase + '/' + e.slug + '/edit'" x-show="e.canEdit" variant="secondary" class="w-full">Edit event</x-ui.button>
                                     <x-ui.button
                                         type="button"

@@ -134,6 +134,7 @@ class RaceResultImportTest extends TestCase
             ->assertJsonPath('event_status', 'completed');
 
         $this->assertSame('completed', $event->fresh()->status);
+        $this->assertDatabaseHas('galleries', ['event_id' => $event->id]);
 
         $this->assertResult($fast, RaceResultStatus::FINISHED, 1800, 1, 1);
         $this->assertResult($tieA, RaceResultStatus::FINISHED, 4200, 2, 1);
