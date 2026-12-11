@@ -12,6 +12,7 @@ use App\Models\Organizer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -349,6 +350,46 @@ class EventGalleryTest extends TestCase
 
         $this->get(route('admin.events.gallery.manage', ['event' => $event->slug]))
             ->assertRedirect(route('login'));
+    }
+
+    public function test_public_gallery_cache_is_populated_and_invalidated_on_admin_changes(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['role' => UserRole::Admin->value]);
+        $event = $this->createEvent('completed');
+        $this->assignAdmin($event, $admin, EventRole::Edit);
+        $gallery = $this->createGallery($event);
+        $image = $this->createImage($gallery, 'event-gallery/cached.svg', 'Caption awal');
+
+        $this->get(route('gallery.index'))
+            ->assertOk()
+            ->assertSee('Caption awal');
+
+        $this->get(route('gallery.show', ['event' => $event->slug]))
+            ->assertOk()
+            ->assertSee('Caption awal');
+
+        $this->assertTrue(Cache::has('gallery:index:page:1'));
+        $this->assertTrue(Cache::has("gallery:show:{$event->slug}"));
+
+        $this->actingAs($admin)
+            ->put(route('admin.events.gallery.update', ['event' => $event->slug, 'image' => $image->id]), [
+                'caption' => 'Caption baru setelah edit',
+            ])
+            ->assertRedirect(route('admin.events.gallery.manage', ['event' => $event->slug]));
+
+        $this->assertFalse(Cache::has('gallery:index:page:1'));
+        $this->assertFalse(Cache::has("gallery:show:{$event->slug}"));
+
+        $this->get(route('gallery.index'))
+            ->assertOk()
+            ->assertSee('Caption baru setelah edit')
+            ->assertDontSee('Caption awal');
+
+        $this->get(route('gallery.show', ['event' => $event->slug]))
+            ->assertOk()
+            ->assertSee('Caption baru setelah edit')
+            ->assertDontSee('Caption awal');
     }
 
     private function createEvent(string $status, ?string $name = null): Event

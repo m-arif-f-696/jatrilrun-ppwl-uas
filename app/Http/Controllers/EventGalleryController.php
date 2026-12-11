@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -23,21 +24,28 @@ class EventGalleryController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
         $search = trim($validated['search'] ?? '');
+        $page = max((int) ($validated['page'] ?? 1), 1);
 
-        $galleries = Gallery::query()
-            ->whereHas('event', function (Builder $query) use ($search): void {
-                $query->where('status', 'completed')
-                    ->when($search !== '', fn (Builder $eventQuery) => $eventQuery->whereLike('name', "%{$search}%"));
-            })
-            ->whereHas('images')
-            ->with([
-                'event:id,name,slug',
-                'images' => fn (HasMany $query) => $query->oldest()->limit(1),
-            ])
-            ->withCount('images')
-            ->latest()
-            ->paginate(9)
-            ->withQueryString();
+        $fetchGalleries = static function () use ($search) {
+            return Gallery::query()
+                ->whereHas('event', function (Builder $query) use ($search): void {
+                    $query->where('status', 'completed')
+                        ->when($search !== '', fn (Builder $eventQuery) => $eventQuery->whereLike('name', "%{$search}%"));
+                })
+                ->whereHas('images')
+                ->with([
+                    'event:id,name,slug',
+                    'images' => fn (HasMany $query) => $query->oldest()->limit(1),
+                ])
+                ->withCount('images')
+                ->latest()
+                ->paginate(9)
+                ->withQueryString();
+        };
+
+        $galleries = $search === ''
+            ? Cache::remember("gallery:index:page:{$page}", now()->addMinutes(10), $fetchGalleries)
+            : $fetchGalleries();
         $meta = [
             'current_page' => $galleries->currentPage(),
             'last_page' => $galleries->lastPage(),
@@ -51,7 +59,11 @@ class EventGalleryController extends Controller
     {
         abort_unless($event->status === 'completed', 404);
 
-        $gallery = $event->gallery()->with('images')->firstOrFail();
+        $gallery = Cache::remember(
+            "gallery:show:{$event->slug}",
+            now()->addMinutes(10),
+            fn (): Gallery => $event->gallery()->with('images')->firstOrFail()
+        );
         $images = $gallery->images;
 
         return view('gallery.show', compact('event', 'gallery', 'images'));
@@ -99,6 +111,8 @@ class EventGalleryController extends Controller
             'caption' => $validated['caption'] ?? null,
         ]);
 
+        $this->forgetGalleryCache($event);
+
         $manageRoute = $request->user()->role === UserRole::SuperAdmin->value
             ? 'superadmin.events.gallery.manage'
             : 'admin.events.gallery.manage';
@@ -143,6 +157,8 @@ class EventGalleryController extends Controller
 
         $image->update($attributes);
 
+        $this->forgetGalleryCache($event);
+
         $manageRoute = $request->user()->role === UserRole::SuperAdmin->value
             ? 'superadmin.events.gallery.manage'
             : 'admin.events.gallery.manage';
@@ -165,6 +181,8 @@ class EventGalleryController extends Controller
         $imagePath = $image->image_path;
         $image->delete();
 
+        $this->forgetGalleryCache($event);
+
         $manageRoute = $request->user()->role === UserRole::SuperAdmin->value
             ? 'superadmin.events.gallery.manage'
             : 'admin.events.gallery.manage';
@@ -178,6 +196,17 @@ class EventGalleryController extends Controller
         }
 
         return $redirect;
+    }
+
+    private function forgetGalleryCache(Event $event): void
+    {
+        Cache::forget("gallery:show:{$event->slug}");
+
+        $lastPage = max((int) ceil(Gallery::query()->count() / 9), 1);
+
+        for ($page = 1; $page <= $lastPage + 1; $page++) {
+            Cache::forget("gallery:index:page:{$page}");
+        }
     }
 
     private function findGalleryImage(Event $event, EventGalleryImage $image): EventGalleryImage
