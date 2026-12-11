@@ -25,6 +25,7 @@
             <x-navbar.item label="Gallery" :href="url('/gallery')" :active="request()->is('gallery*')" />
             <x-navbar.item label="Information" :items="[['Jadwal event', url('/schedule')], ['FAQ', url('/faq')]]" :active="request()->is('faq', 'schedule')" />
             <x-navbar.item label="Event" :href="url('/events')" :active="request()->is('events*')" />
+            <x-navbar.item label="Contact" :href="route('contact.create')" :active="request()->is('contact')" />
         </div>
 
         <div class="ml-auto flex items-center justify-end gap-4 md:w-64">

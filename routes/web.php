@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\EventGalleryController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,10 @@ Route::get('/results/{slug}/{categoryId}', function (string $slug, string $categ
 
 Route::view('/schedule', 'schedule')->name('schedule');
 Route::view('/faq', 'faq')->name('faq');
+Route::get('/contact', [ContactMessageController::class, 'create'])->name('contact.create');
+Route::post('/contact', [ContactMessageController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('contact.store');
 
 // Runner
 Route::middleware(['auth', 'role:runner', 'profile.completed'])->group(function () {
@@ -91,6 +96,10 @@ Route::prefix('admin')
         Route::view('/requests', 'admin.user-requests')->name('requests');
         Route::view('/requests/{id}/category', 'admin.request-category')->whereNumber('id')->name('requests.category');
         Route::view('/requests/{id}/refund', 'admin.request-refund')->whereNumber('id')->name('requests.refund');
+        Route::get('/contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
+        Route::post('/contact-messages/{contactMessage}/read', [ContactMessageController::class, 'markAsRead'])
+            ->whereUuid('contactMessage')
+            ->name('contact-messages.read');
 
         // Check-in
         Route::view('/check-in', 'admin.check-in')->name('check-in');
@@ -125,6 +134,10 @@ Route::prefix('superadmin')
         Route::view('/requests', 'admin.user-requests')->name('requests');
         Route::view('/requests/{id}/category', 'admin.request-category')->whereNumber('id')->name('requests.category');
         Route::view('/requests/{id}/refund', 'admin.request-refund')->whereNumber('id')->name('requests.refund');
+        Route::get('/contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
+        Route::post('/contact-messages/{contactMessage}/read', [ContactMessageController::class, 'markAsRead'])
+            ->whereUuid('contactMessage')
+            ->name('contact-messages.read');
 
         // Check-in
         Route::view('/check-in', 'admin.check-in')->name('check-in');

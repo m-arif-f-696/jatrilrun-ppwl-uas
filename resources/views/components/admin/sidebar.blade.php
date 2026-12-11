@@ -6,6 +6,7 @@
         ['label' => 'Event Management', 'icon' => 'flag-checkered',    'href' => url("/$p/events"),   'active' => request()->is("$p/events*")],
         ['label' => 'Payment Verify',   'icon' => 'credit-card',       'href' => url("/$p/payments"), 'active' => request()->is("$p/payments*")],
         ['label' => 'User Request',     'icon' => 'arrows-left-right', 'href' => url("/$p/requests"), 'active' => request()->is("$p/requests*")],
+        ['label' => 'Pesan Kontak',     'icon' => 'receipt',           'href' => url("/$p/contact-messages"), 'active' => request()->is("$p/contact-messages*")],
         ['label' => 'Check-in',         'icon' => 'qr-code',           'href' => url("/$p/check-in"), 'active' => request()->is("$p/check-in*")],
     ];
     if ($isSuper) {
