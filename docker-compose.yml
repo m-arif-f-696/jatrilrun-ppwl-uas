@@ -39,6 +39,24 @@ services:
       db:
         condition: service_healthy
 
+  scheduler:
+      build:
+        context: .
+        dockerfile: Dockerfile.worker
+      container_name: jatrilrun-scheduler
+      restart: unless-stopped
+      env_file:
+        - .env
+      environment:
+        APP_ROLE: scheduler
+        DB_HOST: db
+        DB_PORT: 3306
+      volumes:
+        - app_storage:/var/www/html/storage
+      depends_on:
+        db:
+          condition: service_healthy
+
   db:
     image: mysql:8.4
     container_name: jatrilrun-db
