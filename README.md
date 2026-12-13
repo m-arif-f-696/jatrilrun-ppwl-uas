@@ -2,6 +2,16 @@
 
 Dokumentasi singkat untuk aplikasi web berbasis Laravel dengan REST API, autentikasi Sanctum, Blade, Alpine.js, dan Axios.
 
+## Deskripsi domain
+
+Jatrilrun adalah platform pendaftaran dan pengelolaan event lari (trail run). Tiga peran utama:
+
+- **Runner**: mendaftar akun, melengkapi profil, memilih event dan kategori lari, membayar, mendapat tiket QR, dan melihat hasil lomba.
+- **Admin event**: mengelola event, kategori, rute, checkpoint, peserta, check-in, dan hasil lomba.
+- **Super admin**: mengelola organizer, admin, dan data master seperti tipe kategori.
+
+Halaman publik menampilkan daftar event, detail event, galeri, hasil lomba, dan form kontak.
+
 ## Tech stack
 
 - **Backend:** PHP 8.3 dan Laravel 13.
@@ -302,3 +312,182 @@ php artisan test
 - Selalu gunakan HTTPS di production dan aktifkan secure cookie.
 - Validasi dan otorisasi setiap endpoint yang mengubah data.
 - Jangan menganggap status `401` sebagai masalah CSRF; `401` berarti autentikasi tidak valid, sedangkan `419` umumnya berarti token CSRF tidak valid.
+
+## Akun admin contoh
+
+Dibuat oleh seeder (`php artisan migrate:fresh --seed`). Password semua akun: `password`.
+
+| Peran       | Email                   |
+| ----------- | ----------------------- |
+| Super admin | `superadmin@example.com` |
+| Admin event | `admin@example.com`     |
+| Runner      | `runner@example.com`    |
+
+Ganti password akun ini sebelum aplikasi dipakai di luar demo.
+
+## Daftar endpoint API
+
+Semua endpoint berada di bawah prefix `/api`. Endpoint bertanda 🔒 butuh login (`auth:sanctum`). Dokumentasi lengkap ada di `/api/documentation`.
+
+| Grup | Endpoint utama |
+| ---- | -------------- |
+| Auth | `POST /auth/signup`, `POST /auth/signin`, `POST /auth/signout` 🔒, `GET /auth/session` 🔒, `POST /auth/forgot-password`, `POST /auth/reset-password` |
+| Profil | `GET/POST/PATCH /profiles/me` 🔒, `GET /profiles/{id}` 🔒 |
+| Event | `GET /events`, `GET /events/schedule`, `GET /events/{slug}`, `GET /events/{slug}/runners`, `GET /events/{slug}/results`, `POST /events` 🔒, `PUT/DELETE /events/{id}` 🔒, `PATCH /events/{id}/publish` 🔒, `PATCH /events/{id}/cancel` 🔒 |
+| Kategori | `GET /categories/{id}`, `GET /categories/{id}/gpx`, `POST/PUT/DELETE /categories` 🔒, `GET /categories-type`, `POST/PATCH/DELETE /categories-type` 🔒 |
+| Organizer | `GET /organizers`, `GET /organizers/{id}`, `POST/PATCH/DELETE /organizers` 🔒 |
+| Admin | `GET/POST /admin` 🔒, `GET/PATCH /admin/{id}` 🔒 |
+| Registrasi | `GET/POST /registrations` 🔒, `GET/PATCH /registrations/{id}` 🔒, `POST /registrations/{id}/check-in` 🔒, `GET /registrations/{id}/ticket` 🔒, `POST /registrations/{id}/cancel` 🔒 |
+| Transaksi | `GET /transactions` 🔒, `POST /transactions/{id}/pay` 🔒, `PATCH /transactions/{id}/approve` 🔒, `PATCH /transactions/{id}/reject` 🔒 |
+| Refund | `GET/POST /refund-requests` 🔒, `PATCH /refund-requests/{id}` 🔒 |
+| Notifikasi | `GET /notifications` 🔒, `PATCH /notifications/{id}/read` 🔒 |
+| Dashboard | `GET /dashboard/admin/stats` 🔒, `GET /dashboard/superadmin/stats` 🔒, `GET /dashboard/runner/stats` 🔒 |
+| Media | `POST /media/upload` 🔒 (dibatasi rate limit `uploads`) |
+
+Rate limit memakai `RateLimiter` Laravel (lihat `app/Providers/AppServiceProvider.php`). Jika batas terlewati, API membalas HTTP `429`.
+
+## ERD
+
+Diagram di bawah menampilkan tabel utama beserta relasinya (primary key dan foreign key saja). Detail kolom ada di folder `database/migrations/`.
+
+```mermaid
+erDiagram
+    users ||--o| runners : "punya profil"
+    runners ||--o{ emergency_contacts : "punya"
+    users ||--o{ accounts : "punya"
+    users ||--o{ device_tokens : "punya"
+    users ||--o{ notifications : "menerima"
+    notifications ||--o{ notification_deliveries : "dikirim lewat"
+
+    organizers ||--o{ events : "menyelenggarakan"
+    organizers ||--o{ organizer_admins : "punya"
+    users ||--o{ organizer_admins : "menjadi"
+    events ||--o{ event_admins : "punya"
+    users ||--o{ event_admins : "menjadi"
+
+    events ||--o{ categories : "punya"
+    category_types ||--o{ categories : "jenis"
+    events ||--o{ mandatory_gears : "mewajibkan"
+    categories ||--o{ mandatory_gears : "mewajibkan"
+    categories ||--o{ route_profiles : "punya rute"
+    route_profiles ||--o{ checkpoints : "punya"
+    events ||--o| galleries : "punya"
+    galleries ||--o{ gallery_images : "berisi"
+
+    users ||--o{ registrations : "mendaftar (runner_id)"
+    events ||--o{ registrations : "dituju"
+    categories ||--o{ registrations : "dipilih"
+    registrations ||--o{ tickets : "menghasilkan"
+    registrations ||--o{ transactions : "dibayar lewat"
+    registrations ||--o{ refund_requests : "diajukan"
+    registrations ||--o{ race_results : "menghasilkan"
+    registrations ||--o{ registration_logs : "dicatat"
+    registrations ||--o{ category_change_requests : "mengajukan"
+    refund_requests ||--o{ transactions : "refund"
+    category_change_requests ||--o{ transactions : "biaya pindah"
+    categories ||--o{ category_change_requests : "dari / ke"
+
+    users {
+        uuid id PK
+        string role
+    }
+    runners {
+        uuid id PK, FK
+    }
+    organizers {
+        uuid id PK
+    }
+    events {
+        uuid id PK
+        uuid organizer_id FK
+        uuid created_by FK
+    }
+    categories {
+        uuid id PK
+        uuid event_id FK
+        uuid category_type_id FK
+    }
+    registrations {
+        uuid id PK
+        uuid runner_id FK
+        uuid event_id FK
+        uuid category_id FK
+    }
+    tickets {
+        uuid id PK
+        uuid registration_id FK
+        uuid checked_by FK
+    }
+    transactions {
+        uuid id PK
+        uuid registration_id FK
+        uuid refund_request_id FK
+        uuid category_change_request_id FK
+    }
+    contact_messages {
+        uuid id PK
+    }
+```
+
+Tabel `contact_messages` berdiri sendiri (tidak punya foreign key). Tabel bawaan Laravel (`sessions`, `cache`, `jobs`, `failed_jobs`, `personal_access_tokens`) tidak digambar.
+
+## Deployment dengan Docker Compose
+
+`docker-compose.yml` menjalankan tiga service:
+
+| Service | Image / Dockerfile | Peran |
+| ------- | ------------------ | ----- |
+| `app`   | `Dockerfile` (Nginx + PHP-FPM) | Melayani web dan API di port 8080 |
+| `queue` | `Dockerfile.worker` (`APP_ROLE=worker`) | Menjalankan `php artisan queue:work` untuk memproses job |
+| `db`    | `mysql:8.4` | Database; datanya disimpan di volume `db_data` |
+
+Service `app` dan `queue` memakai volume `app_storage` yang sama untuk folder `storage`. Jika container `queue` mati, web tetap jalan, tetapi job (misalnya notifikasi) menumpuk di tabel `jobs` sampai worker hidup lagi.
+
+### Langkah deploy
+
+```bash
+git clone <url-repository> && cd <folder-repository>
+
+# 1. Siapkan .env untuk Docker
+cp .env.docker.example .env
+#    isi DB_PASSWORD dan DB_ROOT_PASSWORD, lalu isi APP_URL dengan IP server
+
+# 2. Buat APP_KEY, lalu tempel hasilnya ke APP_KEY di .env
+docker compose build
+docker compose run --rm app php artisan key:generate --show
+
+# 3. Jalankan semua service
+docker compose up -d
+
+# 4. Siapkan database dan storage (sekali saat pertama deploy)
+docker compose exec app php artisan migrate --force --seed
+docker compose exec app php artisan storage:link
+
+# 5. Cek status
+docker compose ps
+```
+
+Aplikasi bisa dibuka di `http://IP-SERVER:8080`.
+
+### Perintah berguna
+
+```bash
+docker compose logs -f queue                 # lihat log worker
+docker compose exec app php artisan queue:failed
+docker compose exec app php artisan queue:retry all
+docker compose down                          # hentikan (data tetap aman di volume)
+```
+
+Catatan production: `APP_ENV=production`, `APP_DEBUG=false`, `QUEUE_CONNECTION=database`, dan `CACHE_STORE=database`. Jangan commit file `.env`.
+
+## Video UAS
+
+- Video demo kelompok: <link>
+- Video bedah kode <Nama Anggota 1>: <link>
+- Video bedah kode <Nama Anggota 2>: <link>
+
+## Pembagian Kerja
+
+| Anggota | NIM | Fitur yang dikerjakan | File utama |
+| ------- | --- | --------------------- | ---------- |
+|         |     |                       |            |
